@@ -18,6 +18,8 @@ Projekt jest też eksperymentem: budowa aplikacji metodą vibecodingu w Claude C
 - Dodanie do półki zapisuje lokalnie komplet danych albumu i artysty oraz okładkę.
 - Offline: przeglądanie półki, wyszukiwanie/filtrowanie w kolekcji, szczegóły albumu i artysty.
 - Eksport i import kopii zapasowej kolekcji do pliku.
+- Ręczne dodanie płyty, której nie ma w MusicBrainz (tytuł, artysta, rok, utwory, zdjęcie okładki
+  z aparatu lub galerii) oraz edycja danych albumu na półce.
 - Usuwanie albumu z półki.
 
 ## Poza zakresem (na teraz)
@@ -26,6 +28,8 @@ Projekt jest też eksperymentem: budowa aplikacji metodą vibecodingu w Claude C
 - iOS (stack go nie wyklucza, ale nie testujemy i nie budujemy).
 - Konta, synchronizacja w chmurze, jakikolwiek własny serwer.
 - Ceny, wartość kolekcji, lista życzeń, oceny.
+- Masowe skanowanie seriami. Start to ok. 20–50 płyt i kolekcja rośnie stopniowo, więc dodawanie
+  po jednej wystarcza (decyzja właściciela).
 
 ## Anty-cele (porażka, nawet jeśli „działa”)
 
@@ -68,18 +72,22 @@ Odrzucone: PWA (zawodne skanowanie i trwałość danych w przeglądarce), pliki 
   - Opis artysty: relacje URL artysty w MusicBrainz → Wikidata → artykuł Wikipedii,
     najpierw polski, potem angielski; streszczenie z REST API Wikipedii (`/page/summary`).
 - **Model danych (SQLite):**
-  - `artists` (mbid PK, name, sort_name, type, country, life_span, bio, bio_lang, bio_source_url, updated_at)
-  - `albums` (id PK, mbid, release_group_mbid, title, year, label, barcode, format [`CD` | `VINYL`],
+  - Własne klucze (UUID) we wszystkich tabelach; `mbid` jest opcjonalne i unikalne, gdy jest,
+    bo albumy i artyści mogą być dodani ręcznie (decyzja właściciela).
+  - `artists` (id PK, mbid NULL UNIQUE, name, sort_name, type, country, life_span, bio, bio_lang, bio_source_url, updated_at)
+  - `albums` (id PK, mbid NULL UNIQUE, release_group_mbid NULL, source [`MUSICBRAINZ` | `MANUAL`], title, year, label, barcode, format [`CD` | `VINYL`],
     cover_path, added_at, notes)
-  - `album_artists` (album_id, artist_mbid, position, join_phrase) – obsługa kilku artystów
+  - `album_artists` (album_id, artist_id, position, join_phrase) – obsługa kilku artystów
   - `tracks` (album_id, disc_no, position, title, length_ms)
   - Artysta zapisany raz i współdzielony przez albumy.
 - **Okładki:** pobierane przy dodaniu, zapisywane jako pliki w katalogu aplikacji; w bazie tylko ścieżka.
 - **Kod kreskowy:** normalizacja przed wyszukaniem (UPC-A ↔ EAN-13 z wiodącym zerem – szukamy obu wariantów).
 - **Wiele wyników:** gdy kod pasuje do kilku wydań, użytkownik wybiera z listy (kraj, rok, wytwórnia, okładka).
-- **Duplikaty:** przy dodaniu ostrzeżenie, jeśli to samo `mbid` już jest na półce.
+- **Duplikaty:** przy dodaniu ostrzeżenie, jeśli to samo `mbid` (lub kod kreskowy) już jest na półce.
+- **Ręczne dodanie:** wejście z ekranu „nie znaleziono” i z menu; okładka przez `expo-image-picker`.
+  Ręcznego artystę można później powiązać z MusicBrainz (opcjonalnie, wybór wykonawcy).
 - **Kopia zapasowa:** eksport do jednego pliku (JSON z danymi + okładki w ZIP lub sam JSON z ponownym
-  pobraniem okładek – wybór wykonawcy), import z zastępowaniem lub scalaniem po `mbid`.
+  pobraniem okładek – wybór wykonawcy), import z zastępowaniem lub scalaniem (klucz: `mbid`, gdy jest, w przeciwnym razie własne `id`).
 - **Formaty w wynikach (decyzja Claude):** pokazujemy wszystkie wydania z etykietą formatu
   (CD, winyl, kaseta, cyfrowe), CD na górze listy; `format` zapisywany z nośnika w MusicBrainz.
 - **Instalacja (decyzja Claude):** Expo Go tylko do bieżącego rozwoju. Prawdziwą kolekcję trzymamy
@@ -94,7 +102,7 @@ Odrzucone: PWA (zawodne skanowanie i trwałość danych w przeglądarce), pliki 
   - `expo start --web` + Playwright: zrzuty ekranów UI w sesjach chmurowych (kamera i SQLite
     mogą wymagać atrap na web).
 - **Proces:** etapy jako osobne PR-y: (1) szkielet + CI + CLAUDE.md, (2) model danych + półka offline,
-  (3) ręczne wyszukiwanie + szczegóły + dodawanie, (4) skaner, (5) sortowanie/filtry + kopia zapasowa.
+  (3) wyszukiwanie + szczegóły + dodawanie, w tym ręczne dodanie i edycja, (4) skaner, (5) sortowanie/filtry + kopia zapasowa.
 
 ## Zostawione wykonawcy
 
