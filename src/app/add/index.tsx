@@ -1,5 +1,5 @@
 import { router, Stack } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { SearchResults } from '@/add/components/SearchResults';
@@ -18,9 +18,14 @@ export default function AddScreen() {
   const [text, setText] = useState('');
   const [barcode, setBarcode] = useState('');
   const [state, setState] = useState<State>({ status: 'idle' });
+  // Numer ostatniego wyszukiwania: odpowiedź starszego (np. Enter + „Szukaj”) nie nadpisze nowszej.
+  const requestId = useRef(0);
   const goManual = () => router.push('/add/manual');
 
   const search = async () => {
+    if (state.status === 'loading') {
+      return;
+    }
     const code = barcode.trim();
     if (code && !normalizeBarcode(code)) {
       setState({
@@ -33,18 +38,25 @@ export default function AddScreen() {
     if (!code && !text.trim()) {
       return;
     }
+    const id = ++requestId.current;
     setState({ status: 'loading' });
     try {
       const results = await musicBrainz.searchReleases(code ? { barcode: code } : { text });
-      setState({ status: 'done', results: sortCandidates(results) });
+      if (id === requestId.current) {
+        setState({ status: 'done', results: sortCandidates(results) });
+      }
     } catch (e) {
+      if (id !== requestId.current) {
+        return;
+      }
       const offline = e instanceof NetworkError;
+      const detail = e instanceof Error ? e.message : String(e);
       setState({
         status: 'error',
         offline,
         message: offline
-          ? 'Brak połączenia z internetem. Możesz dodać płytę ręcznie.'
-          : `Wyszukiwanie nie powiodło się: ${e instanceof Error ? e.message : String(e)}`,
+          ? `Nie udało się połączyć z MusicBrainz. Możesz dodać płytę ręcznie.\n(${detail})`
+          : `Wyszukiwanie nie powiodło się: ${detail}`,
       });
     }
   };
@@ -78,7 +90,12 @@ export default function AddScreen() {
           style={styles.input}
         />
         <View style={styles.buttons}>
-          <Pressable style={styles.primary} onPress={search} accessibilityRole="button">
+          <Pressable
+            style={[styles.primary, state.status === 'loading' && styles.disabled]}
+            onPress={search}
+            disabled={state.status === 'loading'}
+            accessibilityRole="button"
+          >
             <Text style={styles.primaryText}>Szukaj</Text>
           </Pressable>
           <Pressable style={styles.secondary} onPress={goManual} accessibilityRole="button">
@@ -123,6 +140,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#2f3b4c',
     alignItems: 'center',
   },
+  disabled: { opacity: 0.5 },
   primaryText: { color: '#fff', fontWeight: '700' },
   secondary: {
     padding: 12,

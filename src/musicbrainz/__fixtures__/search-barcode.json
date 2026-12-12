@@ -11,7 +11,12 @@
       "date": "1969-09-26",
       "country": "GB",
       "barcode": "0724384260927",
-      "artist-credit": [{ "name": "The Beatles", "artist": { "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d", "name": "The Beatles", "sort-name": "Beatles, The" } }],
+      "artist-credit": [
+        {
+          "name": "The Beatles",
+          "artist": { "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d", "name": "The Beatles", "sort-name": "Beatles, The" }
+        }
+      ],
       "release-group": { "id": "9162580e-5df4-32de-80cc-f45a8d8a9b1d", "primary-type": "Album" },
       "label-info": [{ "catalog-number": "PCS 7088", "label": { "id": "l1", "name": "Apple Records" } }],
       "track-count": 17,
@@ -25,7 +30,12 @@
       "date": "1987",
       "country": "XE",
       "barcode": "0724384260927",
-      "artist-credit": [{ "name": "The Beatles", "artist": { "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d", "name": "The Beatles", "sort-name": "Beatles, The" } }],
+      "artist-credit": [
+        {
+          "name": "The Beatles",
+          "artist": { "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d", "name": "The Beatles", "sort-name": "Beatles, The" }
+        }
+      ],
       "release-group": { "id": "9162580e-5df4-32de-80cc-f45a8d8a9b1d", "primary-type": "Album" },
       "label-info": [{ "catalog-number": "CDP 7 46446 2", "label": { "id": "l2", "name": "Parlophone" } }],
       "track-count": 17,

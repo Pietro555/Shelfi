@@ -18,6 +18,8 @@ const BASE_URL = 'https://musicbrainz.org/ws/2/';
 export const USER_AGENT = 'Shelfi/1.0.0 ( https://github.com/Pietro555/Shelfi )';
 const MIN_INTERVAL_MS = 1100;
 const TIMEOUT_MS = 15000;
+const MAX_ATTEMPTS = 3;
+const RETRY_DELAY_MS = 1000;
 
 interface Options {
   fetch?: Fetch;
@@ -36,7 +38,8 @@ export function createMusicBrainzClient(opts: Options = {}) {
   let queue: Promise<unknown> = Promise.resolve();
   let lastStart: number | null = null;
 
-  function getJson(path: string, params: Record<string, string>): Promise<unknown> {
+  /** Jedna próba, zawsze przez kolejkę (limit 1/s dotyczy też ponowień). */
+  function attempt(url: string): Promise<unknown> {
     const run = async () => {
       if (lastStart !== null) {
         const wait = lastStart + MIN_INTERVAL_MS - now();
@@ -45,7 +48,6 @@ export function createMusicBrainzClient(opts: Options = {}) {
         }
       }
       lastStart = now();
-      const url = `${BASE_URL}${path}?${new URLSearchParams({ ...params, fmt: 'json' }).toString()}`;
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
       let response: Response;
@@ -54,8 +56,9 @@ export function createMusicBrainzClient(opts: Options = {}) {
           headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
           signal: controller.signal,
         });
-      } catch {
-        throw new NetworkError();
+      } catch (e) {
+        const reason = e instanceof Error && e.message ? ` (${e.message})` : '';
+        throw new NetworkError(`Brak połączenia z internetem${reason}`);
       } finally {
         clearTimeout(timer);
       }
@@ -72,6 +75,21 @@ export function createMusicBrainzClient(opts: Options = {}) {
     return result;
   }
 
+  // Chwilowe błędy (zerwane połączenie keep-alive, 503/429 z limitu MusicBrainz) ponawiamy.
+  async function getJson(path: string, params: Record<string, string>): Promise<unknown> {
+    const url = `${BASE_URL}${path}?${new URLSearchParams({ ...params, fmt: 'json' }).toString()}`;
+    for (let i = 1; ; i++) {
+      try {
+        return await attempt(url);
+      } catch (e) {
+        if (!(e instanceof NetworkError) || i >= MAX_ATTEMPTS) {
+          throw e;
+        }
+        await sleep(RETRY_DELAY_MS * i);
+      }
+    }
+  }
+
   return {
     async searchReleases(query: { text?: string; barcode?: string }): Promise<ReleaseCandidate[]> {
       let lucene: string;
@@ -82,12 +100,7 @@ export function createMusicBrainzClient(opts: Options = {}) {
         }
         lucene = candidates.map((c) => `barcode:${c}`).join(' OR ');
       } else {
-        const terms = (query.text ?? '')
-          .trim()
-          .split(/\s+/)
-          .filter(Boolean)
-          .map(escapeLucene)
-          .join(' ');
+        const terms = (query.text ?? '').trim().split(/\s+/).filter(Boolean).map(escapeLucene).join(' ');
         if (!terms) {
           return [];
         }

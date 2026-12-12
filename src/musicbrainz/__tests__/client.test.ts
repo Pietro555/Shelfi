@@ -138,3 +138,42 @@ test('getRelease prosi o utwory, artystów, wytwórnie i grupę wydań', async (
   expect(url.pathname).toBe('/ws/2/release/x');
   expect(url.searchParams.get('inc')).toBe('recordings artist-credits labels release-groups media');
 });
+
+describe('ponawianie przy chwilowych błędach', () => {
+  function sequenceFetch(steps: ('throw' | number)[], body: unknown) {
+    let i = 0;
+    const fetch = (async () => {
+      const step = steps[Math.min(i++, steps.length - 1)];
+      if (step === 'throw') {
+        throw new TypeError('unexpected end of stream');
+      }
+      return new Response(JSON.stringify(body), { status: step });
+    }) as unknown as Fetch;
+    return { fetch, attempts: () => i };
+  }
+
+  test('zerwane połączenie przy pierwszej próbie – ponawia i zwraca wyniki', async () => {
+    const { fetch, attempts } = sequenceFetch(['throw', 200], searchText);
+    const results = await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ text: 'a' });
+    expect(results).toHaveLength(1);
+    expect(attempts()).toBe(2);
+  });
+
+  test('HTTP 503 (limit MusicBrainz) – ponawia i zwraca wyniki', async () => {
+    const { fetch, attempts } = sequenceFetch([503, 200], searchText);
+    await expect(createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ text: 'a' })).resolves.toHaveLength(
+      1,
+    );
+    expect(attempts()).toBe(2);
+  });
+
+  test('po 3 nieudanych próbach NetworkError z przyczyną w komunikacie', async () => {
+    const { fetch, attempts } = sequenceFetch([503], searchText);
+    const error = await createMusicBrainzClient({ fetch, ...noWait() })
+      .searchReleases({ text: 'a' })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(NetworkError);
+    expect((error as Error).message).toContain('HTTP 503');
+    expect(attempts()).toBe(3);
+  });
+});

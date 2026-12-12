@@ -26,7 +26,9 @@ export default function ReleasePreviewScreen() {
       (e: unknown) =>
         !cancelled &&
         setError(
-          e instanceof NetworkError ? 'Brak połączenia z internetem.' : 'Nie udało się pobrać szczegółów płyty.',
+          e instanceof NetworkError
+            ? `Nie udało się połączyć z MusicBrainz.\n(${e.message})`
+            : 'Nie udało się pobrać szczegółów płyty.',
         ),
     );
     return () => {
