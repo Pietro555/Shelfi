@@ -12,9 +12,9 @@ jest.mock('expo-router', () => ({
 
 const mockGetPermission = jest.fn();
 let mockPermission = { granted: false, canAskAgain: false };
-const mockCameraProps: { zoom?: number }[] = [];
+const mockCameraProps: { zoom?: number; enableTorch?: boolean }[] = [];
 jest.mock('expo-camera', () => ({
-  CameraView: (props: { zoom?: number }) => {
+  CameraView: (props: { zoom?: number; enableTorch?: boolean }) => {
     mockCameraProps.push(props);
     return null;
   },
@@ -49,16 +49,27 @@ test('po powrocie z Ustawień (aplikacja znów aktywna) uprawnienie jest sprawdz
   expect(mockGetPermission).toHaveBeenCalled();
 });
 
-test('przycisk przybliżenia przełącza zoom aparatu: brak → małe → duże → brak', async () => {
+test('zoom przełącza się 1x → 2x → 3x → 1x i zwiększa przybliżenie aparatu', async () => {
   mockPermission = { granted: true, canAskAgain: true };
   await render(<ScanScreen />);
   const zoom = () => mockCameraProps[mockCameraProps.length - 1].zoom ?? 0;
   expect(zoom()).toBe(0);
-  await fireEvent.press(screen.getByText('Przybliż'));
-  expect(zoom()).toBeGreaterThan(0);
-  const small = zoom();
-  await fireEvent.press(screen.getByText('Przybliż bardziej'));
-  expect(zoom()).toBeGreaterThan(small);
-  await fireEvent.press(screen.getByText('Oddal'));
+  await fireEvent.press(screen.getByText('1x'));
+  const two = zoom();
+  expect(two).toBeGreaterThan(0);
+  await fireEvent.press(screen.getByText('2x'));
+  expect(zoom()).toBeGreaterThan(two);
+  await fireEvent.press(screen.getByText('3x'));
   expect(zoom()).toBe(0);
+  expect(screen.getByText('1x')).toBeTruthy();
+});
+
+test('latarka nie zmienia napisu (przyciski nie skaczą), tylko włącza światło', async () => {
+  mockPermission = { granted: true, canAskAgain: true };
+  await render(<ScanScreen />);
+  const torch = () => mockCameraProps[mockCameraProps.length - 1].enableTorch;
+  expect(torch()).toBe(false);
+  await fireEvent.press(screen.getByText('Latarka'));
+  expect(torch()).toBe(true);
+  expect(screen.getByText('Latarka')).toBeTruthy();
 });
