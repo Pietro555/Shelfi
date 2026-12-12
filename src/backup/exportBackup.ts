@@ -1,0 +1,66 @@
+import type { ShelfDb } from '@/db/types';
+
+import type { BackupAlbum, BackupV1 } from './types';
+
+/**
+ * Cała półka jako kopia v1. `readImage` zwraca base64 pliku albo `null`; brak pliku lub błąd odczytu
+ * nie przerywa eksportu (album trafia do kopii bez obrazu).
+ */
+export async function exportBackup(
+  db: ShelfDb,
+  readImage: (path: string) => Promise<string | null>,
+  now: Date = new Date(),
+): Promise<BackupV1> {
+  const read = async (path: string | null) => (path ? await readImage(path).catch(() => null) : null);
+
+  const rows = db.query.albums
+    .findMany({
+      with: {
+        albumArtists: { with: { artist: true }, orderBy: (aa, { asc }) => [asc(aa.position)] },
+        tracks: { orderBy: (t, { asc }) => [asc(t.discNo), asc(t.position)] },
+      },
+    })
+    .sync();
+
+  const albums: BackupAlbum[] = [];
+  for (const row of rows) {
+    const cover = await read(row.coverPath);
+    const artists: BackupAlbum['artists'] = [];
+    for (const aa of row.albumArtists) {
+      const a = aa.artist;
+      artists.push({
+        artist: {
+          mbid: a.mbid,
+          name: a.name,
+          sortName: a.sortName,
+          type: a.type,
+          country: a.country,
+          lifeSpan: a.lifeSpan,
+          bio: a.bio,
+          bioLang: a.bioLang,
+          bioSourceUrl: a.bioSourceUrl,
+          image: await read(a.imagePath),
+        },
+        joinPhrase: aa.joinPhrase,
+      });
+    }
+    albums.push({
+      id: row.id,
+      mbid: row.mbid,
+      releaseGroupMbid: row.releaseGroupMbid,
+      source: row.source,
+      title: row.title,
+      year: row.year,
+      label: row.label,
+      barcode: row.barcode,
+      format: row.format,
+      addedAt: row.addedAt,
+      notes: row.notes,
+      cover: cover ? { mime: 'image/jpeg', base64: cover } : null,
+      artists,
+      tracks: row.tracks.map((t) => ({ discNo: t.discNo, position: t.position, title: t.title, lengthMs: t.lengthMs })),
+    });
+  }
+
+  return { app: 'shelfi', version: 1, exportedAt: now.toISOString(), albums };
+}
