@@ -2,7 +2,10 @@ import searchBarcode from '../__fixtures__/search-barcode.json';
 import searchText from '../__fixtures__/search-text.json';
 import { createMusicBrainzClient, NetworkError, sortCandidates, type Fetch } from '../client';
 
-const USER_AGENT = 'Shelfi/1.0.0 ( https://github.com/Pietro555/Shelfi )';
+// Wersja aplikacji pochodzi z package.json; w teście stała, żeby sprawdzić, że trafia do nagłówka.
+jest.mock('@/appVersion', () => ({ APP_VERSION: '9.8.7' }));
+
+const USER_AGENT = 'Shelfi/9.8.7 ( https://github.com/Pietro555/Shelfi )';
 
 function fakeFetch(body: unknown, status = 200) {
   const calls: { url: string; headers: Record<string, string> }[] = [];

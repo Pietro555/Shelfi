@@ -1,3 +1,4 @@
+import { APP_VERSION } from '@/appVersion';
 import { normalizeBarcode } from '@/barcode/normalize';
 import type { NewAlbum } from '@/shelf/types';
 
@@ -15,7 +16,7 @@ export class NetworkError extends Error {
 }
 
 const BASE_URL = 'https://musicbrainz.org/ws/2/';
-export const USER_AGENT = 'Shelfi/1.0.0 ( https://github.com/Pietro555/Shelfi )';
+export const USER_AGENT = `Shelfi/${APP_VERSION} ( https://github.com/Pietro555/Shelfi )`;
 const MIN_INTERVAL_MS = 1100;
 const TIMEOUT_MS = 15000;
 const MAX_ATTEMPTS = 3;

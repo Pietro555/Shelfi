@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { fetchBioForArtist } from '@/add/services';
+import { APP_VERSION } from '@/appVersion';
 import { fillMissingArtistImages } from '@/artistBio/fillMissingImages';
 import { fillReportMessage } from '@/artistBio/fillReportMessage';
 import { readImageBase64, saveBackupToFolder, saveImageBase64, writeBackupFile } from '@/backup/backupFiles';
@@ -146,6 +147,8 @@ export default function BackupScreen() {
       />
 
       {message ? <Text style={styles.message}>{message}</Text> : null}
+
+      <Text style={styles.version}>Shelfi {APP_VERSION}</Text>
     </ScrollView>
   );
 }
@@ -181,5 +184,6 @@ const styles = StyleSheet.create({
   button: { padding: 14, borderRadius: 8, backgroundColor: '#2f3b4c', alignItems: 'center', minHeight: 48 },
   disabled: { opacity: 0.5 },
   buttonText: { color: '#fff', fontWeight: '700' },
+  version: { marginTop: 32, color: '#888', textAlign: 'center' },
   message: { marginTop: 16, padding: 12, borderRadius: 8, backgroundColor: '#eef3f8', textAlign: 'center' },
 });
