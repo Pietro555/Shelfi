@@ -24,12 +24,13 @@ rm shelfi-key.pem shelfi-cert.pem
 base64 -w0 shelfi-release.p12 > shelfi-release.b64
 ```
 
-**B. `keytool` (jest w JDK i w Android Studio, np. `C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe`), PowerShell:**
+**B. `keytool` z Android Studio (albo JDK), PowerShell, w dowolnym folderze POZA repozytorium:**
 
 ```powershell
-keytool -genkeypair -v -storetype PKCS12 -keystore shelfi-release.p12 -alias shelfi `
+cd ~\Documents
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -storetype PKCS12 -keystore shelfi-release.p12 -alias shelfi `
   -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Shelfi"
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("shelfi-release.p12")) | Set-Content -NoNewline shelfi-release.b64
+[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path shelfi-release.p12))) | Set-Content -NoNewline shelfi-release.b64
 ```
 
 Dodaj trzy sekrety: GitHub → repozytorium **Shelfi** → **Settings → Secrets and variables → Actions → New repository secret**:
@@ -51,7 +52,8 @@ zewnętrznym), a `shelfi-release.b64` usuń. Nigdy nie wrzucaj ich do repozytori
    gałąź `main`) → tytuł `Shelfi 1.0.1` → **Publish release**.
 3. Po ok. 15 minutach workflow „Android APK” dołączy do wydania plik `shelfi-1.0.1.apk`
    (postęp: zakładka **Actions**). Gdy tag nie zgadza się z `package.json` albo brakuje sekretów, workflow
-   kończy się błędem z opisem i nic nie publikuje.
+   kończy się błędem z opisem i nie dołącza APK. Wydanie utworzone w kroku 2 zostaje wtedy puste: usuń je
+   (strona wydania → **Delete**) razem z tagiem (**Tags** → tag → **Delete**), popraw przyczynę i powtórz krok 2.
 
 Log kroku „Podpis APK” pokazuje odcisk SHA-256 certyfikatu – przy każdym wydaniu powinien być taki sam.
 
