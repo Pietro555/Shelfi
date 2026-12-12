@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { createTestDb } from '@/db/testing/testDb';
 import type { ShelfDb } from '@/db/types';
 
-import { addAlbum, deleteAlbum, getAlbum, listShelf } from '../repository';
+import { addAlbum, deleteAlbum, getAlbum, listShelf, updateAlbum } from '../repository';
 import { DuplicateAlbumError, type NewAlbum } from '../types';
 
 function sampleAlbum(overrides: Partial<NewAlbum> = {}): NewAlbum {
@@ -149,4 +149,43 @@ test('ponowne dodanie artysty bez bio nie kasuje zapisanych danych', () => {
   const artist = getAlbum(db, first)!.artists[0];
   expect(artist).toMatchObject({ name: 'A (nowa nazwa)', bio: 'Opis', bioLang: 'pl' });
   expect(db.get<{ country: string }>(sql`SELECT country FROM artists WHERE mbid = 'art-1'`)!.country).toBe('GB');
+});
+
+describe('updateAlbum', () => {
+  test('zmienia pola i zastępuje utwory', () => {
+    const id = addAlbum(db, sampleAlbum({ source: 'MANUAL', artists: [{ artist: { name: 'Stary' } }] }));
+    updateAlbum(db, id, {
+      title: 'Nowy tytuł',
+      artistName: 'Nowy artysta',
+      year: 2001,
+      label: 'L',
+      notes: 'n',
+      format: 'VINYL',
+      coverPath: '/c.jpg',
+      tracks: [
+        { position: 1, title: 'A' },
+        { position: 2, title: 'B', lengthMs: 1000 },
+      ],
+    });
+    const album = getAlbum(db, id)!;
+    expect(album).toMatchObject({
+      title: 'Nowy tytuł',
+      artistCredit: 'Nowy artysta',
+      year: 2001,
+      label: 'L',
+      notes: 'n',
+      format: 'VINYL',
+      coverPath: '/c.jpg',
+    });
+    expect(album.tracks.map((t) => t.title)).toEqual(['A', 'B']);
+  });
+
+  test('bez tracks zostawia utwory, a dla MUSICBRAINZ ignoruje artistName', () => {
+    const id = addAlbum(db, sampleAlbum({ mbid: 'rel-1' }));
+    updateAlbum(db, id, { title: 'X', artistName: 'Inny', year: null, label: null, notes: null, format: 'CD' });
+    const album = getAlbum(db, id)!;
+    expect(album.tracks).toHaveLength(1);
+    expect(album.artistCredit).toBe('The Beatles');
+    expect(album.coverPath).toBeNull();
+  });
 });

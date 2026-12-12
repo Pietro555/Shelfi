@@ -1,24 +1,33 @@
-import { and, eq, inArray, notInArray } from 'drizzle-orm';
+import { and, eq, inArray, notInArray } from "drizzle-orm";
 
-import { newId } from '@/db/id';
-import { albumArtists, albums, artists, tracks } from '@/db/schema';
-import type { ShelfDb } from '@/db/types';
+import { newId } from "@/db/id";
+import { albumArtists, albums, artists, tracks } from "@/db/schema";
+import type { ShelfDb } from "@/db/types";
 
 import {
   DuplicateAlbumError,
   type AlbumDetails,
+  type AlbumEdit,
   type ArtistInput,
   type NewAlbum,
   type ShelfItem,
-} from './types';
+} from "./types";
 
-type Tx = Parameters<Parameters<ShelfDb['transaction']>[0]>[0];
+type Tx = Parameters<Parameters<ShelfDb["transaction"]>[0]>[0];
 
 /** Dodaje album wraz z artystami i utworami w jednej transakcji. Zwraca id albumu. */
-export function addAlbum(db: ShelfDb, album: NewAlbum, now: number = Date.now()): string {
+export function addAlbum(
+  db: ShelfDb,
+  album: NewAlbum,
+  now: number = Date.now(),
+): string {
   return db.transaction((tx) => {
     if (album.mbid) {
-      const existing = tx.select({ id: albums.id }).from(albums).where(eq(albums.mbid, album.mbid)).get();
+      const existing = tx
+        .select({ id: albums.id })
+        .from(albums)
+        .where(eq(albums.mbid, album.mbid))
+        .get();
       if (existing) {
         throw new DuplicateAlbumError(existing.id);
       }
@@ -35,7 +44,7 @@ export function addAlbum(db: ShelfDb, album: NewAlbum, now: number = Date.now())
         year: album.year ?? null,
         label: album.label ?? null,
         barcode: album.barcode ?? null,
-        format: album.format ?? 'CD',
+        format: album.format ?? "CD",
         coverPath: album.coverPath ?? null,
         addedAt: now,
         notes: album.notes ?? null,
@@ -44,7 +53,9 @@ export function addAlbum(db: ShelfDb, album: NewAlbum, now: number = Date.now())
 
     album.artists.forEach(({ artist, joinPhrase }, position) => {
       const artistId = upsertArtist(tx, artist, now);
-      tx.insert(albumArtists).values({ albumId, artistId, position, joinPhrase: joinPhrase ?? null }).run();
+      tx.insert(albumArtists)
+        .values({ albumId, artistId, position, joinPhrase: joinPhrase ?? null })
+        .run();
     });
 
     for (const track of album.tracks) {
@@ -77,10 +88,16 @@ function upsertArtist(tx: Tx, artist: ArtistInput, now: number): string {
     updatedAt: now,
   };
   if (artist.mbid) {
-    const existing = tx.select({ id: artists.id }).from(artists).where(eq(artists.mbid, artist.mbid)).get();
+    const existing = tx
+      .select({ id: artists.id })
+      .from(artists)
+      .where(eq(artists.mbid, artist.mbid))
+      .get();
     if (existing) {
       // Aktualizujemy tylko pola, które przyszły z wartością – brak danych nie kasuje zapisanych.
-      const updates = Object.fromEntries(Object.entries(values).filter(([, v]) => v != null));
+      const updates = Object.fromEntries(
+        Object.entries(values).filter(([, v]) => v != null),
+      );
       tx.update(artists).set(updates).where(eq(artists.id, existing.id)).run();
       return existing.id;
     }
@@ -96,7 +113,12 @@ function upsertArtist(tx: Tx, artist: ArtistInput, now: number): string {
 export function listShelf(db: ShelfDb): ShelfItem[] {
   const rows = db.query.albums
     .findMany({
-      with: { albumArtists: { with: { artist: true }, orderBy: (aa, { asc }) => [asc(aa.position)] } },
+      with: {
+        albumArtists: {
+          with: { artist: true },
+          orderBy: (aa, { asc }) => [asc(aa.position)],
+        },
+      },
     })
     .sync();
 
@@ -104,14 +126,17 @@ export function listShelf(db: ShelfDb): ShelfItem[] {
     id: row.id,
     title: row.title,
     artistCredit: formatArtistCredit(
-      row.albumArtists.map((aa) => ({ name: aa.artist.name, joinPhrase: aa.joinPhrase })),
+      row.albumArtists.map((aa) => ({
+        name: aa.artist.name,
+        joinPhrase: aa.joinPhrase,
+      })),
     ),
     year: row.year,
     coverPath: row.coverPath,
     format: row.format,
   }));
 
-  const collator = new Intl.Collator('pl', { sensitivity: 'base' });
+  const collator = new Intl.Collator("pl", { sensitivity: "base" });
   return items.sort(
     (a, b) =>
       collator.compare(a.artistCredit, b.artistCredit) ||
@@ -126,7 +151,10 @@ export function getAlbum(db: ShelfDb, id: string): AlbumDetails | null {
     .findFirst({
       where: eq(albums.id, id),
       with: {
-        albumArtists: { with: { artist: true }, orderBy: (aa, { asc }) => [asc(aa.position)] },
+        albumArtists: {
+          with: { artist: true },
+          orderBy: (aa, { asc }) => [asc(aa.position)],
+        },
         tracks: { orderBy: (t, { asc }) => [asc(t.discNo), asc(t.position)] },
       },
     })
@@ -135,7 +163,10 @@ export function getAlbum(db: ShelfDb, id: string): AlbumDetails | null {
     return null;
   }
 
-  const credits = row.albumArtists.map((aa) => ({ name: aa.artist.name, joinPhrase: aa.joinPhrase }));
+  const credits = row.albumArtists.map((aa) => ({
+    name: aa.artist.name,
+    joinPhrase: aa.joinPhrase,
+  }));
   return {
     id: row.id,
     mbid: row.mbid,
@@ -167,6 +198,61 @@ export function getAlbum(db: ShelfDb, id: string): AlbumDetails | null {
   };
 }
 
+/** Edycja albumu na półce (jedna transakcja). */
+export function updateAlbum(db: ShelfDb, id: string, edit: AlbumEdit): void {
+  db.transaction((tx) => {
+    const album = tx
+      .select({ source: albums.source })
+      .from(albums)
+      .where(eq(albums.id, id))
+      .get();
+    if (!album) {
+      return;
+    }
+    tx.update(albums)
+      .set({
+        title: edit.title,
+        year: edit.year,
+        label: edit.label,
+        notes: edit.notes,
+        format: edit.format,
+        ...(edit.coverPath !== undefined ? { coverPath: edit.coverPath } : {}),
+      })
+      .where(eq(albums.id, id))
+      .run();
+
+    if (edit.artistName && album.source === "MANUAL") {
+      const links = tx
+        .select({ artistId: albumArtists.artistId })
+        .from(albumArtists)
+        .where(eq(albumArtists.albumId, id))
+        .all();
+      if (links.length === 1) {
+        tx.update(artists)
+          .set({ name: edit.artistName, updatedAt: Date.now() })
+          .where(eq(artists.id, links[0].artistId))
+          .run();
+      }
+    }
+
+    if (edit.tracks) {
+      tx.delete(tracks).where(eq(tracks.albumId, id)).run();
+      for (const track of edit.tracks) {
+        tx.insert(tracks)
+          .values({
+            id: newId(),
+            albumId: id,
+            discNo: track.discNo ?? 1,
+            position: track.position,
+            title: track.title,
+            lengthMs: track.lengthMs ?? null,
+          })
+          .run();
+      }
+    }
+  });
+}
+
 /** Usuwa album (utwory i powiązania kaskadowo) oraz artystów, którzy nie mają już albumów. */
 export function deleteAlbum(db: ShelfDb, id: string): void {
   db.transaction((tx) => {
@@ -180,17 +266,27 @@ export function deleteAlbum(db: ShelfDb, id: string): void {
     tx.delete(albums).where(eq(albums.id, id)).run();
 
     if (artistIds.length > 0) {
-      const stillUsed = tx.select({ id: albumArtists.artistId }).from(albumArtists);
+      const stillUsed = tx
+        .select({ id: albumArtists.artistId })
+        .from(albumArtists);
       tx.delete(artists)
-        .where(and(inArray(artists.id, artistIds), notInArray(artists.id, stillUsed)))
+        .where(
+          and(
+            inArray(artists.id, artistIds),
+            notInArray(artists.id, stillUsed),
+          ),
+        )
         .run();
     }
   });
 }
 
-function formatArtistCredit(credits: { name: string; joinPhrase: string | null }[]): string {
+function formatArtistCredit(
+  credits: { name: string; joinPhrase: string | null }[],
+): string {
   return credits
-    .map((c, i) => (i < credits.length - 1 ? c.name + (c.joinPhrase ?? ', ') : c.name))
-    .join('');
+    .map((c, i) =>
+      i < credits.length - 1 ? c.name + (c.joinPhrase ?? ", ") : c.name,
+    )
+    .join("");
 }
-
