@@ -1,0 +1,47 @@
+/** Fragmenty odpowiedzi JSON MusicBrainz (ws/2), których używamy. Pola opcjonalne – API ich nie gwarantuje. */
+export interface MbArtistCredit {
+  name?: string;
+  joinphrase?: string;
+  artist?: { id?: string; name?: string; 'sort-name'?: string; type?: string | null; country?: string | null };
+}
+
+export interface MbTrack {
+  position?: number;
+  title?: string;
+  length?: number | null;
+}
+
+export interface MbMedium {
+  position?: number;
+  format?: string | null;
+  'track-count'?: number;
+  tracks?: MbTrack[];
+}
+
+export interface MbRelease {
+  id: string;
+  score?: number;
+  title?: string;
+  date?: string;
+  country?: string | null;
+  barcode?: string | null;
+  'artist-credit'?: MbArtistCredit[];
+  'release-group'?: { id?: string };
+  'label-info'?: { label?: { name?: string } | null }[];
+  media?: MbMedium[];
+  'track-count'?: number;
+}
+
+export interface ReleaseCandidate {
+  mbid: string;
+  releaseGroupMbid: string | null;
+  title: string;
+  artistCredit: string;
+  year: number | null;
+  country: string | null;
+  label: string | null;
+  barcode: string | null;
+  formats: string[];
+  trackCount: number;
+  thumbnailUrl: string;
+}

@@ -1,0 +1,35 @@
+{
+  "created": "2026-12-12T10:00:00.000Z",
+  "count": 2,
+  "offset": 0,
+  "releases": [
+    {
+      "id": "vinyl-1111-0000-0000-000000000001",
+      "score": 100,
+      "title": "Abbey Road",
+      "status": "Official",
+      "date": "1969-09-26",
+      "country": "GB",
+      "barcode": "0724384260927",
+      "artist-credit": [{ "name": "The Beatles", "artist": { "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d", "name": "The Beatles", "sort-name": "Beatles, The" } }],
+      "release-group": { "id": "9162580e-5df4-32de-80cc-f45a8d8a9b1d", "primary-type": "Album" },
+      "label-info": [{ "catalog-number": "PCS 7088", "label": { "id": "l1", "name": "Apple Records" } }],
+      "track-count": 17,
+      "media": [{ "format": "12\" Vinyl", "disc-count": 0, "track-count": 17 }]
+    },
+    {
+      "id": "cd000000-0000-0000-0000-000000000002",
+      "score": 95,
+      "title": "Abbey Road",
+      "status": "Official",
+      "date": "1987",
+      "country": "XE",
+      "barcode": "0724384260927",
+      "artist-credit": [{ "name": "The Beatles", "artist": { "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d", "name": "The Beatles", "sort-name": "Beatles, The" } }],
+      "release-group": { "id": "9162580e-5df4-32de-80cc-f45a8d8a9b1d", "primary-type": "Album" },
+      "label-info": [{ "catalog-number": "CDP 7 46446 2", "label": { "id": "l2", "name": "Parlophone" } }],
+      "track-count": 17,
+      "media": [{ "format": "CD", "disc-count": 1, "track-count": 17 }]
+    }
+  ]
+}
