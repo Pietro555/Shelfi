@@ -1,0 +1,79 @@
+import { createTestDb } from '@/db/testing/testDb';
+import { addAlbum } from '@/shelf/repository';
+
+import { exportBackup } from '../exportBackup';
+
+function seed() {
+  const db = createTestDb();
+  addAlbum(
+    db,
+    {
+      mbid: 'rel-1',
+      releaseGroupMbid: 'rg-1',
+      source: 'MUSICBRAINZ',
+      title: 'Abbey Road',
+      year: 1969,
+      label: 'Apple',
+      barcode: '5099750442227',
+      coverPath: 'file:///covers/abbey.jpg',
+      artists: [
+        {
+          artist: { mbid: 'art-1', name: 'The Beatles', bio: 'Opis', bioLang: 'pl', imagePath: 'file:///covers/b.jpg' },
+          joinPhrase: null,
+        },
+      ],
+      tracks: [
+        { discNo: 1, position: 1, title: 'Come Together', lengthMs: 259000 },
+        { discNo: 2, position: 1, title: 'Bonus', lengthMs: null },
+      ],
+    },
+    100,
+  );
+  addAlbum(
+    db,
+    { source: 'MANUAL', title: 'Demo', format: 'VINYL', artists: [{ artist: { name: 'Garaż' } }], tracks: [] },
+    200,
+  );
+  return db;
+}
+
+test('eksport zawiera wszystkie albumy z polami, artystami i utworami', async () => {
+  const backup = await exportBackup(seed(), async () => 'QkFTRTY0', new Date('2026-12-12T10:00:00Z'));
+  expect(backup).toMatchObject({ app: 'shelfi', version: 1, exportedAt: '2026-12-12T10:00:00.000Z' });
+  expect(backup.albums).toHaveLength(2);
+  const abbey = backup.albums.find((a) => a.title === 'Abbey Road')!;
+  expect(abbey).toMatchObject({
+    mbid: 'rel-1',
+    releaseGroupMbid: 'rg-1',
+    source: 'MUSICBRAINZ',
+    year: 1969,
+    label: 'Apple',
+    barcode: '5099750442227',
+    format: 'CD',
+    addedAt: 100,
+    cover: { mime: 'image/jpeg', base64: 'QkFTRTY0' },
+  });
+  expect(abbey.artists[0]).toMatchObject({
+    artist: { mbid: 'art-1', name: 'The Beatles', bio: 'Opis', bioLang: 'pl', image: 'QkFTRTY0' },
+    joinPhrase: null,
+  });
+  expect(abbey.tracks).toEqual([
+    { discNo: 1, position: 1, title: 'Come Together', lengthMs: 259000 },
+    { discNo: 2, position: 1, title: 'Bonus', lengthMs: null },
+  ]);
+  expect(backup.albums.find((a) => a.title === 'Demo')).toMatchObject({
+    source: 'MANUAL',
+    format: 'VINYL',
+    addedAt: 200,
+  });
+});
+
+test('okładka: base64 z readImage; brak ścieżki albo brak pliku (null lub wyjątek) → cover: null', async () => {
+  const db = seed();
+  const backup = await exportBackup(db, async (path) => {
+    if (path.endsWith('abbey.jpg')) throw new Error('brak pliku');
+    return null;
+  });
+  expect(backup.albums.map((a) => a.cover)).toEqual([null, null]);
+  expect(backup.albums.find((a) => a.title === 'Abbey Road')!.artists[0].artist.image).toBeNull();
+});

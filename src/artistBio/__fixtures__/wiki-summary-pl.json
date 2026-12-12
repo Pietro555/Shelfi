@@ -1,5 +1,10 @@
 {
   "title": "The Beatles",
   "extract": "The Beatles – brytyjski zespół rockowy założony w 1960 roku w Liverpoolu.",
+  "thumbnail": {
+    "source": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/The_Fabs.JPG/320px-The_Fabs.JPG",
+    "width": 320,
+    "height": 222
+  },
   "content_urls": { "desktop": { "page": "https://pl.wikipedia.org/wiki/The_Beatles" } }
 }

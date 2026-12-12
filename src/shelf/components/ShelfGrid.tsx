@@ -10,10 +10,19 @@ interface Props {
   items: ShelfItem[];
   onPress: (id: string) => void;
   ListFooterComponent?: React.JSX.Element | null;
+  ListHeaderComponent?: React.JSX.Element | null;
+  /** Tekst przy pustej liście (domyślnie pusta półka). */
+  emptyText?: string;
 }
 
 /** Siatka okładek na półce. */
-export function ShelfGrid({ items, onPress, ListFooterComponent }: Props) {
+export function ShelfGrid({
+  items,
+  onPress,
+  ListFooterComponent,
+  ListHeaderComponent,
+  emptyText = 'Twoja półka jest pusta',
+}: Props) {
   const { width } = useWindowDimensions();
   const tile = (width - GAP * (COLUMNS + 1)) / COLUMNS;
 
@@ -24,7 +33,9 @@ export function ShelfGrid({ items, onPress, ListFooterComponent }: Props) {
       numColumns={COLUMNS}
       contentContainerStyle={styles.content}
       columnWrapperStyle={styles.row}
-      ListEmptyComponent={<Text style={styles.empty}>Twoja półka jest pusta</Text>}
+      ListEmptyComponent={<Text style={styles.empty}>{emptyText}</Text>}
+      ListHeaderComponent={ListHeaderComponent ?? undefined}
+      keyboardShouldPersistTaps="handled"
       ListFooterComponent={ListFooterComponent ?? undefined}
       renderItem={({ item }) => (
         <Pressable

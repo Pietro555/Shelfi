@@ -42,6 +42,7 @@ test('zwraca polski opis, gdy jest plwiki', async () => {
     bio: 'The Beatles – brytyjski zespół rockowy założony w 1960 roku w Liverpoolu.',
     bioLang: 'pl',
     bioSourceUrl: 'https://pl.wikipedia.org/wiki/The_Beatles',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/The_Fabs.JPG/320px-The_Fabs.JPG',
   });
 });
 
@@ -116,4 +117,13 @@ test('zawieszone zapytanie do Wikipedii kończy się po limicie czasu i daje nul
     })) as unknown as Fetch;
   const bio = await fetchArtistBio('b10', { mbFetchJson: async () => urlRels, fetch: hanging, timeoutMs: 20 });
   expect(bio).toBeNull();
+});
+
+test('brak thumbnail w artykule → imageUrl: null', async () => {
+  const { fetch } = fakeFetch({
+    [WIKIDATA]: { body: entity },
+    [PL]: { body: { extract: 'Opis', content_urls: { desktop: { page: 'u' } } } },
+  });
+  const bio = await fetchArtistBio('b10', { mbFetchJson: async () => urlRels, fetch });
+  expect(bio?.imageUrl).toBeNull();
 });

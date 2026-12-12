@@ -11,6 +11,8 @@ export interface ArtistInput {
   bio?: string | null;
   bioLang?: string | null;
   bioSourceUrl?: string | null;
+  /** Lokalny plik zdjęcia artysty. */
+  imagePath?: string | null;
 }
 
 export interface TrackInput {
@@ -21,6 +23,8 @@ export interface TrackInput {
 }
 
 export interface NewAlbum {
+  /** Własne id (import z kopii zachowuje oryginalne); domyślnie nowe UUID. */
+  id?: string;
   mbid?: string | null;
   releaseGroupMbid?: string | null;
   source: AlbumSource;
@@ -43,6 +47,9 @@ export interface ShelfItem {
   year: number | null;
   coverPath: string | null;
   format: AlbumFormat;
+  addedAt: number;
+  /** Zdjęcie pierwszego artysty (do widoku „Artyści”). */
+  artistImagePath: string | null;
 }
 
 export interface AlbumDetails extends ShelfItem {
@@ -51,7 +58,6 @@ export interface AlbumDetails extends ShelfItem {
   barcode: string | null;
   source: AlbumSource;
   notes: string | null;
-  addedAt: number;
   artists: {
     id: string;
     mbid: string | null;
@@ -59,6 +65,7 @@ export interface AlbumDetails extends ShelfItem {
     bio: string | null;
     bioLang: string | null;
     bioSourceUrl: string | null;
+    imagePath: string | null;
     joinPhrase: string | null;
   }[];
   tracks: {

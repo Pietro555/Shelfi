@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { AlbumDetails } from '../types';
 import { AlbumCover } from './AlbumCover';
+import { ArtistAvatar } from './ArtistAvatar';
 
 interface Props {
   album: AlbumDetails;
@@ -56,7 +57,10 @@ export function AlbumDetailsView({ album, onDelete, actions }: Props) {
           <Text style={styles.section}>O artyście</Text>
           {bios.map((a) => (
             <View key={a.id} style={styles.bio}>
-              {bios.length > 1 ? <Text style={styles.bioName}>{a.name}</Text> : null}
+              <View style={styles.bioHeader}>
+                <ArtistAvatar name={a.name} imagePath={a.imagePath} size={56} />
+                <Text style={styles.bioName}>{a.name}</Text>
+              </View>
               <Text>{a.bio}</Text>
             </View>
           ))}
@@ -89,7 +93,8 @@ const styles = StyleSheet.create({
   trackTitle: { flex: 1 },
   trackLength: { color: '#666', fontVariant: ['tabular-nums'] },
   bio: { gap: 2, marginBottom: 8 },
-  bioName: { fontWeight: '600' },
+  bioHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
+  bioName: { fontWeight: '600', fontSize: 16 },
   delete: {
     marginTop: 24,
     padding: 12,

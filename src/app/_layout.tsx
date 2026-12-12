@@ -14,6 +14,7 @@ export default function RootLayout() {
         <Stack.Screen name="add/release/[mbid]" options={{ title: 'Płyta' }} />
         <Stack.Screen name="add/manual" options={{ title: 'Dodaj ręcznie' }} />
         <Stack.Screen name="add/scan" options={{ title: 'Skanuj kod' }} />
+        <Stack.Screen name="backup" options={{ title: 'Kopia zapasowa' }} />
       </Stack>
       <StatusBar style="auto" />
     </DbProvider>

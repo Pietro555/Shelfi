@@ -47,7 +47,8 @@
           "cameraPermission": "Shelfi potrzebuje aparatu, aby skanować kody kreskowe płyt.",
           "recordAudioAndroid": false
         }
-      ]
+      ],
+      "expo-sharing"
     ]
   }
 }

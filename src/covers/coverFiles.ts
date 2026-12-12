@@ -2,13 +2,42 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 
 import { newId } from '@/db/id';
+import { USER_AGENT } from '@/musicbrainz/client';
 
-function coversDir(): Directory {
+export function coversDir(): Directory {
   const dir = new Directory(Paths.document, 'covers');
   if (!dir.exists) {
     dir.create({ intermediates: true });
   }
   return dir;
+}
+
+// Wikimedia (upload.wikimedia.org) odrzuca zapytania z domyślnym User-Agent biblioteki HTTP (403),
+// więc każde pobranie obrazu przedstawia się jak zapytania do API.
+const DOWNLOAD_HEADERS = { 'User-Agent': USER_AGENT };
+
+/** Pobiera obraz (zdjęcie artysty) do katalogu okładek pod nową nazwą. Rzuca wyjątek z przyczyną błędu. */
+export async function downloadImageFile(url: string, prefix: string): Promise<string> {
+  if (Platform.OS === 'web') {
+    return url;
+  }
+  const target = new File(coversDir(), `${prefix}-${newId()}.jpg`);
+  try {
+    const file = await File.downloadFileAsync(url, target, { idempotent: true, headers: DOWNLOAD_HEADERS });
+    return file.uri;
+  } catch (e) {
+    if (target.exists) {
+      target.delete();
+    }
+    throw e;
+  }
+}
+
+/** Kasuje pliki podglądu zapisane jako ścieżki rozdzielone znakiem nowej linii. */
+export function deletePreviewFiles(joined: string | null): void {
+  for (const path of (joined ?? '').split('\n')) {
+    deleteCoverFile(path || null);
+  }
 }
 
 /**
@@ -24,6 +53,7 @@ export async function downloadCoverFile(url: string, fileName: string): Promise<
   try {
     const file = await File.downloadFileAsync(url, target, {
       idempotent: true,
+      headers: DOWNLOAD_HEADERS,
     });
     return file.uri;
   } catch {

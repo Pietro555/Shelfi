@@ -1,0 +1,45 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { ShelfByArtist } from '@/shelf/components/ShelfByArtist';
+import { groupByArtist } from '@/shelf/groupByArtist';
+import type { ShelfItem } from '@/shelf/types';
+
+const item = (id: string, title: string, artistCredit: string, year: number | null = null): ShelfItem => ({
+  id,
+  title,
+  artistCredit,
+  year,
+  coverPath: null,
+  format: 'CD',
+  addedAt: 0,
+  artistImagePath: null,
+});
+
+const items = [
+  item('m', 'Meteora', 'Linkin Park', 2003),
+  item('h', 'Hybrid Theory', 'Linkin Park', 2000),
+  item('l', 'Living Things', 'Linkin Park', 2012),
+  item('g', 'The Greatest Hits', '3 Doors Down', 2012),
+];
+
+test('artysta z kilkoma płytami: karta z nazwą i liczbą płyt; stuknięcie miniatury otwiera płytę', async () => {
+  const onPress = jest.fn();
+  await render(<ShelfByArtist groups={groupByArtist(items)} onPress={onPress} />);
+  expect(screen.getByText('Linkin Park')).toBeTruthy();
+  expect(screen.getByText('3 płyty')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Hybrid Theory'));
+  expect(onPress).toHaveBeenCalledWith('h');
+});
+
+test('artysta z jedną płytą: wiersz z tytułem i „rok · format”', async () => {
+  const onPress = jest.fn();
+  await render(<ShelfByArtist groups={groupByArtist(items)} onPress={onPress} />);
+  expect(screen.getByText('2012 · CD')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('3 Doors Down – The Greatest Hits'));
+  expect(onPress).toHaveBeenCalledWith('g');
+});
+
+test('odmiana: 5 płyt, 12 płyt, 22 płyty', async () => {
+  const { albumCountLabel } = jest.requireActual('@/shelf/components/ShelfByArtist');
+  expect([albumCountLabel(5), albumCountLabel(12), albumCountLabel(22)]).toEqual(['5 płyt', '12 płyt', '22 płyty']);
+});

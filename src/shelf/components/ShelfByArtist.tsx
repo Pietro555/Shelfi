@@ -1,0 +1,95 @@
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import type { ArtistGroup } from '../groupByArtist';
+import { AlbumCover } from './AlbumCover';
+import { ArtistAvatar } from './ArtistAvatar';
+
+interface Props {
+  groups: ArtistGroup[];
+  onPress: (id: string) => void;
+  ListHeaderComponent?: React.JSX.Element | null;
+  emptyText?: string;
+}
+
+const FORMAT_LABEL = { CD: 'CD', VINYL: 'Winyl' } as const;
+
+/** „1 płyta”, „3 płyty”, „5 płyt”, „12 płyt”, „22 płyty”. */
+export function albumCountLabel(n: number): string {
+  const lastTwo = n % 100;
+  const last = n % 10;
+  if (n === 1) return '1 płyta';
+  if (last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14)) return `${n} płyty`;
+  return `${n} płyt`;
+}
+
+/** Półka pogrupowana po artyście: karta z miniaturami dla kilku płyt, wiersz dla jednej. */
+export function ShelfByArtist({ groups, onPress, ListHeaderComponent, emptyText = 'Twoja półka jest pusta' }: Props) {
+  return (
+    <FlatList
+      data={groups}
+      keyExtractor={(g) => g.items[0].id}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      ListHeaderComponent={ListHeaderComponent ?? undefined}
+      ListEmptyComponent={<Text style={styles.empty}>{emptyText}</Text>}
+      renderItem={({ item: group }) =>
+        group.items.length > 1 ? (
+          <View style={styles.card}>
+            <View style={styles.cardHeader}>
+              <ArtistAvatar name={group.artist} imagePath={group.items[0].artistImagePath} size={56} />
+              <View style={styles.texts}>
+                <Text style={styles.artist} numberOfLines={1}>
+                  {group.artist}
+                </Text>
+                <Text style={styles.meta}>{albumCountLabel(group.items.length)}</Text>
+              </View>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
+              {group.items.map((album) => (
+                <Pressable
+                  key={album.id}
+                  onPress={() => onPress(album.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={album.title}
+                >
+                  <AlbumCover title={album.title} coverPath={album.coverPath} size={84} />
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        ) : (
+          <Pressable
+            style={[styles.card, styles.row]}
+            onPress={() => onPress(group.items[0].id)}
+            accessibilityRole="button"
+            accessibilityLabel={`${group.artist} – ${group.items[0].title}`}
+          >
+            <AlbumCover title={group.items[0].title} coverPath={group.items[0].coverPath} size={84} />
+            <View style={styles.texts}>
+              <Text style={styles.title} numberOfLines={2}>
+                {group.items[0].title}
+              </Text>
+              <Text numberOfLines={1}>{group.artist}</Text>
+              <Text style={styles.meta}>
+                {[group.items[0].year, FORMAT_LABEL[group.items[0].format]].filter(Boolean).join(' · ')}
+              </Text>
+            </View>
+          </Pressable>
+        )
+      }
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: 12, gap: 12, flexGrow: 1 },
+  card: { backgroundColor: '#fff', borderRadius: 12, padding: 12, gap: 12 },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  texts: { flex: 1, gap: 2 },
+  artist: { fontSize: 18, fontWeight: '700' },
+  title: { fontSize: 16, fontWeight: '700' },
+  meta: { color: '#666' },
+  thumbs: { gap: 8 },
+  empty: { textAlign: 'center', marginTop: 48, fontSize: 16, color: '#666' },
+});

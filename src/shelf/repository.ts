@@ -5,6 +5,7 @@ import { newId } from '@/db/id';
 import { albumArtists, albums, artists, tracks } from '@/db/schema';
 import type { ShelfDb } from '@/db/types';
 
+import { compareByArtist } from './filterShelf';
 import {
   DuplicateAlbumError,
   type AlbumDetails,
@@ -26,7 +27,7 @@ export function addAlbum(db: ShelfDb, album: NewAlbum, now: number = Date.now())
       }
     }
 
-    const albumId = newId();
+    const albumId = album.id ?? newId();
     tx.insert(albums)
       .values({
         id: albumId,
@@ -78,6 +79,7 @@ function upsertArtist(tx: Tx, artist: ArtistInput, now: number): string {
     bio: artist.bio ?? null,
     bioLang: artist.bioLang ?? null,
     bioSourceUrl: artist.bioSourceUrl ?? null,
+    imagePath: artist.imagePath ?? null,
     updatedAt: now,
   };
   if (artist.mbid) {
@@ -103,7 +105,8 @@ function toShelfItem(row: {
   year: number | null;
   coverPath: string | null;
   format: ShelfItem['format'];
-  albumArtists: { joinPhrase: string | null; artist: { name: string } }[];
+  addedAt: number;
+  albumArtists: { joinPhrase: string | null; artist: { name: string; imagePath: string | null } }[];
 }): ShelfItem {
   return {
     id: row.id,
@@ -117,6 +120,8 @@ function toShelfItem(row: {
     year: row.year,
     coverPath: row.coverPath,
     format: row.format,
+    addedAt: row.addedAt,
+    artistImagePath: row.albumArtists[0]?.artist.imagePath ?? null,
   };
 }
 
@@ -135,13 +140,7 @@ export function listShelf(db: ShelfDb): ShelfItem[] {
 
   const items = rows.map(toShelfItem);
 
-  const collator = new Intl.Collator('pl', { sensitivity: 'base' });
-  return items.sort(
-    (a, b) =>
-      collator.compare(a.artistCredit, b.artistCredit) ||
-      (a.year ?? Infinity) - (b.year ?? Infinity) ||
-      collator.compare(a.title, b.title),
-  );
+  return items.sort(compareByArtist);
 }
 
 /** Płyta z półki o tym kodzie kreskowym (UPC-A i EAN-13 z wiodącym zerem traktowane jako jeden kod) albo `null`. */
@@ -200,6 +199,7 @@ export function getAlbum(db: ShelfDb, id: string): AlbumDetails | null {
     coverPath: row.coverPath,
     notes: row.notes,
     addedAt: row.addedAt,
+    artistImagePath: row.albumArtists[0]?.artist.imagePath ?? null,
     artists: row.albumArtists.map((aa) => ({
       id: aa.artist.id,
       mbid: aa.artist.mbid,
@@ -207,6 +207,7 @@ export function getAlbum(db: ShelfDb, id: string): AlbumDetails | null {
       bio: aa.artist.bio,
       bioLang: aa.artist.bioLang,
       bioSourceUrl: aa.artist.bioSourceUrl,
+      imagePath: aa.artist.imagePath,
       joinPhrase: aa.joinPhrase,
     })),
     tracks: row.tracks.map((t) => ({
@@ -270,8 +271,9 @@ export function updateAlbum(db: ShelfDb, id: string, edit: AlbumEdit): void {
 }
 
 /** Usuwa album (utwory i powiązania kaskadowo) oraz artystów, którzy nie mają już albumów. */
-export function deleteAlbum(db: ShelfDb, id: string): void {
-  db.transaction((tx) => {
+/** Usuwa album i osieroconych artystów. Zwraca ścieżki zdjęć usuniętych artystów (pliki kasuje wywołujący). */
+export function deleteAlbum(db: ShelfDb, id: string): string[] {
+  return db.transaction((tx) => {
     const artistIds = tx
       .select({ id: albumArtists.artistId })
       .from(albumArtists)
@@ -281,12 +283,20 @@ export function deleteAlbum(db: ShelfDb, id: string): void {
 
     tx.delete(albums).where(eq(albums.id, id)).run();
 
-    if (artistIds.length > 0) {
-      const stillUsed = tx.select({ id: albumArtists.artistId }).from(albumArtists);
-      tx.delete(artists)
-        .where(and(inArray(artists.id, artistIds), notInArray(artists.id, stillUsed)))
-        .run();
+    if (artistIds.length === 0) {
+      return [];
     }
+    const stillUsed = tx.select({ id: albumArtists.artistId }).from(albumArtists);
+    const orphaned = and(inArray(artists.id, artistIds), notInArray(artists.id, stillUsed));
+    const images = tx
+      .select({ imagePath: artists.imagePath })
+      .from(artists)
+      .where(orphaned)
+      .all()
+      .map((r) => r.imagePath)
+      .filter((p): p is string => p !== null);
+    tx.delete(artists).where(orphaned).run();
+    return images;
   });
 }
 

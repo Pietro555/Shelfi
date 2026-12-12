@@ -24,9 +24,14 @@ export function applyTestMigrations(db: TestDb, migrationsFolder: string = MIGRA
 
 /** Świeża baza w pamięci z zastosowanymi migracjami – tylko do testów (Node). */
 export function createTestDb(): TestDb {
-  const db = drizzle(new (loadBetterSqlite())(':memory:'), { schema });
+  const db = createEmptyTestDb();
   applyTestMigrations(db);
   return db;
+}
+
+/** Pusta baza w pamięci bez migracji (np. do testu migracji ze starszego schematu). */
+export function createEmptyTestDb(): TestDb {
+  return drizzle(new (loadBetterSqlite())(':memory:'), { schema });
 }
 
 /**

@@ -27,12 +27,13 @@ test('prepareAlbum uzupełnia bio artystów z mbid i coverPath', async () => {
     mb: mb(),
     fetchBio: async (id) => {
       bioCalls.push(id);
-      return { bio: 'Opis', bioLang: 'pl', bioSourceUrl: 'u' };
+      return { bio: 'Opis', bioLang: 'pl', bioSourceUrl: 'u', imageUrl: null };
     },
     downloadCover: async (urls) => {
       expect(urls[0]).toContain('/release/rel/');
       return '/covers/c.jpg';
     },
+    downloadArtistImage: async () => null,
   });
   expect(bioCalls).toEqual(['a1']);
   expect(album.coverPath).toBe('/covers/c.jpg');
@@ -49,8 +50,37 @@ test('prepareAlbum bez okładki i bez bio zwraca album z nullami', async () => {
     mb: mb(),
     fetchBio: async () => null,
     downloadCover: async () => null,
+    downloadArtistImage: async () => null,
   });
   expect(album.coverPath).toBeNull();
   expect(album.artists[0].artist.bio ?? null).toBeNull();
   expect(album.title).toBe('Bridge');
+});
+
+test('pobiera zdjęcie artysty i ustawia imagePath', async () => {
+  const urls: string[] = [];
+  const album = await prepareAlbum('rel', {
+    mb: mb(),
+    fetchBio: async () => ({ bio: 'Opis', bioLang: 'pl', bioSourceUrl: 'u', imageUrl: 'https://img/a1.jpg' }),
+    downloadCover: async () => null,
+    downloadArtistImage: async (url) => {
+      urls.push(url);
+      return '/artists/a1.jpg';
+    },
+  });
+  expect(urls).toEqual(['https://img/a1.jpg']);
+  expect(album.artists[0].artist.imagePath).toBe('/artists/a1.jpg');
+});
+
+test('błąd pobierania zdjęcia artysty nie blokuje albumu', async () => {
+  const album = await prepareAlbum('rel', {
+    mb: mb(),
+    fetchBio: async () => ({ bio: 'Opis', bioLang: 'pl', bioSourceUrl: 'u', imageUrl: 'https://img/a1.jpg' }),
+    downloadCover: async () => null,
+    downloadArtistImage: async () => {
+      throw new Error('sieć');
+    },
+  });
+  expect(album.artists[0].artist.imagePath ?? null).toBeNull();
+  expect(album.artists[0].artist.bio).toBe('Opis');
 });

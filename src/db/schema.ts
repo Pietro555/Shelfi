@@ -12,6 +12,8 @@ export const artists = sqliteTable('artists', {
   bio: text('bio'),
   bioLang: text('bio_lang'),
   bioSourceUrl: text('bio_source_url'),
+  /** Lokalny plik zdjęcia artysty (z Wikipedii) albo null. */
+  imagePath: text('image_path'),
   updatedAt: integer('updated_at').notNull(),
 });
 
