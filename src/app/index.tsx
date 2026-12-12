@@ -1,28 +1,43 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
-export default function Home() {
+import { useDb } from '@/db/DbProvider';
+import { ShelfGrid } from '@/shelf/components/ShelfGrid';
+import { listShelf } from '@/shelf/repository';
+import { seedSampleData } from '@/shelf/sampleData';
+import type { ShelfItem } from '@/shelf/types';
+
+export default function ShelfScreen() {
+  const db = useDb();
+  const [items, setItems] = useState<ShelfItem[]>([]);
+
+  const refresh = useCallback(() => setItems(listShelf(db)), [db]);
+  useFocusEffect(refresh);
+
+  const footer = __DEV__ ? (
+    <Pressable
+      style={styles.devButton}
+      accessibilityRole="button"
+      onPress={() => {
+        seedSampleData(db);
+        refresh();
+      }}
+    >
+      <Text style={styles.devButtonText}>Dodaj przykładowe płyty</Text>
+    </Pressable>
+  ) : null;
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Shelfi</Text>
-      <Text style={styles.empty}>Twoja półka jest pusta</Text>
-    </View>
+    <ShelfGrid
+      items={items}
+      onPress={(id) => router.push({ pathname: '/album/[id]', params: { id } })}
+      ListFooterComponent={footer}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#fff',
-    gap: 8,
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: '700',
-  },
-  empty: {
-    fontSize: 16,
-    color: '#666',
-  },
+  devButton: { marginTop: 24, padding: 12, borderRadius: 8, borderWidth: 1, borderStyle: 'dashed', alignItems: 'center' },
+  devButtonText: { color: '#666' },
 });
