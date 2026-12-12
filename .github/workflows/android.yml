@@ -25,8 +25,9 @@ concurrency:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    # Tylko wersja: wyjście joba zawierające wartość sekretu (np. alias klucza „shelfi” w nazwie pliku)
+    # GitHub po cichu pomija, więc nazwę pliku job release składa sam.
     outputs:
-      file: ${{ steps.apk.outputs.file }}
       version: ${{ steps.version.outputs.version }}
     env:
       IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
@@ -117,16 +118,22 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Wersja z joba apk
+        env:
+          VERSION: ${{ needs.apk.outputs.version }}
+        run: |
+          if [ -z "$VERSION" ]; then echo "::error::Brak wersji z joba apk."; exit 1; fi
       - uses: actions/download-artifact@v4
         with:
-          name: ${{ needs.apk.outputs.file }}
+          name: shelfi-${{ needs.apk.outputs.version }}.apk
       - name: GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          APK: ${{ needs.apk.outputs.file }}
           VERSION: ${{ needs.apk.outputs.version }}
         run: |
+          APK="shelfi-$VERSION.apk"
+          test -f "$APK"
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
           else
