@@ -1,0 +1,72 @@
+# Wydanie APK Shelfi
+
+APK buduje GitHub Actions (workflow „Android APK”). Wydanie = tag `vX.Y.Z` → podpisany APK w zakładce
+**Releases** repozytorium. Konto Expo ani Android Studio nie są potrzebne.
+
+## 1. Klucz podpisu (jednorazowo)
+
+Android instaluje aktualizację tylko wtedy, gdy jest podpisana **tym samym kluczem** co zainstalowana wersja.
+Zgubiony klucz = kolejne wersje trzeba instalować od nowa (odinstalowanie kasuje dane, ratuje je kopia z ekranu „Kopia”).
+
+Utwórz plik klucza `shelfi-release.p12` (format PKCS12) jednym z dwóch sposobów. Wymyśl mocne hasło i zapisz je
+w menedżerze haseł.
+
+**A. Git Bash (Git for Windows ma `openssl`):**
+
+```bash
+cd ~/Documents   # dowolny folder POZA repozytorium
+MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:4096 -sha256 -days 10000 -nodes \
+  -subj "/CN=Shelfi" -keyout shelfi-key.pem -out shelfi-cert.pem
+openssl pkcs12 -export -inkey shelfi-key.pem -in shelfi-cert.pem -name shelfi -out shelfi-release.p12
+# openssl zapyta o hasło (Export Password) – to jest ANDROID_KEYSTORE_PASSWORD
+# (gdy Git Bash zawiesza się na pytaniu o hasło, poprzedź polecenie słowem: winpty)
+rm shelfi-key.pem shelfi-cert.pem
+base64 -w0 shelfi-release.p12 > shelfi-release.b64
+```
+
+**B. `keytool` (jest w JDK i w Android Studio, np. `C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe`), PowerShell:**
+
+```powershell
+keytool -genkeypair -v -storetype PKCS12 -keystore shelfi-release.p12 -alias shelfi `
+  -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Shelfi"
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("shelfi-release.p12")) | Set-Content -NoNewline shelfi-release.b64
+```
+
+Dodaj trzy sekrety: GitHub → repozytorium **Shelfi** → **Settings → Secrets and variables → Actions → New repository secret**:
+
+| Nazwa | Wartość |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | cała zawartość pliku `shelfi-release.b64` |
+| `ANDROID_KEYSTORE_PASSWORD` | hasło klucza |
+| `ANDROID_KEY_ALIAS` | `shelfi` |
+
+Potem: plik `shelfi-release.p12` i hasło zachowaj w bezpiecznym miejscu (np. menedżer haseł + kopia na dysku
+zewnętrznym), a `shelfi-release.b64` usuń. Nigdy nie wrzucaj ich do repozytorium.
+
+## 2. Wydanie wersji
+
+1. Podbij `version` w `package.json` (np. `1.0.0` → `1.0.1`; druga i trzecia liczba < 100) w PR i scal go.
+   Pierwsze wydanie to `1.0.0` – nic nie podbijasz.
+2. GitHub → **Releases → Draft a new release → Choose a tag** → wpisz `v1.0.1` (**Create new tag on publish**,
+   gałąź `main`) → tytuł `Shelfi 1.0.1` → **Publish release**.
+3. Po ok. 15 minutach workflow „Android APK” dołączy do wydania plik `shelfi-1.0.1.apk`
+   (postęp: zakładka **Actions**). Gdy tag nie zgadza się z `package.json` albo brakuje sekretów, workflow
+   kończy się błędem z opisem i nic nie publikuje.
+
+Log kroku „Podpis APK” pokazuje odcisk SHA-256 certyfikatu – przy każdym wydaniu powinien być taki sam.
+
+## 3. Instalacja na telefonie
+
+1. Na telefonie otwórz stronę wydania na GitHubie i pobierz `shelfi-X.Y.Z.apk`.
+2. Otwórz pobrany plik. Android zapyta o zgodę na instalację z tego źródła (przeglądarka / Moje pliki) – zezwól.
+3. Aktualizacja: pobierz nowszy APK i zainstaluj go na istniejącą aplikację – dane zostają.
+
+Dane w Expo Go i w zainstalowanej aplikacji są oddzielne. Żeby przenieść kolekcję: w Expo Go „Kopia” →
+„Zapisz na telefonie”, potem w aplikacji „Kopia” → „Importuj z pliku”.
+
+## Sprawdzenie budowania bez wydania
+
+PR zmieniający budowanie (workflow, `app.json`, `app.config.js`, `plugins/`, `package*.json`) oraz ręczne
+uruchomienie (**Actions → Android APK → Run workflow**) budują APK testowy podpisany kluczem debug
+(artefakt `shelfi-X.Y.Z-test-N.apk`, 14 dni). Nie instaluj go na telefonie z prawdziwą kolekcją: ma inny
+podpis, więc nie zaktualizuje wydanej wersji.
