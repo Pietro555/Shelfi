@@ -16,7 +16,7 @@ bez utraty danych.
 ## Poza zakresem
 
 - Google Play (AAB, konto deweloperskie), aktualizacje OTA, automatyczne sprawdzanie nowych wersji w aplikacji.
-- Własna ikona – tylko jeśli Seba ją dostarczy/opisze; inaczej zostaje obecna.
+- Wygląd, logo i własna ikona – osobny etap 7 po wydaniu (ustalone 2026-12-12); etap 6 wydaje APK z obecną ikoną.
 
 ## Anty-cele
 
