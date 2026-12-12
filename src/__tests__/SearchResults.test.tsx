@@ -1,0 +1,35 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { SearchResults } from '@/add/components/SearchResults';
+import type { ReleaseCandidate } from '@/musicbrainz/types';
+
+const candidate: ReleaseCandidate = {
+  mbid: 'rel-1',
+  releaseGroupMbid: 'rg',
+  title: 'Abbey Road',
+  artistCredit: 'The Beatles',
+  year: 1987,
+  country: 'XE',
+  label: 'Parlophone',
+  barcode: null,
+  formats: ['CD'],
+  trackCount: 17,
+  thumbnailUrl: 'https://coverartarchive.org/release/rel-1/front-250',
+};
+
+test('SearchResults pokazuje meta i wybór', async () => {
+  const onSelect = jest.fn();
+  await render(<SearchResults results={[candidate]} onSelect={onSelect} onManual={jest.fn()} />);
+  expect(screen.getByText('The Beatles')).toBeOnTheScreen();
+  expect(screen.getByText('1987 · XE · CD · Parlophone')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByText('Abbey Road'));
+  expect(onSelect).toHaveBeenCalledWith('rel-1');
+});
+
+test('SearchResults pusty pokazuje Dodaj ręcznie', async () => {
+  const onManual = jest.fn();
+  await render(<SearchResults results={[]} onSelect={jest.fn()} onManual={onManual} />);
+  expect(screen.getByText('Nic nie znaleziono')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByText('Dodaj ręcznie'));
+  expect(onManual).toHaveBeenCalled();
+});

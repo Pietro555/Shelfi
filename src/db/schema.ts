@@ -24,7 +24,9 @@ export const albums = sqliteTable('albums', {
   year: integer('year'),
   label: text('label'),
   barcode: text('barcode'),
-  format: text('format', { enum: ['CD', 'VINYL'] }).notNull().default('CD'),
+  format: text('format', { enum: ['CD', 'VINYL'] })
+    .notNull()
+    .default('CD'),
   coverPath: text('cover_path'),
   addedAt: integer('added_at').notNull(),
   notes: text('notes'),
@@ -62,8 +64,14 @@ export const albumsRelations = relations(albums, ({ many }) => ({
 }));
 
 export const albumArtistsRelations = relations(albumArtists, ({ one }) => ({
-  album: one(albums, { fields: [albumArtists.albumId], references: [albums.id] }),
-  artist: one(artists, { fields: [albumArtists.artistId], references: [artists.id] }),
+  album: one(albums, {
+    fields: [albumArtists.albumId],
+    references: [albums.id],
+  }),
+  artist: one(artists, {
+    fields: [albumArtists.artistId],
+    references: [artists.id],
+  }),
 }));
 
 export const tracksRelations = relations(tracks, ({ one }) => ({

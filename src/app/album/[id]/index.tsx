@@ -1,16 +1,24 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
+import { Link, router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 
+import { deleteCoverFile } from '@/covers/coverFiles';
 import { useDb } from '@/db/DbProvider';
 import { AlbumDetailsView } from '@/shelf/components/AlbumDetailsView';
 import { deleteAlbum, getAlbum } from '@/shelf/repository';
+import type { AlbumDetails } from '@/shelf/types';
 
 export default function AlbumScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useDb();
-  const album = useMemo(() => getAlbum(db, id), [db, id]);
+  const [album, setAlbum] = useState<AlbumDetails | null | undefined>(undefined);
 
+  // Odświeżenie po powrocie z edycji.
+  useFocusEffect(useCallback(() => setAlbum(getAlbum(db, id)), [db, id]));
+
+  if (album === undefined) {
+    return null;
+  }
   if (!album) {
     return (
       <View style={styles.center}>
@@ -27,14 +35,25 @@ export default function AlbumScreen() {
         style: 'destructive',
         onPress: () => {
           deleteAlbum(db, album.id);
-          router.back();
+          deleteCoverFile(album.coverPath);
+          if (router.canGoBack()) router.back();
+          else router.replace('/');
         },
       },
     ]);
 
   return (
     <>
-      <Stack.Screen options={{ title: album.title }} />
+      <Stack.Screen
+        options={{
+          title: album.title,
+          headerRight: () => (
+            <Link href={{ pathname: '/album/[id]/edit', params: { id: album.id } }} style={styles.headerLink}>
+              Edytuj
+            </Link>
+          ),
+        }}
+      />
       <AlbumDetailsView album={album} onDelete={confirmDelete} />
     </>
   );
@@ -42,4 +61,5 @@ export default function AlbumScreen() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  headerLink: { fontSize: 16, fontWeight: '600', paddingHorizontal: 8 },
 });

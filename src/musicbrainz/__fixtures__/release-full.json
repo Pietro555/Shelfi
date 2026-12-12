@@ -1,0 +1,63 @@
+{
+  "id": "cd000000-0000-0000-0000-000000000002",
+  "title": "The Wall",
+  "status": "Official",
+  "date": "1979-11-30",
+  "country": "GB",
+  "barcode": "5099902894225",
+  "artist-credit": [
+    {
+      "name": "Pink Floyd",
+      "joinphrase": "",
+      "artist": {
+        "id": "83d91898-7763-47d7-b03b-b92132375c47",
+        "name": "Pink Floyd",
+        "sort-name": "Pink Floyd",
+        "type": "Group",
+        "country": "GB"
+      }
+    }
+  ],
+  "release-group": { "id": "rg-the-wall", "title": "The Wall", "primary-type": "Album" },
+  "label-info": [{ "catalog-number": "SHDW 411", "label": { "id": "l3", "name": "Harvest" } }],
+  "media": [
+    {
+      "position": 1,
+      "format": "CD",
+      "track-count": 2,
+      "tracks": [
+        {
+          "id": "t1",
+          "position": 1,
+          "number": "1",
+          "title": "In the Flesh?",
+          "length": 199000,
+          "recording": { "id": "r1", "title": "In the Flesh?", "length": 199000 }
+        },
+        {
+          "id": "t2",
+          "position": 2,
+          "number": "2",
+          "title": "The Thin Ice",
+          "length": null,
+          "recording": { "id": "r2", "title": "The Thin Ice", "length": null }
+        }
+      ]
+    },
+    {
+      "position": 2,
+      "format": "CD",
+      "track-count": 1,
+      "tracks": [
+        {
+          "id": "t3",
+          "position": 1,
+          "number": "1",
+          "title": "Hey You",
+          "length": 280000,
+          "recording": { "id": "r3", "title": "Hey You", "length": 280000 }
+        }
+      ]
+    }
+  ]
+}

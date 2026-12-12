@@ -7,7 +7,9 @@ import * as schema from '../schema';
 
 export const MIGRATIONS_FOLDER = path.join(__dirname, '../../../drizzle');
 
-export type TestDb = BetterSQLite3Database<typeof schema> & { $client: Database.Database };
+export type TestDb = BetterSQLite3Database<typeof schema> & {
+  $client: Database.Database;
+};
 
 /** Stosuje migracje z folderu w tej samej kolejności co aplikacja (src/db/client.ts). */
 export function applyTestMigrations(db: TestDb, migrationsFolder: string = MIGRATIONS_FOLDER): void {

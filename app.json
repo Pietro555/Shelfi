@@ -33,7 +33,14 @@
           }
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Shelfi potrzebuje dostępu do zdjęć, aby ustawić okładkę płyty.",
+          "cameraPermission": "Shelfi potrzebuje aparatu, aby sfotografować okładkę płyty."
+        }
+      ]
     ]
   }
 }

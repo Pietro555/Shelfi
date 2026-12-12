@@ -1,0 +1,26 @@
+{
+  "count": 1,
+  "offset": 0,
+  "releases": [
+    {
+      "id": "sg000000-0000-0000-0000-000000000003",
+      "score": 88,
+      "title": "Bridge Over Troubled Water",
+      "date": "1970-01-26",
+      "country": "US",
+      "artist-credit": [
+        {
+          "name": "Simon",
+          "joinphrase": " & ",
+          "artist": { "id": "a-simon", "name": "Paul Simon", "sort-name": "Simon, Paul" }
+        },
+        { "name": "Garfunkel", "artist": { "id": "a-garf", "name": "Art Garfunkel", "sort-name": "Garfunkel, Art" } }
+      ],
+      "media": [
+        { "format": "CD", "track-count": 11 },
+        { "format": "CD", "track-count": 2 }
+      ],
+      "track-count": 13
+    }
+  ]
+}

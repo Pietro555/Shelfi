@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { Link, router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
@@ -29,15 +29,34 @@ export default function ShelfScreen() {
   ) : null;
 
   return (
-    <ShelfGrid
-      items={items}
-      onPress={(id) => router.push({ pathname: '/album/[id]', params: { id } })}
-      ListFooterComponent={footer}
-    />
+    <>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <Link href="/add" style={styles.headerLink}>
+              Dodaj
+            </Link>
+          ),
+        }}
+      />
+      <ShelfGrid
+        items={items}
+        onPress={(id) => router.push({ pathname: '/album/[id]', params: { id } })}
+        ListFooterComponent={footer}
+      />
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  devButton: { marginTop: 24, padding: 12, borderRadius: 8, borderWidth: 1, borderStyle: 'dashed', alignItems: 'center' },
+  headerLink: { fontSize: 16, fontWeight: '600', paddingHorizontal: 8 },
+  devButton: {
+    marginTop: 24,
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+  },
   devButtonText: { color: '#666' },
 });

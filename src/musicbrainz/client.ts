@@ -1,0 +1,143 @@
+import { normalizeBarcode } from '@/barcode/normalize';
+import type { NewAlbum } from '@/shelf/types';
+
+import { mapCandidate, mapRelease } from './mapRelease';
+import type { MbRelease, ReleaseCandidate } from './types';
+
+export type Fetch = typeof fetch;
+
+/** Brak sieci, przekroczony czas albo błąd serwera (HTTP ≥ 500) – warto spróbować później. */
+export class NetworkError extends Error {
+  constructor(message = 'Brak połączenia z internetem') {
+    super(message);
+    this.name = 'NetworkError';
+  }
+}
+
+const BASE_URL = 'https://musicbrainz.org/ws/2/';
+export const USER_AGENT = 'Shelfi/1.0.0 ( https://github.com/Pietro555/Shelfi )';
+const MIN_INTERVAL_MS = 1100;
+const TIMEOUT_MS = 15000;
+const MAX_ATTEMPTS = 3;
+const RETRY_DELAY_MS = 1000;
+
+interface Options {
+  fetch?: Fetch;
+  now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+export type MusicBrainzClient = ReturnType<typeof createMusicBrainzClient>;
+
+export function createMusicBrainzClient(opts: Options = {}) {
+  const doFetch = opts.fetch ?? fetch;
+  const now = opts.now ?? Date.now;
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+
+  // Kolejka: każde zapytanie startuje ≥ MIN_INTERVAL_MS po poprzednim (limit MusicBrainz: 1/s).
+  let queue: Promise<unknown> = Promise.resolve();
+  let lastStart: number | null = null;
+
+  /** Jedna próba, zawsze przez kolejkę (limit 1/s dotyczy też ponowień). */
+  function attempt(url: string): Promise<unknown> {
+    const run = async () => {
+      if (lastStart !== null) {
+        const wait = lastStart + MIN_INTERVAL_MS - now();
+        if (wait > 0) {
+          await sleep(wait);
+        }
+      }
+      lastStart = now();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+      let response: Response;
+      try {
+        response = await doFetch(url, {
+          headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+          signal: controller.signal,
+        });
+      } catch (e) {
+        const reason = e instanceof Error && e.message ? ` (${e.message})` : '';
+        throw new NetworkError(`Brak połączenia z internetem${reason}`);
+      } finally {
+        clearTimeout(timer);
+      }
+      if (response.status >= 500 || response.status === 429) {
+        throw new NetworkError(`MusicBrainz jest chwilowo niedostępny (HTTP ${response.status})`);
+      }
+      if (!response.ok) {
+        throw new Error(`MusicBrainz: HTTP ${response.status}`);
+      }
+      return response.json();
+    };
+    const result = queue.then(run, run);
+    queue = result.catch(() => undefined);
+    return result;
+  }
+
+  // Chwilowe błędy (zerwane połączenie keep-alive, 503/429 z limitu MusicBrainz) ponawiamy.
+  async function getJson(path: string, params: Record<string, string>): Promise<unknown> {
+    const url = `${BASE_URL}${path}?${new URLSearchParams({ ...params, fmt: 'json' }).toString()}`;
+    for (let i = 1; ; i++) {
+      try {
+        return await attempt(url);
+      } catch (e) {
+        if (!(e instanceof NetworkError) || i >= MAX_ATTEMPTS) {
+          throw e;
+        }
+        await sleep(RETRY_DELAY_MS * i);
+      }
+    }
+  }
+
+  return {
+    async searchReleases(query: { text?: string; barcode?: string }): Promise<ReleaseCandidate[]> {
+      let lucene: string;
+      if (query.barcode !== undefined) {
+        const candidates = normalizeBarcode(query.barcode);
+        if (!candidates) {
+          return [];
+        }
+        lucene = candidates.map((c) => `barcode:${c}`).join(' OR ');
+      } else {
+        const terms = (query.text ?? '').trim().split(/\s+/).filter(Boolean).map(escapeLucene).join(' ');
+        if (!terms) {
+          return [];
+        }
+        // Słowa (nie dokładna fraza) w tytule albo u artysty: „Pink Floyd The Wall” trafia w oba pola.
+        lucene = `release:(${terms}) OR artist:(${terms})`;
+      }
+      const json = (await getJson('release', {
+        query: lucene,
+        limit: '25',
+      })) as { releases?: MbRelease[] };
+      return (json.releases ?? []).map(mapCandidate);
+    },
+
+    async getRelease(mbid: string): Promise<NewAlbum> {
+      const json = await getJson(`release/${encodeURIComponent(mbid)}`, {
+        inc: 'recordings artist-credits labels release-groups media', // spacja = „+” w URL
+      });
+      return mapRelease(json);
+    },
+
+    getArtistUrlRels(mbid: string): Promise<unknown> {
+      return getJson(`artist/${encodeURIComponent(mbid)}`, { inc: 'url-rels' });
+    },
+  };
+}
+
+const LUCENE_SPECIAL = /[+\-&|!(){}[\]^"~*?:\\/]/g;
+
+function escapeLucene(term: string): string {
+  return term.replace(LUCENE_SPECIAL, (ch) => `\\${ch}`);
+}
+
+/** CD na górze, w obrębie grupy kolejność trafności z MusicBrainz. */
+export function sortCandidates(candidates: ReleaseCandidate[]): ReleaseCandidate[] {
+  const isCd = (c: ReleaseCandidate) => c.formats.some((f) => /\bCD\b/i.test(f));
+  return candidates
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => Number(isCd(b.c)) - Number(isCd(a.c)) || a.i - b.i)
+    .map(({ c }) => c);
+}

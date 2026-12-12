@@ -1,0 +1,240 @@
+import * as ImagePicker from 'expo-image-picker';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { AlbumCover } from '@/shelf/components/AlbumCover';
+import type { AlbumFormat } from '@/shelf/types';
+
+export interface AlbumFormValues {
+  title: string;
+  artistName: string;
+  year: string;
+  label: string;
+  format: AlbumFormat;
+  tracksText: string;
+  notes: string;
+  coverUri: string | null;
+}
+
+interface Props {
+  initial?: Partial<AlbumFormValues>;
+  onSubmit: (values: AlbumFormValues) => void;
+  submitLabel: string;
+  /** Gdy false, pole artysty jest tylko do odczytu (albumy z MusicBrainz). */
+  artistEditable?: boolean;
+  pickImage?: () => Promise<string | null>;
+}
+
+type Errors = Partial<Record<'title' | 'artistName' | 'year', string>>;
+
+const EMPTY: AlbumFormValues = {
+  title: '',
+  artistName: '',
+  year: '',
+  label: '',
+  format: 'CD',
+  tracksText: '',
+  notes: '',
+  coverUri: null,
+};
+
+async function pickFromLibrary(): Promise<string | null> {
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    allowsEditing: true,
+    aspect: [1, 1],
+    quality: 0.8,
+  });
+  return result.canceled ? null : (result.assets[0]?.uri ?? null);
+}
+
+export function validateAlbumForm(v: AlbumFormValues): Errors {
+  const errors: Errors = {};
+  if (!v.title.trim()) errors.title = 'Podaj tytuł';
+  if (!v.artistName.trim()) errors.artistName = 'Podaj artystę';
+  const year = v.year.trim();
+  if (year && !(/^\d{4}$/.test(year) && Number(year) >= 1900 && Number(year) <= 2100))
+    errors.year = 'Nieprawidłowy rok';
+  return errors;
+}
+
+/** Formularz ręcznego dodania i edycji albumu. */
+export function AlbumForm({
+  initial,
+  onSubmit,
+  submitLabel,
+  artistEditable = true,
+  pickImage = pickFromLibrary,
+}: Props) {
+  const [values, setValues] = useState<AlbumFormValues>({
+    ...EMPTY,
+    ...initial,
+  });
+  const [errors, setErrors] = useState<Errors>({});
+  // Dolny margines na pasek nawigacji systemu, żeby przycisk zapisu nie był zasłonięty.
+  const { bottom } = useSafeAreaInsets();
+  const set = <K extends keyof AlbumFormValues>(key: K, value: AlbumFormValues[K]) =>
+    setValues((v) => ({ ...v, [key]: value }));
+
+  const submit = () => {
+    const found = validateAlbumForm(values);
+    setErrors(found);
+    if (Object.keys(found).length === 0) {
+      onSubmit({
+        ...values,
+        title: values.title.trim(),
+        artistName: values.artistName.trim(),
+        year: values.year.trim(),
+      });
+    }
+  };
+
+  return (
+    <ScrollView
+      contentContainerStyle={[styles.content, { paddingBottom: 16 + bottom }]}
+      keyboardShouldPersistTaps="handled"
+    >
+      <View style={styles.coverRow}>
+        <AlbumCover title={values.title || 'Okładka'} coverPath={values.coverUri} size={96} />
+        <View style={styles.coverButtons}>
+          <Pressable
+            style={styles.secondary}
+            accessibilityRole="button"
+            onPress={async () => {
+              const uri = await pickImage();
+              if (uri) set('coverUri', uri);
+            }}
+          >
+            <Text>Wybierz okładkę</Text>
+          </Pressable>
+          {values.coverUri ? (
+            <Pressable style={styles.secondary} accessibilityRole="button" onPress={() => set('coverUri', null)}>
+              <Text>Usuń okładkę</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+
+      <Field label="Tytuł" value={values.title} onChange={(t) => set('title', t)} error={errors.title} />
+      <Field
+        label="Artysta"
+        value={values.artistName}
+        onChange={(t) => set('artistName', t)}
+        error={errors.artistName}
+        editable={artistEditable}
+      />
+      <Field
+        label="Rok"
+        value={values.year}
+        onChange={(t) => set('year', t)}
+        error={errors.year}
+        keyboardType="number-pad"
+      />
+      <Field label="Wytwórnia" value={values.label} onChange={(t) => set('label', t)} />
+
+      <Text style={styles.label}>Format</Text>
+      <View style={styles.formatRow}>
+        {(['CD', 'VINYL'] as const).map((f) => (
+          <Pressable
+            key={f}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: values.format === f }}
+            style={[styles.formatOption, values.format === f && styles.formatSelected]}
+            onPress={() => set('format', f)}
+          >
+            <Text style={values.format === f ? styles.formatSelectedText : undefined}>
+              {f === 'CD' ? 'CD' : 'Winyl'}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <Field
+        label="Utwory (jeden w linii)"
+        hint="Opcjonalnie czas na końcu, np. „Intro 3:05”"
+        value={values.tracksText}
+        onChange={(t) => set('tracksText', t)}
+        multiline
+      />
+      <Field label="Notatki" value={values.notes} onChange={(t) => set('notes', t)} multiline />
+
+      <Pressable style={styles.primary} onPress={submit} accessibilityRole="button">
+        <Text style={styles.primaryText}>{submitLabel}</Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+function Field(props: {
+  label: string;
+  value: string;
+  onChange: (text: string) => void;
+  error?: string;
+  hint?: string;
+  multiline?: boolean;
+  editable?: boolean;
+  keyboardType?: 'default' | 'number-pad';
+}) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{props.label}</Text>
+      <TextInput
+        accessibilityLabel={props.label}
+        value={props.value}
+        onChangeText={props.onChange}
+        multiline={props.multiline}
+        editable={props.editable ?? true}
+        keyboardType={props.keyboardType ?? 'default'}
+        style={[styles.input, props.multiline && styles.multiline, props.editable === false && styles.readOnly]}
+      />
+      {props.hint ? <Text style={styles.hint}>{props.hint}</Text> : null}
+      {props.error ? <Text style={styles.error}>{props.error}</Text> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: 16, gap: 12 },
+  coverRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  coverButtons: { gap: 8 },
+  field: { gap: 4 },
+  label: { fontWeight: '600' },
+  input: {
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    backgroundColor: '#fff',
+  },
+  multiline: { minHeight: 100, textAlignVertical: 'top' },
+  readOnly: { backgroundColor: '#eee', color: '#666' },
+  hint: { color: '#666', fontSize: 12 },
+  error: { color: '#c0392b' },
+  formatRow: { flexDirection: 'row', gap: 8 },
+  formatOption: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#2f3b4c',
+  },
+  formatSelected: { backgroundColor: '#2f3b4c' },
+  formatSelectedText: { color: '#fff' },
+  secondary: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#ccc',
+  },
+  primary: {
+    marginTop: 8,
+    padding: 14,
+    borderRadius: 8,
+    backgroundColor: '#2f3b4c',
+    alignItems: 'center',
+  },
+  primaryText: { color: '#fff', fontWeight: '700' },
+});

@@ -39,7 +39,12 @@ export const sampleAlbums: NewAlbum[] = [
       { discNo: 1, position: 1, title: 'In the Flesh?', lengthMs: 199000 },
       { discNo: 1, position: 2, title: 'The Thin Ice', lengthMs: 147000 },
       { discNo: 2, position: 1, title: 'Hey You', lengthMs: 280000 },
-      { discNo: 2, position: 2, title: 'Is There Anybody Out There?', lengthMs: 160000 },
+      {
+        discNo: 2,
+        position: 2,
+        title: 'Is There Anybody Out There?',
+        lengthMs: 160000,
+      },
       { discNo: 2, position: 3, title: 'Comfortably Numb', lengthMs: 383000 },
     ],
   },

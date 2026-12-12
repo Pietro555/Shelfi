@@ -7,6 +7,7 @@ import type { ShelfDb } from '@/db/types';
 import {
   DuplicateAlbumError,
   type AlbumDetails,
+  type AlbumEdit,
   type ArtistInput,
   type NewAlbum,
   type ShelfItem,
@@ -44,7 +45,9 @@ export function addAlbum(db: ShelfDb, album: NewAlbum, now: number = Date.now())
 
     album.artists.forEach(({ artist, joinPhrase }, position) => {
       const artistId = upsertArtist(tx, artist, now);
-      tx.insert(albumArtists).values({ albumId, artistId, position, joinPhrase: joinPhrase ?? null }).run();
+      tx.insert(albumArtists)
+        .values({ albumId, artistId, position, joinPhrase: joinPhrase ?? null })
+        .run();
     });
 
     for (const track of album.tracks) {
@@ -96,7 +99,12 @@ function upsertArtist(tx: Tx, artist: ArtistInput, now: number): string {
 export function listShelf(db: ShelfDb): ShelfItem[] {
   const rows = db.query.albums
     .findMany({
-      with: { albumArtists: { with: { artist: true }, orderBy: (aa, { asc }) => [asc(aa.position)] } },
+      with: {
+        albumArtists: {
+          with: { artist: true },
+          orderBy: (aa, { asc }) => [asc(aa.position)],
+        },
+      },
     })
     .sync();
 
@@ -104,7 +112,10 @@ export function listShelf(db: ShelfDb): ShelfItem[] {
     id: row.id,
     title: row.title,
     artistCredit: formatArtistCredit(
-      row.albumArtists.map((aa) => ({ name: aa.artist.name, joinPhrase: aa.joinPhrase })),
+      row.albumArtists.map((aa) => ({
+        name: aa.artist.name,
+        joinPhrase: aa.joinPhrase,
+      })),
     ),
     year: row.year,
     coverPath: row.coverPath,
@@ -126,7 +137,10 @@ export function getAlbum(db: ShelfDb, id: string): AlbumDetails | null {
     .findFirst({
       where: eq(albums.id, id),
       with: {
-        albumArtists: { with: { artist: true }, orderBy: (aa, { asc }) => [asc(aa.position)] },
+        albumArtists: {
+          with: { artist: true },
+          orderBy: (aa, { asc }) => [asc(aa.position)],
+        },
         tracks: { orderBy: (t, { asc }) => [asc(t.discNo), asc(t.position)] },
       },
     })
@@ -135,7 +149,10 @@ export function getAlbum(db: ShelfDb, id: string): AlbumDetails | null {
     return null;
   }
 
-  const credits = row.albumArtists.map((aa) => ({ name: aa.artist.name, joinPhrase: aa.joinPhrase }));
+  const credits = row.albumArtists.map((aa) => ({
+    name: aa.artist.name,
+    joinPhrase: aa.joinPhrase,
+  }));
   return {
     id: row.id,
     mbid: row.mbid,
@@ -167,6 +184,57 @@ export function getAlbum(db: ShelfDb, id: string): AlbumDetails | null {
   };
 }
 
+/** Edycja albumu na półce (jedna transakcja). */
+export function updateAlbum(db: ShelfDb, id: string, edit: AlbumEdit): void {
+  db.transaction((tx) => {
+    const album = tx.select({ source: albums.source }).from(albums).where(eq(albums.id, id)).get();
+    if (!album) {
+      return;
+    }
+    tx.update(albums)
+      .set({
+        title: edit.title,
+        year: edit.year,
+        label: edit.label,
+        notes: edit.notes,
+        format: edit.format,
+        ...(edit.coverPath !== undefined ? { coverPath: edit.coverPath } : {}),
+      })
+      .where(eq(albums.id, id))
+      .run();
+
+    if (edit.artistName && album.source === 'MANUAL') {
+      const links = tx
+        .select({ artistId: albumArtists.artistId })
+        .from(albumArtists)
+        .where(eq(albumArtists.albumId, id))
+        .all();
+      if (links.length === 1) {
+        tx.update(artists)
+          .set({ name: edit.artistName, updatedAt: Date.now() })
+          .where(eq(artists.id, links[0].artistId))
+          .run();
+      }
+    }
+
+    if (edit.tracks) {
+      tx.delete(tracks).where(eq(tracks.albumId, id)).run();
+      for (const track of edit.tracks) {
+        tx.insert(tracks)
+          .values({
+            id: newId(),
+            albumId: id,
+            discNo: track.discNo ?? 1,
+            position: track.position,
+            title: track.title,
+            lengthMs: track.lengthMs ?? null,
+          })
+          .run();
+      }
+    }
+  });
+}
+
 /** Usuwa album (utwory i powiązania kaskadowo) oraz artystów, którzy nie mają już albumów. */
 export function deleteAlbum(db: ShelfDb, id: string): void {
   db.transaction((tx) => {
@@ -189,8 +257,5 @@ export function deleteAlbum(db: ShelfDb, id: string): void {
 }
 
 function formatArtistCredit(credits: { name: string; joinPhrase: string | null }[]): string {
-  return credits
-    .map((c, i) => (i < credits.length - 1 ? c.name + (c.joinPhrase ?? ', ') : c.name))
-    .join('');
+  return credits.map((c, i) => (i < credits.length - 1 ? c.name + (c.joinPhrase ?? ', ') : c.name)).join('');
 }
-

@@ -17,7 +17,11 @@ export function DbProvider({ children }: { children: ReactNode }) {
     openShelfDb().then(
       (db) => !cancelled && setState({ status: 'ready', db }),
       (error: unknown) =>
-        !cancelled && setState({ status: 'error', error: error instanceof Error ? error : new Error(String(error)) }),
+        !cancelled &&
+        setState({
+          status: 'error',
+          error: error instanceof Error ? error : new Error(String(error)),
+        }),
     );
     return () => {
       cancelled = true;
@@ -52,7 +56,13 @@ export function useDb(): ShelfDb {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    padding: 24,
+  },
   title: { fontSize: 18, fontWeight: '600' },
   message: { color: '#666', textAlign: 'center' },
 });

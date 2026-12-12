@@ -8,7 +8,11 @@ export default function RootLayout() {
     <DbProvider>
       <Stack>
         <Stack.Screen name="index" options={{ title: 'Shelfi' }} />
-        <Stack.Screen name="album/[id]" options={{ title: 'Album' }} />
+        <Stack.Screen name="album/[id]/index" options={{ title: 'Album' }} />
+        <Stack.Screen name="album/[id]/edit" options={{ title: 'Edytuj album' }} />
+        <Stack.Screen name="add/index" options={{ title: 'Dodaj płytę' }} />
+        <Stack.Screen name="add/release/[mbid]" options={{ title: 'Płyta' }} />
+        <Stack.Screen name="add/manual" options={{ title: 'Dodaj ręcznie' }} />
       </Stack>
       <StatusBar style="auto" />
     </DbProvider>

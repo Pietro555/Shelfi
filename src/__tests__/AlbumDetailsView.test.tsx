@@ -18,7 +18,15 @@ function album(overrides: Partial<AlbumDetails> = {}): AlbumDetails {
     notes: null,
     addedAt: 0,
     artists: [
-      { id: 'ar1', mbid: null, name: 'The Beatles', bio: null, bioLang: null, bioSourceUrl: null, joinPhrase: null },
+      {
+        id: 'ar1',
+        mbid: null,
+        name: 'The Beatles',
+        bio: null,
+        bioLang: null,
+        bioSourceUrl: null,
+        joinPhrase: null,
+      },
     ],
     tracks: [
       { discNo: 1, position: 1, title: 'Come Together', lengthMs: 185000 },
@@ -63,4 +71,12 @@ test('AlbumDetailsView: Usuń z półki wywołuje onDelete', async () => {
   await render(<AlbumDetailsView album={album()} onDelete={onDelete} />);
   await fireEvent.press(screen.getByText('Usuń z półki'));
   expect(onDelete).toHaveBeenCalledTimes(1);
+});
+
+test('akcje (np. „Dodaj na półkę”) są pod nagłówkiem płyty, a przed listą utworów', async () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  await render(<AlbumDetailsView album={album()} actions={<Text>AKCJA</Text>} />);
+  const json = JSON.stringify(screen.toJSON());
+  expect(json.indexOf('AKCJA')).toBeGreaterThan(json.indexOf('Abbey Road'));
+  expect(json.indexOf('AKCJA')).toBeLessThan(json.indexOf('Utwory'));
 });

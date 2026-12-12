@@ -61,7 +61,26 @@ export interface AlbumDetails extends ShelfItem {
     bioSourceUrl: string | null;
     joinPhrase: string | null;
   }[];
-  tracks: { discNo: number; position: number; title: string; lengthMs: number | null }[];
+  tracks: {
+    discNo: number;
+    position: number;
+    title: string;
+    lengthMs: number | null;
+  }[];
+}
+
+export interface AlbumEdit {
+  title: string;
+  /** Tylko dla albumów `MANUAL` – zmienia nazwę jedynego artysty albumu. */
+  artistName?: string;
+  year: number | null;
+  label: string | null;
+  notes: string | null;
+  format: AlbumFormat;
+  /** Podane (także `null`) – zastępuje okładkę; pominięte – bez zmian. */
+  coverPath?: string | null;
+  /** Podane – zastępuje wszystkie utwory; pominięte – bez zmian. */
+  tracks?: TrackInput[];
 }
 
 export class DuplicateAlbumError extends Error {
