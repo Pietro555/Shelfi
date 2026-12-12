@@ -1,0 +1,66 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { AlbumDetailsView } from '@/shelf/components/AlbumDetailsView';
+import type { AlbumDetails } from '@/shelf/types';
+
+function album(overrides: Partial<AlbumDetails> = {}): AlbumDetails {
+  return {
+    id: 'a1',
+    mbid: null,
+    title: 'Abbey Road',
+    artistCredit: 'The Beatles',
+    year: 1969,
+    label: 'Apple',
+    barcode: null,
+    format: 'CD',
+    source: 'MUSICBRAINZ',
+    coverPath: null,
+    notes: null,
+    addedAt: 0,
+    artists: [
+      { id: 'ar1', mbid: null, name: 'The Beatles', bio: null, bioLang: null, bioSourceUrl: null, joinPhrase: null },
+    ],
+    tracks: [
+      { discNo: 1, position: 1, title: 'Come Together', lengthMs: 185000 },
+      { discNo: 1, position: 2, title: 'Something', lengthMs: null },
+    ],
+    ...overrides,
+  };
+}
+
+test('AlbumDetailsView pokazuje utwory z czasem m:ss', async () => {
+  await render(<AlbumDetailsView album={album()} onDelete={jest.fn()} />);
+  expect(screen.getByText('1. Come Together')).toBeOnTheScreen();
+  expect(screen.getByText('3:05')).toBeOnTheScreen();
+  expect(screen.getByText('2. Something')).toBeOnTheScreen();
+  expect(screen.getAllByText(/^\d+:\d\d$/)).toHaveLength(1);
+});
+
+test('AlbumDetailsView pokazuje sekcję O artyście tylko gdy jest bio', async () => {
+  const { rerender } = await render(<AlbumDetailsView album={album()} onDelete={jest.fn()} />);
+  expect(screen.queryByText('O artyście')).toBeNull();
+
+  const withBio = album({
+    artists: [
+      {
+        id: 'ar1',
+        mbid: null,
+        name: 'The Beatles',
+        bio: 'Brytyjski zespół rockowy.',
+        bioLang: 'pl',
+        bioSourceUrl: null,
+        joinPhrase: null,
+      },
+    ],
+  });
+  await rerender(<AlbumDetailsView album={withBio} onDelete={jest.fn()} />);
+  expect(screen.getByText('O artyście')).toBeOnTheScreen();
+  expect(screen.getByText('Brytyjski zespół rockowy.')).toBeOnTheScreen();
+});
+
+test('AlbumDetailsView: Usuń z półki wywołuje onDelete', async () => {
+  const onDelete = jest.fn();
+  await render(<AlbumDetailsView album={album()} onDelete={onDelete} />);
+  await fireEvent.press(screen.getByText('Usuń z półki'));
+  expect(onDelete).toHaveBeenCalledTimes(1);
+});

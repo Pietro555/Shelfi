@@ -1,0 +1,72 @@
+export type AlbumFormat = 'CD' | 'VINYL';
+export type AlbumSource = 'MUSICBRAINZ' | 'MANUAL';
+
+export interface ArtistInput {
+  mbid?: string | null;
+  name: string;
+  sortName?: string | null;
+  type?: string | null;
+  country?: string | null;
+  lifeSpan?: string | null;
+  bio?: string | null;
+  bioLang?: string | null;
+  bioSourceUrl?: string | null;
+}
+
+export interface TrackInput {
+  discNo?: number;
+  position: number;
+  title: string;
+  lengthMs?: number | null;
+}
+
+export interface NewAlbum {
+  mbid?: string | null;
+  releaseGroupMbid?: string | null;
+  source: AlbumSource;
+  title: string;
+  year?: number | null;
+  label?: string | null;
+  barcode?: string | null;
+  format?: AlbumFormat;
+  coverPath?: string | null;
+  notes?: string | null;
+  /** Kolejność w tablicy = kolejność w opisie albumu. */
+  artists: { artist: ArtistInput; joinPhrase?: string | null }[];
+  tracks: TrackInput[];
+}
+
+export interface ShelfItem {
+  id: string;
+  title: string;
+  artistCredit: string;
+  year: number | null;
+  coverPath: string | null;
+  format: AlbumFormat;
+}
+
+export interface AlbumDetails extends ShelfItem {
+  mbid: string | null;
+  label: string | null;
+  barcode: string | null;
+  source: AlbumSource;
+  notes: string | null;
+  addedAt: number;
+  artists: {
+    id: string;
+    mbid: string | null;
+    name: string;
+    bio: string | null;
+    bioLang: string | null;
+    bioSourceUrl: string | null;
+    joinPhrase: string | null;
+  }[];
+  tracks: { discNo: number; position: number; title: string; lengthMs: number | null }[];
+}
+
+export class DuplicateAlbumError extends Error {
+  constructor(public readonly existingId: string) {
+    super('Album jest już na półce');
+    this.name = 'DuplicateAlbumError';
+  }
+}

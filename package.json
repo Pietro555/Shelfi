@@ -3,10 +3,13 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "drizzle-orm": "^0.45.4",
     "expo": "~58.1.2",
     "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.0.35",
+    "expo-sqlite": "~58.0.18",
     "expo-status-bar": "~58.0.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -18,9 +21,13 @@
   "devDependencies": {
     "@react-native/jest-preset": "^0.88.2",
     "@testing-library/react-native": "^14.1.1",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.20.8",
     "@types/react": "~19.3.0",
+    "babel-plugin-inline-import": "^3.0.0",
+    "babel-preset-expo": "~58.0.29",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
     "jest": "^30.5.2",
@@ -34,7 +41,15 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "test": "jest"
+    "test": "jest",
+    "db:generate": "drizzle-kit generate",
+    "web:preview": "expo export --platform web --dev && node scripts/serve-web.js dist"
   },
-  "private": true
+  "private": true,
+  "optionalDependencies": {
+    "better-sqlite3": "^13.2.0"
+  },
+  "engines": {
+    "node": ">=22.13 <25"
+  }
 }

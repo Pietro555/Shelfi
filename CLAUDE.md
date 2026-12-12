@@ -8,14 +8,22 @@ Pełny opis: [docs/superpowers/specs/2026-12-12-shelfi-design.md](docs/superpowe
 ## Stack
 
 Expo SDK 58 + React Native + TypeScript (strict), Expo Router, Jest (`jest-expo`) + React Native Testing Library 14
-(`render` jest asynchroniczny: `await render(...)`). Planowane: `expo-sqlite` + Drizzle ORM, `expo-camera`.
+(`render` jest asynchroniczny: `await render(...)`), `expo-sqlite` + Drizzle ORM (tryb synchroniczny).
+Planowane: `expo-camera`.
 
 ## Polecenia
+
+Wymagany Node 24 LTS (`.nvmrc`). Na nowszym Node (np. 26) `better-sqlite3`, używany tylko w testach bazy,
+może nie mieć gotowej binarki. `npm ci` przejdzie, ale testy bazy się nie uruchomią.
+
 
 - `npm start` – serwer deweloperski (Expo Go: skan QR)
 - `npm test` – testy Jest
 - `npm run typecheck` – `tsc --noEmit`
 - `npm run lint` – ESLint (`expo lint`)
+- `npm run db:generate` – nowa migracja po zmianie `src/db/schema.ts` (nigdy nie edytuj istniejących migracji)
+- `npm run web:preview` – wersja web pod http://localhost:8081 (eksport + serwer z nagłówkami COOP/COEP;
+  `npx expo start --web` nie działa z bazą, bo SDK 58 nie wysyła tych nagłówków dla strony HTML)
 
 Przed zgłoszeniem zadania jako gotowe: `npm run typecheck && npm run lint && npm test`.
 
@@ -26,6 +34,18 @@ Przed zgłoszeniem zadania jako gotowe: `npm run typecheck && npm run lint && np
 - testy w `__tests__/` obok kodu; testy ekranów w `src/__tests__/`
 - import z `src/` przez alias `@/` (np. `@/barcode/normalize`)
 - specyfikacje: `docs/superpowers/specs/`, plany: `docs/superpowers/plans/`
+
+## Baza danych
+
+- Schemat: `src/db/schema.ts`, migracje: `drizzle/` (generowane), otwarcie: `src/db/client.ts`, dostęp w ekranach: `useDb()`.
+- Logika danych jako funkcje przyjmujące `db: ShelfDb` (np. `src/shelf/repository.ts`).
+- Testy na prawdziwym SQLite w pamięci: `createTestDb()` z `src/db/testing/testDb.ts` (better-sqlite3).
+
+## Budowa APK
+
+Produkt końcowy to plik APK do instalacji na dowolnym Androidzie.
+- `npx eas-cli@latest login` (konto Expo właściciela), potem `npx eas-cli@latest build -p android --profile preview`.
+- Dane w Expo Go i w zainstalowanym APK są oddzielne; przeniesienie kolekcji dopiero przez eksport/import (etap 5).
 
 ## Zasady
 

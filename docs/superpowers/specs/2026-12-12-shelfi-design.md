@@ -21,6 +21,8 @@ Projekt jest też eksperymentem: budowa aplikacji metodą vibecodingu w Claude C
 - Ręczne dodanie płyty, której nie ma w MusicBrainz (tytuł, artysta, rok, utwory, zdjęcie okładki
   z aparatu lub galerii) oraz edycja danych albumu na półce.
 - Usuwanie albumu z półki.
+- Dystrybucja: produkt końcowy to samodzielny plik instalacyjny Androida (APK), który właściciel może
+  przenieść i zainstalować na innym telefonie bez Expo Go (wymaganie właściciela, 2026-12-12).
 
 ## Poza zakresem (na teraz)
 

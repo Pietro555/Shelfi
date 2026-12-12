@@ -1,0 +1,152 @@
+import { sql } from 'drizzle-orm';
+
+import { createTestDb } from '@/db/testing/testDb';
+import type { ShelfDb } from '@/db/types';
+
+import { addAlbum, deleteAlbum, getAlbum, listShelf } from '../repository';
+import { DuplicateAlbumError, type NewAlbum } from '../types';
+
+function sampleAlbum(overrides: Partial<NewAlbum> = {}): NewAlbum {
+  return {
+    mbid: null,
+    source: 'MUSICBRAINZ',
+    title: 'Abbey Road',
+    year: 1969,
+    artists: [{ artist: { mbid: 'art-beatles', name: 'The Beatles' } }],
+    tracks: [{ position: 1, title: 'Come Together', lengthMs: 259000 }],
+    ...overrides,
+  };
+}
+
+function count(db: ShelfDb, table: string): number {
+  return db.get<{ n: number }>(sql.raw(`SELECT count(*) AS n FROM ${table}`))!.n;
+}
+
+let db: ShelfDb;
+beforeEach(() => {
+  db = createTestDb();
+});
+
+test('addAlbum + getAlbum zwraca komplet danych z utworami w kolejności płyty', () => {
+  const id = addAlbum(
+    db,
+    sampleAlbum({
+      mbid: 'rel-1',
+      label: 'Apple',
+      tracks: [
+        { discNo: 2, position: 1, title: 'D2T1' },
+        { discNo: 1, position: 2, title: 'D1T2' },
+        { discNo: 1, position: 1, title: 'D1T1', lengthMs: 1000 },
+      ],
+    }),
+  );
+  const album = getAlbum(db, id)!;
+  expect(album).toMatchObject({
+    id,
+    mbid: 'rel-1',
+    title: 'Abbey Road',
+    artistCredit: 'The Beatles',
+    year: 1969,
+    label: 'Apple',
+    format: 'CD',
+    source: 'MUSICBRAINZ',
+    coverPath: null,
+  });
+  expect(album.tracks.map((t) => [t.discNo, t.position, t.title])).toEqual([
+    [1, 1, 'D1T1'],
+    [1, 2, 'D1T2'],
+    [2, 1, 'D2T1'],
+  ]);
+  expect(album.tracks[0].lengthMs).toBe(1000);
+  expect(album.artists[0]).toMatchObject({ mbid: 'art-beatles', name: 'The Beatles' });
+});
+
+test('ten sam artysta (mbid) przy dwóch albumach zapisany raz', () => {
+  const a = addAlbum(db, sampleAlbum({ mbid: 'rel-1' }));
+  const b = addAlbum(db, sampleAlbum({ mbid: 'rel-2', title: 'Let It Be' }));
+  expect(count(db, 'artists')).toBe(1);
+  expect(getAlbum(db, a)!.artists[0].id).toBe(getAlbum(db, b)!.artists[0].id);
+});
+
+test('drugi album z tym samym mbid rzuca DuplicateAlbumError z id istniejącego', () => {
+  const firstId = addAlbum(db, sampleAlbum({ mbid: 'rel-1' }));
+  let error: unknown;
+  try {
+    addAlbum(db, sampleAlbum({ mbid: 'rel-1' }));
+  } catch (e) {
+    error = e;
+  }
+  expect(error).toBeInstanceOf(DuplicateAlbumError);
+  expect((error as DuplicateAlbumError).existingId).toBe(firstId);
+  expect(count(db, 'albums')).toBe(1);
+});
+
+test('albumy ręczne bez mbid nie kolidują', () => {
+  const manual = sampleAlbum({ source: 'MANUAL', mbid: null, artists: [{ artist: { name: 'X' } }] });
+  addAlbum(db, manual);
+  addAlbum(db, manual);
+  expect(listShelf(db)).toHaveLength(2);
+  expect(count(db, 'artists')).toBe(2);
+});
+
+test('artistCredit skleja artystów z joinPhrase', () => {
+  const sg = addAlbum(
+    db,
+    sampleAlbum({
+      artists: [
+        { artist: { name: 'Simon' }, joinPhrase: ' & ' },
+        { artist: { name: 'Garfunkel' } },
+      ],
+    }),
+  );
+  const ab = addAlbum(db, sampleAlbum({ artists: [{ artist: { name: 'A' } }, { artist: { name: 'B' } }] }));
+  expect(getAlbum(db, sg)!.artistCredit).toBe('Simon & Garfunkel');
+  expect(getAlbum(db, ab)!.artistCredit).toBe('A, B');
+});
+
+test('listShelf sortuje po artyście, roku, tytule', () => {
+  addAlbum(db, sampleAlbum({ title: 'Z', year: 1990, artists: [{ artist: { name: 'B' } }] }));
+  addAlbum(db, sampleAlbum({ title: 'Y', year: 2000, artists: [{ artist: { name: 'A' } }] }));
+  addAlbum(db, sampleAlbum({ title: 'X', year: 1995, artists: [{ artist: { name: 'A' } }] }));
+  expect(listShelf(db).map((i) => i.title)).toEqual(['X', 'Y', 'Z']);
+});
+
+test('deleteAlbum usuwa utwory i osieroconego artystę, zostawia współdzielonego', () => {
+  const a = addAlbum(
+    db,
+    sampleAlbum({
+      mbid: 'rel-a',
+      artists: [
+        { artist: { mbid: 'art-1', name: 'Shared' }, joinPhrase: ' feat. ' },
+        { artist: { mbid: 'art-2', name: 'Only A' } },
+      ],
+    }),
+  );
+  addAlbum(db, sampleAlbum({ mbid: 'rel-b', artists: [{ artist: { mbid: 'art-1', name: 'Shared' } }] }));
+
+  deleteAlbum(db, a);
+
+  expect(getAlbum(db, a)).toBeNull();
+  expect(db.get<{ n: number }>(sql`SELECT count(*) AS n FROM tracks WHERE album_id = ${a}`)!.n).toBe(0);
+  const mbids = db.all<{ mbid: string }>(sql`SELECT mbid FROM artists`).map((r) => r.mbid);
+  expect(mbids).toEqual(['art-1']);
+});
+
+test('getAlbum nieistniejącego id zwraca null', () => {
+  expect(getAlbum(db, 'nope')).toBeNull();
+});
+
+test('ponowne dodanie artysty bez bio nie kasuje zapisanych danych', () => {
+  const first = addAlbum(
+    db,
+    sampleAlbum({
+      mbid: 'rel-1',
+      artists: [{ artist: { mbid: 'art-1', name: 'A', bio: 'Opis', bioLang: 'pl', country: 'GB' } }],
+    }),
+  );
+  addAlbum(db, sampleAlbum({ mbid: 'rel-2', artists: [{ artist: { mbid: 'art-1', name: 'A (nowa nazwa)' } }] }));
+
+  const artist = getAlbum(db, first)!.artists[0];
+  expect(artist).toMatchObject({ name: 'A (nowa nazwa)', bio: 'Opis', bioLang: 'pl' });
+  expect(db.get<{ country: string }>(sql`SELECT country FROM artists WHERE mbid = 'art-1'`)!.country).toBe('GB');
+});
