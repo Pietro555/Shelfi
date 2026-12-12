@@ -6,11 +6,12 @@ import { formatTracks, parseTracks } from './parseTracks';
 const orNull = (s: string) => s.trim() || null;
 const yearOrNull = (s: string) => (s.trim() ? Number(s.trim()) : null);
 
-export function formToNewAlbum(v: AlbumFormValues, coverPath: string | null): NewAlbum {
+export function formToNewAlbum(v: AlbumFormValues, coverPath: string | null, barcode: string | null = null): NewAlbum {
   return {
     source: 'MANUAL',
     mbid: null,
     title: v.title.trim(),
+    barcode,
     year: yearOrNull(v.year),
     label: orNull(v.label),
     notes: orNull(v.notes),

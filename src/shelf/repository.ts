@@ -1,5 +1,6 @@
 import { and, eq, inArray, notInArray } from 'drizzle-orm';
 
+import { normalizeBarcode } from '@/barcode/normalize';
 import { newId } from '@/db/id';
 import { albumArtists, albums, artists, tracks } from '@/db/schema';
 import type { ShelfDb } from '@/db/types';
@@ -95,6 +96,30 @@ function upsertArtist(tx: Tx, artist: ArtistInput, now: number): string {
   return id;
 }
 
+/** Wiersz albumu z artystami → pozycja półki. */
+function toShelfItem(row: {
+  id: string;
+  title: string;
+  year: number | null;
+  coverPath: string | null;
+  format: ShelfItem['format'];
+  albumArtists: { joinPhrase: string | null; artist: { name: string } }[];
+}): ShelfItem {
+  return {
+    id: row.id,
+    title: row.title,
+    artistCredit: formatArtistCredit(
+      row.albumArtists.map((aa) => ({
+        name: aa.artist.name,
+        joinPhrase: aa.joinPhrase,
+      })),
+    ),
+    year: row.year,
+    coverPath: row.coverPath,
+    format: row.format,
+  };
+}
+
 /** Wszystkie albumy na półce, posortowane po artyście, roku i tytule. */
 export function listShelf(db: ShelfDb): ShelfItem[] {
   const rows = db.query.albums
@@ -108,19 +133,7 @@ export function listShelf(db: ShelfDb): ShelfItem[] {
     })
     .sync();
 
-  const items = rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    artistCredit: formatArtistCredit(
-      row.albumArtists.map((aa) => ({
-        name: aa.artist.name,
-        joinPhrase: aa.joinPhrase,
-      })),
-    ),
-    year: row.year,
-    coverPath: row.coverPath,
-    format: row.format,
-  }));
+  const items = rows.map(toShelfItem);
 
   const collator = new Intl.Collator('pl', { sensitivity: 'base' });
   return items.sort(
@@ -129,6 +142,27 @@ export function listShelf(db: ShelfDb): ShelfItem[] {
       (a.year ?? Infinity) - (b.year ?? Infinity) ||
       collator.compare(a.title, b.title),
   );
+}
+
+/** Płyta z półki o tym kodzie kreskowym (UPC-A i EAN-13 z wiodącym zerem traktowane jako jeden kod) albo `null`. */
+export function findAlbumByBarcode(db: ShelfDb, raw: string): ShelfItem | null {
+  const variants = normalizeBarcode(raw.trim());
+  if (!variants) {
+    return null;
+  }
+  const row = db.query.albums
+    .findFirst({
+      where: inArray(albums.barcode, variants),
+      orderBy: (a, { asc }) => [asc(a.addedAt)],
+      with: {
+        albumArtists: {
+          with: { artist: true },
+          orderBy: (aa, { asc }) => [asc(aa.position)],
+        },
+      },
+    })
+    .sync();
+  return row ? toShelfItem(row) : null;
 }
 
 /** Szczegóły albumu z artystami i utworami albo `null`, gdy go nie ma. */

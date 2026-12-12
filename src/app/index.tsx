@@ -1,6 +1,6 @@
 import { Link, router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import { ShelfGrid } from '@/shelf/components/ShelfGrid';
@@ -33,9 +33,14 @@ export default function ShelfScreen() {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <Link href="/add" style={styles.headerLink}>
-              Dodaj
-            </Link>
+            <View style={styles.headerLinks}>
+              <Link href="/add/scan" style={styles.headerLink}>
+                Skanuj
+              </Link>
+              <Link href="/add" style={styles.headerLink}>
+                Dodaj
+              </Link>
+            </View>
           ),
         }}
       />
@@ -49,6 +54,7 @@ export default function ShelfScreen() {
 }
 
 const styles = StyleSheet.create({
+  headerLinks: { flexDirection: 'row', gap: 16 },
   headerLink: { fontSize: 16, fontWeight: '600', paddingHorizontal: 8 },
   devButton: {
     marginTop: 24,

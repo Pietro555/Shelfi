@@ -1,12 +1,16 @@
-import { router, Stack } from 'expo-router';
-import { useRef, useState } from 'react';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { barcodeOutcome } from '@/add/barcodeOutcome';
 import { SearchResults } from '@/add/components/SearchResults';
 import { musicBrainz } from '@/add/services';
 import { normalizeBarcode } from '@/barcode/normalize';
 import { NetworkError, sortCandidates } from '@/musicbrainz/client';
+import { useDb } from '@/db/DbProvider';
 import type { ReleaseCandidate } from '@/musicbrainz/types';
+import { findAlbumByBarcode } from '@/shelf/repository';
+import type { ShelfItem } from '@/shelf/types';
 
 type State =
   | { status: 'idle' }
@@ -15,18 +19,32 @@ type State =
   | { status: 'error'; message: string; offline: boolean };
 
 export default function AddScreen() {
+  // `/add?barcode=…&scanId=…` – kod ze skanera (scanId odróżnia ponowny skan tego samego kodu): wyszukiwanie startuje od razu.
+  const params = useLocalSearchParams<{ barcode?: string; scanId?: string }>();
+  const db = useDb();
   const [text, setText] = useState('');
-  const [barcode, setBarcode] = useState('');
+  const [barcode, setBarcode] = useState(params.barcode ?? '');
   const [state, setState] = useState<State>({ status: 'idle' });
+  // Płyta z tym kodem już na półce (sprawdzane lokalnie, działa offline).
+  const [onShelf, setOnShelf] = useState<ShelfItem | null>(null);
+  // Kod, dla którego szukano ostatnio – do ręcznego dodania „z tym kodem”.
+  const [searchedCode, setSearchedCode] = useState<string | null>(null);
   // Numer ostatniego wyszukiwania: odpowiedź starszego (np. Enter + „Szukaj”) nie nadpisze nowszej.
   const requestId = useRef(0);
-  const goManual = () => router.push('/add/manual');
+  const goManual = () =>
+    searchedCode
+      ? router.push({ pathname: '/add/manual', params: { barcode: searchedCode } })
+      : router.push('/add/manual');
 
-  const search = async () => {
+  const search = async (codeOverride?: string) => {
     if (state.status === 'loading') {
       return;
     }
-    const code = barcode.trim();
+    if (codeOverride !== undefined) {
+      setText('');
+      setBarcode(codeOverride);
+    }
+    const code = (codeOverride ?? barcode).trim();
     if (code && !normalizeBarcode(code)) {
       setState({
         status: 'error',
@@ -39,11 +57,20 @@ export default function AddScreen() {
       return;
     }
     const id = ++requestId.current;
+    const shelfHit = code ? findAlbumByBarcode(db, code) : null;
+    setOnShelf(shelfHit);
+    setSearchedCode(code || null);
     setState({ status: 'loading' });
     try {
-      const results = await musicBrainz.searchReleases(code ? { barcode: code } : { text });
-      if (id === requestId.current) {
-        setState({ status: 'done', results: sortCandidates(results) });
+      const results = sortCandidates(await musicBrainz.searchReleases(code ? { barcode: code } : { text }));
+      if (id !== requestId.current) {
+        return;
+      }
+      setState({ status: 'done', results });
+      const outcome = code ? barcodeOutcome(results) : null;
+      // Jedno wydanie to nie wybór: prosto do podglądu. Chyba że płyta już jest na półce – wtedy zostaje komunikat.
+      if (outcome?.kind === 'single' && !shelfHit) {
+        router.push({ pathname: '/add/release/[mbid]', params: { mbid: outcome.mbid } });
       }
     } catch (e) {
       if (id !== requestId.current) {
@@ -61,10 +88,33 @@ export default function AddScreen() {
     }
   };
 
+  // Po wyjściu z ekranu odpowiedź trwającego wyszukiwania jest ignorowana (bez otwierania podglądu nad półką).
+  useEffect(
+    () => () => {
+      requestId.current += 1;
+    },
+    [],
+  );
+
+  // Kod ze skanera przychodzi parametrem trasy (zewnętrzne zdarzenie nawigacji), więc wyszukiwanie startuje
+  // w efekcie, raz na każdy nowy kod. `search` celowo poza zależnościami.
+  const scannedBarcode = params.barcode;
+  const scanId = params.scanId;
+  useEffect(() => {
+    if (scannedBarcode) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      void search(scannedBarcode);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scannedBarcode, scanId]);
+
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ title: 'Dodaj płytę' }} />
       <View style={styles.form}>
+        <Pressable style={styles.primary} onPress={() => router.push('/add/scan')} accessibilityRole="button">
+          <Text style={styles.primaryText}>Skanuj kod kreskowy</Text>
+        </Pressable>
         <TextInput
           accessibilityLabel="Tytuł lub artysta"
           placeholder="Tytuł lub artysta"
@@ -73,7 +123,7 @@ export default function AddScreen() {
             setText(t);
             if (t) setBarcode('');
           }}
-          onSubmitEditing={search}
+          onSubmitEditing={() => search()}
           returnKeyType="search"
           style={styles.input}
         />
@@ -85,24 +135,39 @@ export default function AddScreen() {
             setBarcode(t);
             if (t) setText('');
           }}
-          onSubmitEditing={search}
+          onSubmitEditing={() => search()}
           keyboardType="number-pad"
           style={styles.input}
         />
         <View style={styles.buttons}>
           <Pressable
             style={[styles.primary, state.status === 'loading' && styles.disabled]}
-            onPress={search}
+            onPress={() => search()}
             disabled={state.status === 'loading'}
             accessibilityRole="button"
           >
             <Text style={styles.primaryText}>Szukaj</Text>
           </Pressable>
-          <Pressable style={styles.secondary} onPress={goManual} accessibilityRole="button">
+          <Pressable style={styles.secondary} onPress={() => router.push('/add/manual')} accessibilityRole="button">
             <Text>Dodaj ręcznie</Text>
           </Pressable>
         </View>
       </View>
+
+      {onShelf ? (
+        <View style={styles.onShelf}>
+          <Text style={styles.onShelfText}>
+            Ta płyta jest już na półce: {onShelf.title} – {onShelf.artistCredit}
+          </Text>
+          <Pressable
+            style={styles.secondary}
+            onPress={() => router.push({ pathname: '/album/[id]', params: { id: onShelf.id } })}
+            accessibilityRole="button"
+          >
+            <Text>Pokaż</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {state.status === 'loading' ? <ActivityIndicator style={styles.spinner} /> : null}
       {state.status === 'error' ? (
@@ -115,6 +180,7 @@ export default function AddScreen() {
           results={state.results}
           onSelect={(mbid) => router.push({ pathname: '/add/release/[mbid]', params: { mbid } })}
           onManual={goManual}
+          manualLabel={searchedCode ? 'Dodaj ręcznie z tym kodem' : 'Dodaj ręcznie'}
         />
       ) : null}
     </View>
@@ -134,7 +200,7 @@ const styles = StyleSheet.create({
   },
   buttons: { flexDirection: 'row', gap: 8 },
   primary: {
-    flex: 1,
+    flexGrow: 1,
     padding: 12,
     borderRadius: 8,
     backgroundColor: '#2f3b4c',
@@ -149,6 +215,15 @@ const styles = StyleSheet.create({
     borderColor: '#2f3b4c',
     alignItems: 'center',
   },
+  onShelf: {
+    marginHorizontal: 12,
+    padding: 12,
+    gap: 8,
+    borderRadius: 8,
+    backgroundColor: '#fff4d6',
+    alignItems: 'center',
+  },
+  onShelfText: { textAlign: 'center', fontWeight: '600' },
   spinner: { marginTop: 24 },
   message: { padding: 16 },
   messageText: { textAlign: 'center', color: '#666' },

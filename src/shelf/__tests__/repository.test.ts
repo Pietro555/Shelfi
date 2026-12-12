@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { createTestDb } from '@/db/testing/testDb';
 import type { ShelfDb } from '@/db/types';
 
-import { addAlbum, deleteAlbum, getAlbum, listShelf, updateAlbum } from '../repository';
+import { addAlbum, deleteAlbum, findAlbumByBarcode, getAlbum, listShelf, updateAlbum } from '../repository';
 import { DuplicateAlbumError, type NewAlbum } from '../types';
 
 function sampleAlbum(overrides: Partial<NewAlbum> = {}): NewAlbum {
@@ -256,5 +256,28 @@ describe('updateAlbum', () => {
     expect(album.tracks).toHaveLength(1);
     expect(album.artistCredit).toBe('The Beatles');
     expect(album.coverPath).toBeNull();
+  });
+});
+
+describe('findAlbumByBarcode', () => {
+  test('znajduje płytę po identycznym kodzie', () => {
+    const id = addAlbum(db, sampleAlbum({ barcode: '5099750442227' }));
+    expect(findAlbumByBarcode(db, '5099750442227')?.id).toBe(id);
+    expect(findAlbumByBarcode(db, '5099750442227')?.artistCredit).toBe('The Beatles');
+  });
+
+  test('UPC-A na półce, EAN-13 z wiodącym zerem w skanie (i odwrotnie)', () => {
+    const upc = addAlbum(db, sampleAlbum({ barcode: '724384260521' }));
+    expect(findAlbumByBarcode(db, '0724384260521')?.id).toBe(upc);
+    deleteAlbum(db, upc);
+    const ean = addAlbum(db, sampleAlbum({ barcode: '0724384260521' }));
+    expect(findAlbumByBarcode(db, '724384260521')?.id).toBe(ean);
+  });
+
+  test('brak płyty albo niepoprawny kod → null', () => {
+    addAlbum(db, sampleAlbum({ barcode: '5099750442227' }));
+    expect(findAlbumByBarcode(db, '0724384260521')).toBeNull();
+    expect(findAlbumByBarcode(db, '5099750442228')).toBeNull();
+    expect(findAlbumByBarcode(db, '')).toBeNull();
   });
 });

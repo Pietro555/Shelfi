@@ -40,6 +40,13 @@
           "photosPermission": "Shelfi potrzebuje dostępu do zdjęć, aby ustawić okładkę płyty.",
           "cameraPermission": "Shelfi potrzebuje aparatu, aby sfotografować okładkę płyty."
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Shelfi potrzebuje aparatu, aby skanować kody kreskowe płyt.",
+          "recordAudioAndroid": false
+        }
       ]
     ]
   }
