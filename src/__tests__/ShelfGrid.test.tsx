@@ -12,6 +12,7 @@ const item: ShelfItem = {
   coverPath: null,
   format: 'CD',
   addedAt: 0,
+  artistImagePath: null,
 };
 
 test('ShelfGrid pokazuje pustą półkę', async () => {

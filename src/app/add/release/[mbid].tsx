@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { loadReleaseForShelf } from '@/add/services';
 import { usePreviewCoverCleanup } from '@/add/usePreviewCoverCleanup';
-import { deleteCoverFile } from '@/covers/coverFiles';
+import { deletePreviewFiles } from '@/covers/coverFiles';
 import { useDb } from '@/db/DbProvider';
 import { NetworkError } from '@/musicbrainz/client';
 import { AlbumDetailsView } from '@/shelf/components/AlbumDetailsView';
@@ -36,7 +36,11 @@ export default function ReleasePreviewScreen() {
     };
   }, [mbid]);
 
-  const { markAdded } = usePreviewCoverCleanup(album?.coverPath ?? null, deleteCoverFile);
+  // Okładka i zdjęcia artystów pobrane do podglądu – kasowane, gdy płyta nie zostanie dodana.
+  const previewFiles = album
+    ? [album.coverPath, ...album.artists.map((c) => c.artist.imagePath)].filter(Boolean).join('\n') || null
+    : null;
+  const { markAdded } = usePreviewCoverCleanup(previewFiles, deletePreviewFiles);
 
   if (error) {
     return (
@@ -110,6 +114,7 @@ function previewDetails(a: NewAlbum): AlbumDetails {
     coverPath: a.coverPath ?? null,
     notes: a.notes ?? null,
     addedAt: 0,
+    artistImagePath: a.artists[0]?.artist.imagePath ?? null,
     artists: a.artists.map((c, i) => ({
       id: String(i),
       mbid: c.artist.mbid ?? null,
@@ -117,6 +122,7 @@ function previewDetails(a: NewAlbum): AlbumDetails {
       bio: c.artist.bio ?? null,
       bioLang: c.artist.bioLang ?? null,
       bioSourceUrl: c.artist.bioSourceUrl ?? null,
+      imagePath: c.artist.imagePath ?? null,
       joinPhrase: c.joinPhrase ?? null,
     })),
     tracks: a.tracks.map((t) => ({

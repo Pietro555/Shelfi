@@ -62,6 +62,7 @@ test('AlbumDetailsView bez onDelete nie pokazuje Usuń', async () => {
         coverPath: null,
         notes: null,
         addedAt: 0,
+        artistImagePath: null,
         artists: [],
         tracks: [],
       }}

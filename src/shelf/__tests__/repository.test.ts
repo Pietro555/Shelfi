@@ -281,3 +281,40 @@ describe('findAlbumByBarcode', () => {
     expect(findAlbumByBarcode(db, '')).toBeNull();
   });
 });
+
+describe('zdjęcia artystów', () => {
+  test('listShelf zwraca artistImagePath pierwszego artysty', () => {
+    addAlbum(
+      db,
+      sampleAlbum({ artists: [{ artist: { mbid: 'art-beatles', name: 'The Beatles', imagePath: '/a/b.jpg' } }] }),
+    );
+    expect(listShelf(db)[0].artistImagePath).toBe('/a/b.jpg');
+  });
+
+  test('ponowne dodanie bez zdjęcia nie kasuje zapisanego imagePath', () => {
+    addAlbum(
+      db,
+      sampleAlbum({ artists: [{ artist: { mbid: 'art-beatles', name: 'The Beatles', imagePath: '/a/b.jpg' } }] }),
+    );
+    addAlbum(db, sampleAlbum({ title: 'Help!', artists: [{ artist: { mbid: 'art-beatles', name: 'The Beatles' } }] }));
+    expect(listShelf(db).map((i) => i.artistImagePath)).toEqual(['/a/b.jpg', '/a/b.jpg']);
+  });
+
+  test('deleteAlbum zwraca ścieżki zdjęć osieroconych artystów', () => {
+    const a = addAlbum(
+      db,
+      sampleAlbum({ artists: [{ artist: { mbid: 'art-beatles', name: 'The Beatles', imagePath: '/a/b.jpg' } }] }),
+    );
+    const b = addAlbum(db, sampleAlbum({ title: 'Help!' }));
+    expect(deleteAlbum(db, a)).toEqual([]);
+    expect(deleteAlbum(db, b)).toEqual(['/a/b.jpg']);
+  });
+
+  test('getAlbum zwraca imagePath artysty', () => {
+    const id = addAlbum(
+      db,
+      sampleAlbum({ artists: [{ artist: { mbid: 'art-beatles', name: 'The Beatles', imagePath: '/a/b.jpg' } }] }),
+    );
+    expect(getAlbum(db, id)?.artists[0].imagePath).toBe('/a/b.jpg');
+  });
+});

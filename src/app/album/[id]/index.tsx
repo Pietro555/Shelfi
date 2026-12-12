@@ -34,8 +34,9 @@ export default function AlbumScreen() {
         text: 'Usuń',
         style: 'destructive',
         onPress: () => {
-          deleteAlbum(db, album.id);
+          const artistImages = deleteAlbum(db, album.id);
           deleteCoverFile(album.coverPath);
+          artistImages.forEach(deleteCoverFile);
           if (router.canGoBack()) router.back();
           else router.replace('/');
         },

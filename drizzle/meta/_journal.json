@@ -8,6 +8,13 @@
       "when": 1797034758073,
       "tag": "0000_absurd_redwing",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797104643661,
+      "tag": "0001_colorful_vargas",
+      "breakpoints": true
     }
   ]
 }

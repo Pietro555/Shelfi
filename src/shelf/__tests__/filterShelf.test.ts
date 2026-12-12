@@ -9,7 +9,7 @@ function item(
   addedAt: number,
   format: ShelfItem['format'] = 'CD',
 ): ShelfItem {
-  return { id, title, artistCredit, year, addedAt, format, coverPath: null };
+  return { id, title, artistCredit, year, addedAt, format, coverPath: null, artistImagePath: null };
 }
 
 const items: ShelfItem[] = [

@@ -17,6 +17,7 @@ function album(overrides: Partial<AlbumDetails> = {}): AlbumDetails {
     coverPath: null,
     notes: null,
     addedAt: 0,
+    artistImagePath: null,
     artists: [
       {
         id: 'ar1',
@@ -25,6 +26,7 @@ function album(overrides: Partial<AlbumDetails> = {}): AlbumDetails {
         bio: null,
         bioLang: null,
         bioSourceUrl: null,
+        imagePath: null,
         joinPhrase: null,
       },
     ],
@@ -57,6 +59,7 @@ test('AlbumDetailsView pokazuje sekcję O artyście tylko gdy jest bio', async (
         bio: 'Brytyjski zespół rockowy.',
         bioLang: 'pl',
         bioSourceUrl: null,
+        imagePath: null,
         joinPhrase: null,
       },
     ],
@@ -79,4 +82,11 @@ test('akcje (np. „Dodaj na półkę”) są pod nagłówkiem płyty, a przed l
   const json = JSON.stringify(screen.toJSON());
   expect(json.indexOf('AKCJA')).toBeGreaterThan(json.indexOf('Abbey Road'));
   expect(json.indexOf('AKCJA')).toBeLessThan(json.indexOf('Utwory'));
+});
+
+test('sekcja O artyście pokazuje zdjęcie artysty, gdy jest', async () => {
+  const a = album();
+  a.artists[0] = { ...a.artists[0], bio: 'Opis', imagePath: 'file:///x/artist.jpg' };
+  await render(<AlbumDetailsView album={a} />);
+  expect(screen.getByLabelText('Zdjęcie: The Beatles')).toBeTruthy();
 });

@@ -11,6 +11,18 @@ function coversDir(): Directory {
   return dir;
 }
 
+/** Pobiera obraz (zdjęcie artysty) do katalogu okładek pod nową nazwą; `null`, gdy się nie uda. */
+export function downloadImageFile(url: string, prefix: string): Promise<string | null> {
+  return downloadCoverFile(url, `${prefix}-${newId()}.jpg`);
+}
+
+/** Kasuje pliki podglądu zapisane jako ścieżki rozdzielone znakiem nowej linii. */
+export function deletePreviewFiles(joined: string | null): void {
+  for (const path of (joined ?? '').split('\n')) {
+    deleteCoverFile(path || null);
+  }
+}
+
 /**
  * Pobiera plik okładki do katalogu aplikacji. Na web (tylko podgląd deweloperski) zapisu plików nie ma,
  * więc zwracamy adres zdalny.

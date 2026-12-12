@@ -53,6 +53,7 @@ test('albumToForm odtwarza wartości formularza', () => {
     coverPath: null,
     notes: null,
     addedAt: 0,
+    artistImagePath: null,
     artists: [],
     tracks: [{ discNo: 1, position: 1, title: 'A', lengthMs: 60000 }],
   });

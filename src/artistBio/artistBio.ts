@@ -5,6 +5,8 @@ export interface ArtistBio {
   bio: string;
   bioLang: 'pl' | 'en';
   bioSourceUrl: string;
+  /** Zdjęcie główne artykułu Wikipedii (Wikimedia Commons) albo null. */
+  imageUrl: string | null;
 }
 
 interface Deps {
@@ -45,6 +47,7 @@ export async function fetchArtistBio(artistMbid: string, deps: Deps): Promise<Ar
       )) as {
         extract?: string;
         content_urls?: { desktop?: { page?: string } };
+        thumbnail?: { source?: string };
       } | null;
       if (summary?.extract) {
         return {
@@ -52,6 +55,7 @@ export async function fetchArtistBio(artistMbid: string, deps: Deps): Promise<Ar
           bioLang: lang,
           bioSourceUrl:
             summary.content_urls?.desktop?.page ?? `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title)}`,
+          imageUrl: summary.thumbnail?.source ?? null,
         };
       }
     }
