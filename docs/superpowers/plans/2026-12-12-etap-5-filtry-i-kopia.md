@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Półkę da się przeszukać (tytuł/artysta), przefiltrować po formacie i posortować. Całą kolekcję, razem z okładkami, da się wyeksportować do jednego pliku i zaimportować na innym telefonie albo w APK, przez scalenie lub zastąpienie.
+**Goal:** Półkę da się przeszukać (tytuł/artysta), przefiltrować po formacie, posortować i przełączyć z siatki okładek na widok pogrupowany po artyście. Całą kolekcję, razem z okładkami, da się wyeksportować do jednego pliku i zaimportować na innym telefonie albo w APK, przez scalenie lub zastąpienie.
 
 **Architecture:** Filtrowanie i sortowanie to czysta funkcja `filterShelf` na liście z `listShelf`, bez nowych zapytań SQL (kolekcja ma dziesiątki do setek płyt). Kopia zapasowa to jeden plik JSON w wersji 1, z okładkami w base64. Nie trzeba biblioteki ZIP, a okładki ręcznych płyt (zdjęcia z aparatu) też przetrwają. Logika eksportu, walidacji i importu jest w `src/backup/` i przyjmuje wstrzykiwane funkcje plikowe, więc testy idą na SQLite w pamięci. Ekran `src/app/backup.tsx` łączy je z `expo-file-system` i `expo-sharing`.
 
@@ -65,6 +65,29 @@
 - [ ] **Step 2:** FAIL. **Step 3:** komponent. **Step 4:** PASS.
 - [ ] **Step 5:** półka: stan `ShelfFilter` (domyślnie `{ query: '', format: 'ALL', sort: 'artist' }`, nie zapisujemy go między uruchomieniami), `ShelfToolbar` jako `ListHeaderComponent`, `emptyText`: przy pustej półce „Twoja półka jest pusta”, przy braku trafień „Nic nie pasuje do wyszukiwania”. W nagłówku półki dochodzi link „Kopia” → `/backup`.
 - [ ] **Step 6:** `npm run typecheck && npm run lint && npm test` → zielone; commit `feat: wyszukiwanie, filtr formatu i sortowanie na półce`.
+
+### Task 2b: Widok pogrupowany po artyście (prośba właściciela, 2026-12-12)
+
+Wzór: zrzut od właściciela. Artysta z kilkoma płytami to jedna karta: awatar, nazwa, „N płyt” i rząd miniatur okładek. Płyta jedynego albumu artysty to wiersz: okładka, tytuł, artysta, „rok · format”.
+
+**Files:**
+- Create: `src/shelf/groupByArtist.ts`, `src/shelf/components/ShelfByArtist.tsx`
+- Modify: `src/shelf/components/ShelfToolbar.tsx` (przełącznik widoku „Siatka / Artyści”), `src/app/index.tsx`
+- Test: `src/shelf/__tests__/groupByArtist.test.ts`, `src/__tests__/ShelfByArtist.test.tsx`
+
+**Interfaces:**
+- Consumes: `ShelfItem`, `filterShelf` (Task 1).
+- Produces:
+  - `type ShelfView = 'grid' | 'artists'`, pole `view: ShelfView` w `ShelfFilter` (domyślnie `'grid'`).
+  - `interface ArtistGroup { artist: string; items: ShelfItem[] }` i `groupByArtist(items: ShelfItem[]): ArtistGroup[]`. Grupuje po `artistCredit` bez wielkości liter i diakrytyków (ta sama normalizacja co w Task 1). Kolejność grup i płyt w grupie jest taka jak na wejściu, czyli po `filterShelf`, więc sortowanie i wyszukiwanie działają też w tym widoku.
+  - `ShelfByArtist({ groups, onPress })`: `FlatList` grup. Grupa z ≥ 2 płytami to karta z awatarem (inicjały artysty w kółku, bo nie mamy zdjęć artystów), nazwą, „N płyty/płyt” (polska odmiana: 2–4 „płyty”, 5+ „płyt”, z wyjątkiem 12–14) i poziomym rzędem miniatur. Stuknięcie miniatury otwiera płytę. Grupa z 1 płytą to wiersz jak na wzorze.
+
+- [ ] **Step 1: Testy (RED)**
+  - `groupByArtist`: `'płyty tego samego artysty w jednej grupie, kolejność zachowana'`; `'„KULT” i „Kult” to jeden artysta'`; `'pusta lista → []'`.
+  - `ShelfByArtist`: karta pokazuje „Linkin Park” i „3 płyty”; artysta z 1 płytą pokazuje wiersz z tytułem i „2012 · CD”; stuknięcie miniatury wywołuje `onPress(id)`.
+  - `ShelfToolbar`: „Artyści” → `onChange` z `view: 'artists'`.
+- [ ] **Step 2:** FAIL. **Step 3:** implementacja. **Step 4:** PASS.
+- [ ] **Step 5:** półka renderuje `ShelfGrid` albo `ShelfByArtist` zależnie od `view`; `npm run typecheck && npm run lint && npm test` → zielone; commit `feat: widok półki pogrupowany po artyście`.
 
 ### Task 3: Eksport i walidacja kopii
 
@@ -131,4 +154,4 @@
 
 - [ ] **Step 1:** `CLAUDE.md`: w „Budowa APK” zdanie, że kolekcję z Expo Go do APK (albo na inny telefon) przenosi się przez „Kopia → Eksportuj” i „Importuj”; w strukturze `src/backup/`. Commit `docs: kopia zapasowa w CLAUDE.md`.
 - [ ] **Step 2:** recenzja całej gałęzi (świeży recenzent), poprawki Critical/Important przez TDD, PR „Etap 5: filtry, sortowanie i kopia zapasowa”, CI zielone.
-- [ ] **Step 3:** właściciel w Expo Go: wyszukiwanie i filtry, eksport (zapis na Dysku lub w Plikach), import „Scal” tego samego pliku (wszystko pominięte), import na drugim urządzeniu albo w APK.
+- [ ] **Step 3:** właściciel w Expo Go: wyszukiwanie, filtry i widok „Artyści”, eksport (zapis na Dysku lub w Plikach), import „Scal” tego samego pliku (wszystko pominięte), import na drugim urządzeniu albo w APK.
