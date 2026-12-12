@@ -1,0 +1,8 @@
+{
+  "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+  "name": "The Beatles",
+  "relations": [
+    { "type": "official homepage", "url": { "resource": "https://www.thebeatles.com/" } },
+    { "type": "wikidata", "url": { "resource": "https://www.wikidata.org/wiki/Q1299" } }
+  ]
+}

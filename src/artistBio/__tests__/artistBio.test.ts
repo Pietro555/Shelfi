@@ -1,0 +1,82 @@
+import type { Fetch } from '@/musicbrainz/client';
+
+import urlRels from '../__fixtures__/artist-url-rels.json';
+import entity from '../__fixtures__/wikidata-entity.json';
+import summaryPl from '../__fixtures__/wiki-summary-pl.json';
+import { fetchArtistBio } from '../artistBio';
+
+type Routes = Record<string, { status?: number; body?: unknown } | 'fail'>;
+
+function fakeFetch(routes: Routes) {
+  const calls: string[] = [];
+  const fetch = (async (url: string) => {
+    calls.push(String(url));
+    const route = routes[String(url)];
+    if (route === 'fail') {
+      throw new TypeError('Network request failed');
+    }
+    if (!route) {
+      return new Response('{}', { status: 404 });
+    }
+    return new Response(JSON.stringify(route.body ?? {}), { status: route.status ?? 200 });
+  }) as unknown as Fetch;
+  return { fetch, calls };
+}
+
+const WIKIDATA = 'https://www.wikidata.org/wiki/Special:EntityData/Q1299.json';
+const PL = 'https://pl.wikipedia.org/api/rest_v1/page/summary/The%20Beatles';
+const EN = 'https://en.wikipedia.org/api/rest_v1/page/summary/The%20Beatles';
+
+test('zwraca polski opis, gdy jest plwiki', async () => {
+  const { fetch } = fakeFetch({ [WIKIDATA]: { body: entity }, [PL]: { body: summaryPl } });
+  const bio = await fetchArtistBio('b10', { mbFetchJson: async () => urlRels, fetch });
+  expect(bio).toEqual({
+    bio: 'The Beatles – brytyjski zespół rockowy założony w 1960 roku w Liverpoolu.',
+    bioLang: 'pl',
+    bioSourceUrl: 'https://pl.wikipedia.org/wiki/The_Beatles',
+  });
+});
+
+test('bez plwiki bierze enwiki z bioLang en', async () => {
+  const enOnly = { entities: { Q1299: { sitelinks: { enwiki: { title: 'The Beatles' } } } } };
+  const { fetch } = fakeFetch({
+    [WIKIDATA]: { body: enOnly },
+    [EN]: { body: { extract: 'English rock band.', content_urls: { desktop: { page: 'https://en.wikipedia.org/wiki/The_Beatles' } } } },
+  });
+  const bio = await fetchArtistBio('b10', { mbFetchJson: async () => urlRels, fetch });
+  expect(bio).toMatchObject({ bio: 'English rock band.', bioLang: 'en' });
+});
+
+test('gdy polski artykuł zwraca 404, próbuje angielskiego', async () => {
+  const { fetch } = fakeFetch({
+    [WIKIDATA]: { body: entity },
+    [PL]: { status: 404 },
+    [EN]: { body: { extract: 'English rock band.', content_urls: { desktop: { page: 'u' } } } },
+  });
+  expect(await fetchArtistBio('b10', { mbFetchJson: async () => urlRels, fetch })).toMatchObject({ bioLang: 'en' });
+});
+
+test('bez relacji wikidata zwraca null bez zapytań do Wikipedii', async () => {
+  const { fetch, calls } = fakeFetch({});
+  const bio = await fetchArtistBio('b10', { mbFetchJson: async () => ({ relations: [] }), fetch });
+  expect(bio).toBeNull();
+  expect(calls).toHaveLength(0);
+});
+
+test('brak artykułu (404) zwraca null', async () => {
+  const { fetch } = fakeFetch({ [WIKIDATA]: { body: entity } });
+  expect(await fetchArtistBio('b10', { mbFetchJson: async () => urlRels, fetch })).toBeNull();
+});
+
+test('błąd sieci zwraca null', async () => {
+  const { fetch } = fakeFetch({ [WIKIDATA]: 'fail' });
+  expect(await fetchArtistBio('b10', { mbFetchJson: async () => urlRels, fetch })).toBeNull();
+  expect(
+    await fetchArtistBio('b10', {
+      mbFetchJson: async () => {
+        throw new Error('offline');
+      },
+      fetch,
+    }),
+  ).toBeNull();
+});

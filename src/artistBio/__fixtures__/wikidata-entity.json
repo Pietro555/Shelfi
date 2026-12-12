@@ -1,0 +1,11 @@
+{
+  "entities": {
+    "Q1299": {
+      "id": "Q1299",
+      "sitelinks": {
+        "enwiki": { "site": "enwiki", "title": "The Beatles" },
+        "plwiki": { "site": "plwiki", "title": "The Beatles" }
+      }
+    }
+  }
+}
