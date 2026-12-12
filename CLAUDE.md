@@ -31,7 +31,7 @@ Przed zgłoszeniem zadania jako gotowe: `npm run typecheck && npm run lint && np
 ## Struktura
 
 - `src/app/` – tylko ekrany (Expo Router); każdy plik to trasa, więc testów tu nie trzymamy
-- `src/<funkcja>/` – logika według funkcji (np. `src/barcode/`, `src/db/`, `src/musicbrainz/`)
+- `src/<funkcja>/` – logika według funkcji (np. `src/barcode/`, `src/db/`, `src/musicbrainz/`, `src/backup/`)
 - testy w `__tests__/` obok kodu; testy ekranów w `src/__tests__/`
 - import z `src/` przez alias `@/` (np. `@/barcode/normalize`)
 - specyfikacje: `docs/superpowers/specs/`, plany: `docs/superpowers/plans/`
@@ -46,7 +46,8 @@ Przed zgłoszeniem zadania jako gotowe: `npm run typecheck && npm run lint && np
 
 Produkt końcowy to plik APK do instalacji na dowolnym Androidzie.
 - `npx eas-cli@latest login` (konto Expo właściciela), potem `npx eas-cli@latest build -p android --profile preview`.
-- Dane w Expo Go i w zainstalowanym APK są oddzielne; przeniesienie kolekcji dopiero przez eksport/import (etap 5).
+- Dane w Expo Go i w zainstalowanym APK są oddzielne. Kolekcję (także na inny telefon) przenosi się przez
+  półka → „Kopia” → „Eksportuj kolekcję”, a na docelowym urządzeniu „Importuj z pliku” (jeden plik JSON z okładkami).
 
 ## Zasady
 
