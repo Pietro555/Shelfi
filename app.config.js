@@ -6,4 +6,5 @@ module.exports = ({ config }) => ({
   ...config,
   version,
   android: { ...config.android, versionCode: versionCode(version) },
+  plugins: [...(config.plugins ?? []), './plugins/withReleaseSigning'],
 });
