@@ -11,6 +11,13 @@ const NOT_BACKUP = 'To nie jest plik kopii Shelfi.';
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
+const isTrack = (t: unknown) =>
+  isObject(t) &&
+  typeof t.title === 'string' &&
+  typeof t.position === 'number' &&
+  (t.discNo === undefined || typeof t.discNo === 'number') &&
+  (t.lengthMs === undefined || t.lengthMs === null || typeof t.lengthMs === 'number');
+
 /** Odczyt i walidacja pliku kopii. Każda niezgodność to `BackupFormatError` – zanim cokolwiek trafi do bazy. */
 export function parseBackup(text: string): BackupV1 {
   let data: unknown;
@@ -22,7 +29,10 @@ export function parseBackup(text: string): BackupV1 {
   if (!isObject(data) || data.app !== 'shelfi' || !Array.isArray(data.albums)) {
     throw new BackupFormatError(NOT_BACKUP);
   }
-  if (typeof data.version !== 'number' || data.version > 1) {
+  if (typeof data.version !== 'number' || !Number.isInteger(data.version) || data.version < 1) {
+    throw new BackupFormatError(NOT_BACKUP);
+  }
+  if (data.version > 1) {
     throw new BackupFormatError('Ta kopia pochodzi z nowszej wersji Shelfi.');
   }
   data.albums.forEach((album, i) => {
@@ -31,9 +41,13 @@ export function parseBackup(text: string): BackupV1 {
       typeof album.id === 'string' &&
       typeof album.title === 'string' &&
       (album.source === 'MUSICBRAINZ' || album.source === 'MANUAL') &&
+      (album.format === 'CD' || album.format === 'VINYL') &&
+      typeof album.addedAt === 'number' &&
+      (album.cover === null || (isObject(album.cover) && typeof album.cover.base64 === 'string')) &&
       Array.isArray(album.artists) &&
       album.artists.every((a) => isObject(a) && isObject(a.artist) && typeof a.artist.name === 'string') &&
-      Array.isArray(album.tracks);
+      Array.isArray(album.tracks) &&
+      album.tracks.every(isTrack);
     if (!ok) {
       throw new BackupFormatError(`Uszkodzony plik kopii (płyta nr ${i + 1}).`);
     }

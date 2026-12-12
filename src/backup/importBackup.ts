@@ -44,14 +44,23 @@ export function importBackup(db: ShelfDb, backup: BackupV1, mode: ImportMode, fi
         }
       }
 
-      // Zdjęcie artysty: jeden plik na artystę (w kopii powtarza się przy każdej jego płycie),
-      // a artysta, który już ma zdjęcie na półce, je zachowuje.
+      // Zdjęcie artysty: jeden plik na artystę. Kopia niesie je tylko przy jednej płycie (starsze kopie
+      // przy każdej), więc najpierw zbieramy obrazy z całej kopii – także z płyt, które zostaną pominięte.
+      // Artysta, który już ma zdjęcie na półce, je zachowuje.
+      const imageInBackup = new Map<string, string>();
+      for (const a of backup.albums) {
+        for (const { artist } of a.artists) {
+          if (artist.mbid && artist.image && !imageInBackup.has(artist.mbid)) {
+            imageInBackup.set(artist.mbid, artist.image);
+          }
+        }
+      }
       const artistImages = new Map<string, string | null>();
       const artistImage = (mbid: string | null | undefined, image: string | null) => {
         if (!mbid) return save(image);
         if (!artistImages.has(mbid)) {
           const onShelf = tx.select({ imagePath: artists.imagePath }).from(artists).where(eq(artists.mbid, mbid)).get();
-          artistImages.set(mbid, onShelf?.imagePath ?? save(image));
+          artistImages.set(mbid, onShelf?.imagePath ?? save(imageInBackup.get(mbid)));
         }
         return artistImages.get(mbid) ?? null;
       };

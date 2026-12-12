@@ -168,3 +168,38 @@ test('zdjęcie artysty zapisywane raz na artystę, a artysta z półki ze zdjęc
     Nowa: 'file:///kept.jpg',
   });
 });
+
+test('merge: zdjęcie artysty z pominiętej płyty trafia do artysty z półki, który go nie ma', () => {
+  const db = createTestDb();
+  addAlbum(
+    db,
+    {
+      mbid: 'rel-1',
+      source: 'MUSICBRAINZ',
+      title: 'Abbey Road',
+      artists: [{ artist: { mbid: 'art-1', name: 'The Beatles' }, joinPhrase: null }],
+      tracks: [],
+    },
+    1,
+  );
+  const { files, saved } = fakeFiles();
+  importBackup(
+    db,
+    backup([
+      album({
+        id: 'a1',
+        mbid: 'rel-1',
+        artists: [{ artist: { mbid: 'art-1', name: 'The Beatles', image: 'FACE' }, joinPhrase: null }],
+      }),
+      album({
+        id: 'a2',
+        mbid: 'rel-2',
+        artists: [{ artist: { mbid: 'art-1', name: 'The Beatles', image: null }, joinPhrase: null }],
+      }),
+    ]),
+    'merge',
+    files,
+  );
+  expect(saved).toEqual(['file:///img/1-FACE.jpg']);
+  expect(getAlbum(db, 'a2')!.artists[0].imagePath).toBe('file:///img/1-FACE.jpg');
+});

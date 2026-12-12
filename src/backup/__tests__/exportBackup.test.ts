@@ -77,3 +77,26 @@ test('okładka: base64 z readImage; brak ścieżki albo brak pliku (null lub wyj
   expect(backup.albums.map((a) => a.cover)).toEqual([null, null]);
   expect(backup.albums.find((a) => a.title === 'Abbey Road')!.artists[0].artist.image).toBeNull();
 });
+
+test('zdjęcie artysty trafia do kopii raz, przy jego pierwszej płycie', async () => {
+  const db = seed();
+  addAlbum(
+    db,
+    {
+      mbid: 'rel-2',
+      source: 'MUSICBRAINZ',
+      title: 'Let It Be',
+      artists: [{ artist: { mbid: 'art-1', name: 'The Beatles' }, joinPhrase: null }],
+      tracks: [],
+    },
+    300,
+  );
+  const read = jest.fn(async (path: string) => `B64:${path}`);
+  const backup = await exportBackup(db, read);
+  const images = backup.albums
+    .flatMap((a) => a.artists)
+    .filter((a) => a.artist.mbid === 'art-1')
+    .map((a) => a.artist.image);
+  expect(images.filter((i) => i !== null)).toEqual(['B64:file:///covers/b.jpg']);
+  expect(read.mock.calls.filter(([p]) => p === 'file:///covers/b.jpg')).toHaveLength(1);
+});

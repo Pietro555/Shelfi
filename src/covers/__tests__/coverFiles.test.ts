@@ -1,7 +1,8 @@
 import { USER_AGENT } from '@/musicbrainz/client';
-import { downloadCoverFile } from '../coverFiles';
+import { deletePreviewFiles, downloadCoverFile } from '../coverFiles';
 
 const mockDownload = jest.fn();
+const mockDeleted: string[] = [];
 jest.mock('expo-file-system', () => {
   class Directory {
     uri: string;
@@ -13,13 +14,15 @@ jest.mock('expo-file-system', () => {
   }
   class File {
     uri: string;
-    exists = false;
+    exists = true;
     constructor(...parts: unknown[]) {
       this.uri = parts
         .map((p) => (typeof p === 'object' && p && 'uri' in p ? (p as { uri: string }).uri : String(p)))
         .join('/');
     }
-    delete() {}
+    delete() {
+      mockDeleted.push(this.uri);
+    }
     static downloadFileAsync = (...args: unknown[]) => mockDownload(...args);
   }
   return { Directory, File, Paths: { document: 'file:///doc' } };
@@ -35,4 +38,12 @@ test('pobieranie obrazów wysyła User-Agent Shelfi (Wikimedia odrzuca domyślny
     expect.anything(),
     expect.objectContaining({ headers: expect.objectContaining({ 'User-Agent': USER_AGENT }) }),
   );
+});
+
+test('deletePreviewFiles kasuje każdą lokalną ścieżkę z listy, pomija puste i zdalne', () => {
+  mockDeleted.length = 0;
+  deletePreviewFiles('file:///doc/covers/a.jpg\n\nhttps://x/y.jpg\nfile:///doc/covers/b.jpg');
+  expect(mockDeleted).toEqual(['file:///doc/covers/a.jpg', 'file:///doc/covers/b.jpg']);
+  deletePreviewFiles(null);
+  expect(mockDeleted).toHaveLength(2);
 });

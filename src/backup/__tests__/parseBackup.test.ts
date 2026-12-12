@@ -48,3 +48,20 @@ test('album bez tytułu → BackupFormatError', () => {
   const broken = { ...valid, albums: [{ ...valid.albums[0], title: undefined }] };
   expect(() => parseBackup(JSON.stringify(broken))).toThrow(BackupFormatError);
 });
+
+const withAlbum = (over: Record<string, unknown>) =>
+  JSON.stringify({ ...valid, albums: [{ ...valid.albums[0], ...over }] });
+
+test.each([
+  ['utwór bez tytułu', { tracks: [{ discNo: 1, position: 1, lengthMs: null }] }],
+  ['utwór z pozycją jako tekst', { tracks: [{ discNo: 1, position: '1', title: 'A', lengthMs: null }] }],
+  ['nieznany format', { format: 'KASETA' }],
+  ['addedAt nie jest liczbą', { addedAt: 'wczoraj' }],
+  ['okładka bez base64', { cover: { mime: 'image/jpeg' } }],
+])('%s → BackupFormatError z numerem płyty', (_name, over) => {
+  expect(() => parseBackup(withAlbum(over))).toThrow('Uszkodzony plik kopii (płyta nr 1).');
+});
+
+test.each([0, 1.5, '1'])('wersja %p → to nie jest plik kopii', (version) => {
+  expect(() => parseBackup(JSON.stringify({ ...valid, version }))).toThrow('To nie jest plik kopii Shelfi.');
+});

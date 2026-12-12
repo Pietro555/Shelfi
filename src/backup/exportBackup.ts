@@ -22,6 +22,16 @@ export async function exportBackup(
     })
     .sync();
 
+  // Zdjęcie artysty z mbid zapisujemy tylko przy jego pierwszej płycie; import zbiera je z całej kopii.
+  const artistImageSent = new Set<string>();
+  const readArtistImage = async (mbid: string | null, path: string | null) => {
+    if (mbid) {
+      if (artistImageSent.has(mbid)) return null;
+      artistImageSent.add(mbid);
+    }
+    return read(path);
+  };
+
   const albums: BackupAlbum[] = [];
   for (const row of rows) {
     const cover = await read(row.coverPath);
@@ -39,7 +49,7 @@ export async function exportBackup(
           bio: a.bio,
           bioLang: a.bioLang,
           bioSourceUrl: a.bioSourceUrl,
-          image: await read(a.imagePath),
+          image: await readArtistImage(a.mbid, a.imagePath),
         },
         joinPhrase: aa.joinPhrase,
       });
