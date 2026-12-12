@@ -1,0 +1,139 @@
+import { createTestDb } from '@/db/testing/testDb';
+import { addAlbum, getAlbum, listShelf } from '@/shelf/repository';
+
+import { importBackup } from '../importBackup';
+import type { BackupAlbum, BackupV1 } from '../types';
+
+function album(over: Partial<BackupAlbum>): BackupAlbum {
+  return {
+    id: 'id-x',
+    mbid: null,
+    releaseGroupMbid: null,
+    source: 'MANUAL',
+    title: 'X',
+    year: null,
+    label: null,
+    barcode: null,
+    format: 'CD',
+    addedAt: 1,
+    notes: null,
+    cover: null,
+    artists: [{ artist: { name: 'Artysta', image: null }, joinPhrase: null }],
+    tracks: [],
+    ...over,
+  };
+}
+
+const backup = (albums: BackupAlbum[]): BackupV1 => ({ app: 'shelfi', version: 1, exportedAt: '', albums });
+
+function fakeFiles(failOn?: number) {
+  const saved: string[] = [];
+  const deleted: string[] = [];
+  let n = 0;
+  return {
+    saved,
+    deleted,
+    files: {
+      saveImage: (b64: string) => {
+        n++;
+        if (n === failOn) throw new Error('dysk pełny');
+        const path = `file:///img/${n}-${b64}.jpg`;
+        saved.push(path);
+        return path;
+      },
+      deleteImage: (p: string) => deleted.push(p),
+    },
+  };
+}
+
+test('merge do pustej bazy dodaje wszystko z id, addedAt, artystami, utworami i okładką', () => {
+  const db = createTestDb();
+  const { files } = fakeFiles();
+  const result = importBackup(
+    db,
+    backup([
+      album({
+        id: 'abbey',
+        mbid: 'rel-1',
+        source: 'MUSICBRAINZ',
+        title: 'Abbey Road',
+        addedAt: 42,
+        cover: { mime: 'image/jpeg', base64: 'COVER' },
+        artists: [{ artist: { mbid: 'art-1', name: 'The Beatles', bio: 'Opis', image: 'FACE' }, joinPhrase: null }],
+        tracks: [{ discNo: 1, position: 1, title: 'Come Together', lengthMs: 1000 }],
+      }),
+    ]),
+    'merge',
+    files,
+  );
+  expect(result).toEqual({ added: 1, skipped: 0, removedImagePaths: [] });
+  const a = getAlbum(db, 'abbey')!;
+  expect(a).toMatchObject({ title: 'Abbey Road', addedAt: 42, coverPath: 'file:///img/1-COVER.jpg' });
+  expect(a.artists[0]).toMatchObject({ name: 'The Beatles', bio: 'Opis', imagePath: 'file:///img/2-FACE.jpg' });
+  expect(a.tracks).toEqual([{ discNo: 1, position: 1, title: 'Come Together', lengthMs: 1000 }]);
+});
+
+test('merge pomija płyty już obecne (to samo mbid, a dla ręcznych to samo id) i je liczy', () => {
+  const db = createTestDb();
+  addAlbum(db, {
+    mbid: 'rel-1',
+    source: 'MUSICBRAINZ',
+    title: 'Abbey',
+    artists: [{ artist: { name: 'B' } }],
+    tracks: [],
+  });
+  addAlbum(db, { id: 'manual-1', source: 'MANUAL', title: 'Demo', artists: [{ artist: { name: 'G' } }], tracks: [] });
+  const { files } = fakeFiles();
+  const result = importBackup(
+    db,
+    backup([
+      album({ id: 'other-id', mbid: 'rel-1', source: 'MUSICBRAINZ', title: 'Abbey' }),
+      album({ id: 'manual-1', title: 'Demo' }),
+      album({ id: 'new', title: 'Nowa' }),
+    ]),
+    'merge',
+    files,
+  );
+  expect(result).toMatchObject({ added: 1, skipped: 2 });
+  expect(
+    listShelf(db)
+      .map((i) => i.title)
+      .sort(),
+  ).toEqual(['Abbey', 'Demo', 'Nowa']);
+});
+
+test('replace usuwa dotychczasowe płyty i zwraca ścieżki ich okładek i zdjęć artystów', () => {
+  const db = createTestDb();
+  addAlbum(db, {
+    source: 'MANUAL',
+    title: 'Stara',
+    coverPath: 'file:///old/cover.jpg',
+    artists: [{ artist: { mbid: 'x', name: 'Stary', imagePath: 'file:///old/face.jpg' } }],
+    tracks: [],
+  });
+  const { files } = fakeFiles();
+  const result = importBackup(db, backup([album({ id: 'n', title: 'Nowa' })]), 'replace', files);
+  expect(result.added).toBe(1);
+  expect(result.removedImagePaths.sort()).toEqual(['file:///old/cover.jpg', 'file:///old/face.jpg']);
+  expect(listShelf(db).map((i) => i.title)).toEqual(['Nowa']);
+});
+
+test('błąd saveImage w połowie: baza bez zmian, zapisane pliki usunięte', () => {
+  const db = createTestDb();
+  addAlbum(db, { source: 'MANUAL', title: 'Była', artists: [{ artist: { name: 'A' } }], tracks: [] });
+  const { files, saved, deleted } = fakeFiles(2);
+  expect(() =>
+    importBackup(
+      db,
+      backup([
+        album({ id: 'a', title: 'A', cover: { mime: 'image/jpeg', base64: 'ONE' } }),
+        album({ id: 'b', title: 'B', cover: { mime: 'image/jpeg', base64: 'TWO' } }),
+      ]),
+      'replace',
+      files,
+    ),
+  ).toThrow('dysk pełny');
+  expect(deleted).toEqual(saved);
+  expect(saved).toHaveLength(1);
+  expect(listShelf(db).map((i) => i.title)).toEqual(['Była']);
+});

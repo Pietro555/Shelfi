@@ -23,6 +23,8 @@ export interface TrackInput {
 }
 
 export interface NewAlbum {
+  /** Własne id (import z kopii zachowuje oryginalne); domyślnie nowe UUID. */
+  id?: string;
   mbid?: string | null;
   releaseGroupMbid?: string | null;
   source: AlbumSource;

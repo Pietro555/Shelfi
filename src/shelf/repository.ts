@@ -27,7 +27,7 @@ export function addAlbum(db: ShelfDb, album: NewAlbum, now: number = Date.now())
       }
     }
 
-    const albumId = newId();
+    const albumId = album.id ?? newId();
     tx.insert(albums)
       .values({
         id: albumId,
