@@ -12,13 +12,21 @@ jest.mock('expo-router', () => ({
 
 const mockGetPermission = jest.fn();
 let mockPermission = { granted: false, canAskAgain: false };
+const mockCameraProps: { zoom?: number }[] = [];
 jest.mock('expo-camera', () => ({
-  CameraView: () => null,
+  CameraView: (props: { zoom?: number }) => {
+    mockCameraProps.push(props);
+    return null;
+  },
   useCameraPermissions: () => [mockPermission, jest.fn(), mockGetPermission],
 }));
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // Atrapa AppState w jest-expo nie zwraca subskrypcji; prawdziwe RN zwraca obiekt z remove().
+  jest
+    .spyOn(AppState, 'addEventListener')
+    .mockReturnValue({ remove: jest.fn() } as unknown as ReturnType<typeof AppState.addEventListener>);
   mockPermission = { granted: false, canAskAgain: false };
 });
 
@@ -31,7 +39,7 @@ test('„Wpisz kod ręcznie” wraca do istniejącego ekranu Dodaj zamiast otwie
 
 test('po powrocie z Ustawień (aplikacja znów aktywna) uprawnienie jest sprawdzane ponownie', async () => {
   const listeners: ((s: AppStateStatus) => void)[] = [];
-  const spy = jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+  (AppState.addEventListener as jest.Mock).mockImplementation((_type, listener) => {
     listeners.push(listener as (s: AppStateStatus) => void);
     return { remove: jest.fn() } as unknown as ReturnType<typeof AppState.addEventListener>;
   });
@@ -39,5 +47,18 @@ test('po powrocie z Ustawień (aplikacja znów aktywna) uprawnienie jest sprawdz
   expect(screen.getByText('Otwórz ustawienia')).toBeTruthy();
   listeners.forEach((l) => l('active'));
   expect(mockGetPermission).toHaveBeenCalled();
-  spy.mockRestore();
+});
+
+test('przycisk przybliżenia przełącza zoom aparatu: brak → małe → duże → brak', async () => {
+  mockPermission = { granted: true, canAskAgain: true };
+  await render(<ScanScreen />);
+  const zoom = () => mockCameraProps[mockCameraProps.length - 1].zoom ?? 0;
+  expect(zoom()).toBe(0);
+  await fireEvent.press(screen.getByText('Przybliż'));
+  expect(zoom()).toBeGreaterThan(0);
+  const small = zoom();
+  await fireEvent.press(screen.getByText('Przybliż bardziej'));
+  expect(zoom()).toBeGreaterThan(small);
+  await fireEvent.press(screen.getByText('Oddal'));
+  expect(zoom()).toBe(0);
 });

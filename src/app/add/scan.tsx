@@ -5,10 +5,16 @@ import { ActivityIndicator, AppState, Linking, Platform, Pressable, StyleSheet, 
 
 import { createScanGate } from '@/barcode/scanGate';
 
+// Zoom expo-camera to ułamek 0–1 maksymalnego przybliżenia (Android: ułamek × maks. zoom aparatu).
+// Kod z bliska bywa nieostry (minimalna odległość ostrzenia), więc lepiej odsunąć płytę i przybliżyć.
+const ZOOM_LEVELS = [0, 0.2, 0.4] as const;
+const ZOOM_LABELS = ['Przybliż', 'Przybliż bardziej', 'Oddal'] as const;
+
 /** Skaner kodów kreskowych płyt (EAN-13 / UPC-A). Po odczycie wraca do „Dodaj” z kodem do wyszukania. */
 export default function ScanScreen() {
   const [permission, requestPermission, getPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
+  const [zoomLevel, setZoomLevel] = useState(0);
   const isFocused = useIsFocused();
   const gate = useRef(createScanGate()).current;
   // Wraca do istniejącego „Dodaj” (bez dublowania ekranu w stosie) albo go otwiera.
@@ -76,6 +82,7 @@ export default function ScanScreen() {
         facing="back"
         active={isFocused}
         enableTorch={torch}
+        zoom={ZOOM_LEVELS[zoomLevel]}
         barcodeScannerSettings={{ barcodeTypes: ['ean13', 'upc_a'] }}
         onBarcodeScanned={({ data }) => {
           const code = gate.accept(data);
@@ -88,7 +95,15 @@ export default function ScanScreen() {
       <View style={styles.overlay} pointerEvents="box-none">
         <View style={styles.frame} />
         <Text style={styles.hint}>Nakieruj aparat na kod kreskowy płyty</Text>
+        <Text style={styles.subHint}>Nieostro? Odsuń płytę i przybliż.</Text>
         <View style={styles.actions}>
+          <Pressable
+            style={styles.overlayButton}
+            onPress={() => setZoomLevel((z) => (z + 1) % ZOOM_LEVELS.length)}
+            accessibilityRole="button"
+          >
+            <Text style={styles.overlayButtonText}>{ZOOM_LABELS[zoomLevel]}</Text>
+          </Pressable>
           <Pressable style={styles.overlayButton} onPress={() => setTorch((t) => !t)} accessibilityRole="button">
             <Text style={styles.overlayButtonText}>{torch ? 'Wyłącz latarkę' : 'Latarka'}</Text>
           </Pressable>
@@ -111,7 +126,17 @@ const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 16 },
   frame: { width: '80%', height: 160, borderWidth: 3, borderColor: '#fff', borderRadius: 12 },
   hint: { color: '#fff', fontSize: 16, textShadowColor: '#000', textShadowRadius: 4 },
-  actions: { position: 'absolute', bottom: 48, flexDirection: 'row', gap: 12 },
+  subHint: { color: '#fff', fontSize: 14, textShadowColor: '#000', textShadowRadius: 4 },
+  actions: {
+    position: 'absolute',
+    bottom: 48,
+    left: 12,
+    right: 12,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 12,
+  },
   overlayButton: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.6)' },
   overlayButtonText: { color: '#fff', fontWeight: '600' },
 });
