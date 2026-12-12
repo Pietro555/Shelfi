@@ -33,3 +33,12 @@ test('SearchResults pusty pokazuje Dodaj ręcznie', async () => {
   await fireEvent.press(screen.getByText('Dodaj ręcznie'));
   expect(onManual).toHaveBeenCalled();
 });
+
+test('SearchResults bez wyników pokazuje własną etykietę ręcznego dodania', async () => {
+  const onManual = jest.fn();
+  await render(
+    <SearchResults results={[]} onSelect={() => {}} onManual={onManual} manualLabel="Dodaj ręcznie z tym kodem" />,
+  );
+  await fireEvent.press(screen.getByText('Dodaj ręcznie z tym kodem'));
+  expect(onManual).toHaveBeenCalled();
+});

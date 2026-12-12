@@ -6,6 +6,8 @@ interface Props {
   results: ReleaseCandidate[];
   onSelect: (mbid: string) => void;
   onManual: () => void;
+  /** Etykieta przycisku przy braku wyników (domyślnie „Dodaj ręcznie”). */
+  manualLabel?: string;
 }
 
 export function candidateMeta(c: ReleaseCandidate): string {
@@ -13,13 +15,13 @@ export function candidateMeta(c: ReleaseCandidate): string {
 }
 
 /** Lista wydań znalezionych w MusicBrainz. */
-export function SearchResults({ results, onSelect, onManual }: Props) {
+export function SearchResults({ results, onSelect, onManual, manualLabel = 'Dodaj ręcznie' }: Props) {
   if (results.length === 0) {
     return (
       <View style={styles.empty}>
         <Text style={styles.emptyText}>Nic nie znaleziono</Text>
         <Pressable style={styles.button} onPress={onManual} accessibilityRole="button">
-          <Text style={styles.buttonText}>Dodaj ręcznie</Text>
+          <Text style={styles.buttonText}>{manualLabel}</Text>
         </Pressable>
       </View>
     );

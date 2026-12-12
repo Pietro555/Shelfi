@@ -17,6 +17,7 @@ test('formToNewAlbum tworzy album MANUAL bez mbid', () => {
     source: 'MANUAL',
     mbid: null,
     title: 'Demo',
+    barcode: null,
     year: 2024,
     label: null,
     notes: null,
@@ -65,4 +66,8 @@ test('albumToForm odtwarza wartości formularza', () => {
     notes: '',
     coverUri: null,
   });
+});
+
+test('formToNewAlbum zapisuje kod kreskowy, gdy podany', () => {
+  expect(formToNewAlbum(values, null, '5099750442227').barcode).toBe('5099750442227');
 });
