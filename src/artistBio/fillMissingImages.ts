@@ -10,7 +10,7 @@ interface Deps {
   download: (url: string) => Promise<string | null>;
 }
 
-/** Pobiera zdjęcia artystom z MusicBrainz, którzy go nie mają (np. dodanym przed etapem 5). Zwraca liczbę uzupełnionych. */
+/** Pobiera z Wikipedii (przez powiązania w MusicBrainz) zdjęcia artystom z mbid, którzy go nie mają (np. dodanym przed etapem 5). Zwraca liczbę uzupełnionych. */
 export async function fillMissingArtistImages(db: ShelfDb, deps: Deps): Promise<number> {
   const missing = db
     .select({ id: artists.id, mbid: artists.mbid })

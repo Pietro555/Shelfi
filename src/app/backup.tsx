@@ -13,7 +13,6 @@ import { BackupFormatError, parseBackup } from '@/backup/parseBackup';
 import type { BackupV1 } from '@/backup/types';
 import { deleteCoverFile, downloadImageFile } from '@/covers/coverFiles';
 import { useDb } from '@/db/DbProvider';
-import { albumCountLabel } from '@/shelf/components/ShelfByArtist';
 import { listShelf } from '@/shelf/repository';
 
 type Busy = null | 'export' | 'import' | 'images';
@@ -53,11 +52,13 @@ export default function BackupScreen() {
       const backup = await exportBackup(db, readImageBase64);
       const file = writeBackupFile(JSON.stringify(backup), new Date());
       await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Zapisz kopię Shelfi' });
-      return `Wyeksportowano ${albumCountLabel(backup.albums.length)}.`;
+      return `Eksport gotowy. Płyty w kopii: ${backup.albums.length}.`;
     });
 
   const doImport = (backup: BackupV1, mode: ImportMode) =>
     run('import', async () => {
+      // Import jest synchroniczny i potrafi trwać kilka sekund: najpierw pozwól wyrenderować spinner.
+      await new Promise((r) => setTimeout(r, 50));
       let result;
       try {
         result = importBackup(db, backup, mode, { saveImage: saveImageBase64, deleteImage: deleteCoverFile });
@@ -65,13 +66,15 @@ export default function BackupScreen() {
         throw new Error(`${e instanceof Error ? e.message : e}. Półka bez zmian.`);
       }
       result.removedImagePaths.forEach(deleteCoverFile);
-      return `Dodano ${albumCountLabel(result.added)}, pominięto ${result.skipped} (już były na półce).`;
+      return mode === 'merge'
+        ? `Import zakończony. Dodane płyty: ${result.added}, pominięte (już na półce): ${result.skipped}.`
+        : `Półka zastąpiona. Płyty z kopii: ${result.added}.`;
     });
 
   const confirmReplace = (backup: BackupV1) => {
     const current = listShelf(db).length;
     Alert.alert(
-      `Zastąpić całą półkę (${albumCountLabel(current)})?`,
+      `Zastąpić całą półkę (płyty: ${current})?`,
       'Obecne płyty zostaną usunięte i zastąpione płytami z kopii. Tego nie da się cofnąć.',
       [
         { text: 'Anuluj', style: 'cancel' },
@@ -87,7 +90,7 @@ export default function BackupScreen() {
         return null;
       }
       const backup = parseBackup(await picked.result.text());
-      Alert.alert('Import kopii', `Kopia zawiera ${albumCountLabel(backup.albums.length)}. Jak zaimportować?`, [
+      Alert.alert('Import kopii', `Płyty w kopii: ${backup.albums.length}. Jak zaimportować?`, [
         { text: 'Anuluj', style: 'cancel' },
         { text: 'Zastąp', style: 'destructive', onPress: () => confirmReplace(backup) },
         { text: 'Scal', onPress: () => doImport(backup, 'merge') },

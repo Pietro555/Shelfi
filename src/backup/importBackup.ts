@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 
-import { albums } from '@/db/schema';
+import { albums, artists } from '@/db/schema';
 import type { ShelfDb } from '@/db/types';
 import { addAlbum, deleteAlbum } from '@/shelf/repository';
 
@@ -44,6 +44,18 @@ export function importBackup(db: ShelfDb, backup: BackupV1, mode: ImportMode, fi
         }
       }
 
+      // Zdjęcie artysty: jeden plik na artystę (w kopii powtarza się przy każdej jego płycie),
+      // a artysta, który już ma zdjęcie na półce, je zachowuje.
+      const artistImages = new Map<string, string | null>();
+      const artistImage = (mbid: string | null | undefined, image: string | null) => {
+        if (!mbid) return save(image);
+        if (!artistImages.has(mbid)) {
+          const onShelf = tx.select({ imagePath: artists.imagePath }).from(artists).where(eq(artists.mbid, mbid)).get();
+          artistImages.set(mbid, onShelf?.imagePath ?? save(image));
+        }
+        return artistImages.get(mbid) ?? null;
+      };
+
       let added = 0;
       let skipped = 0;
       for (const a of backup.albums) {
@@ -71,7 +83,7 @@ export function importBackup(db: ShelfDb, backup: BackupV1, mode: ImportMode, fi
             notes: a.notes,
             coverPath: save(a.cover?.base64),
             artists: a.artists.map(({ artist: { image, ...artist }, joinPhrase }) => ({
-              artist: { ...artist, imagePath: save(image) },
+              artist: { ...artist, imagePath: artistImage(artist.mbid, image) },
               joinPhrase,
             })),
             tracks: a.tracks,

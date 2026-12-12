@@ -137,3 +137,34 @@ test('błąd saveImage w połowie: baza bez zmian, zapisane pliki usunięte', ()
   expect(saved).toHaveLength(1);
   expect(listShelf(db).map((i) => i.title)).toEqual(['Była']);
 });
+
+test('zdjęcie artysty zapisywane raz na artystę, a artysta z półki ze zdjęciem go zachowuje', () => {
+  const db = createTestDb();
+  addAlbum(db, {
+    source: 'MUSICBRAINZ',
+    mbid: 'old',
+    title: 'Stara',
+    artists: [{ artist: { mbid: 'art-kept', name: 'Ma zdjęcie', imagePath: 'file:///kept.jpg' } }],
+    tracks: [],
+  });
+  const { files, saved } = fakeFiles();
+  const lp = { artist: { mbid: 'art-lp', name: 'Linkin Park', image: 'FACE' }, joinPhrase: null };
+  const kept = { artist: { mbid: 'art-kept', name: 'Ma zdjęcie', image: 'OTHER' }, joinPhrase: null };
+  importBackup(
+    db,
+    backup([
+      album({ id: 'm', mbid: 'r1', source: 'MUSICBRAINZ', title: 'Meteora', artists: [lp] }),
+      album({ id: 'h', mbid: 'r2', source: 'MUSICBRAINZ', title: 'Hybrid Theory', artists: [lp] }),
+      album({ id: 'k', mbid: 'r3', source: 'MUSICBRAINZ', title: 'Nowa', artists: [kept] }),
+    ]),
+    'merge',
+    files,
+  );
+  expect(saved).toEqual(['file:///img/1-FACE.jpg']);
+  const paths = Object.fromEntries(listShelf(db).map((i) => [i.title, i.artistImagePath]));
+  expect(paths).toMatchObject({
+    Meteora: 'file:///img/1-FACE.jpg',
+    'Hybrid Theory': 'file:///img/1-FACE.jpg',
+    Nowa: 'file:///kept.jpg',
+  });
+});
