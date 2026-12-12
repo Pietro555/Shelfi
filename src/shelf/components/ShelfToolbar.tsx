@@ -26,18 +26,29 @@ const SORTS: { value: ShelfSort; label: string }[] = [
   { value: 'added', label: 'Ostatnio dodane' },
 ];
 
-/** Wyszukiwanie, filtr formatu i sortowanie półki. Zaznaczenie zmienia tylko kolor, więc nic nie skacze. */
-export function ShelfToolbar({ value, onChange, count }: Props) {
+/**
+ * Pole wyszukiwania półki. Stoi nad listą, a nie w jej nagłówku: przełączenie widoku podmienia listę,
+ * a pole w nagłówku byłoby wtedy tworzone od nowa i zamykałoby klawiaturę.
+ */
+export function ShelfSearch({ query, onChange }: { query: string; onChange: (query: string) => void }) {
   return (
-    <View style={styles.container}>
+    <View style={styles.search}>
       <TextInput
         accessibilityLabel="Szukaj na półce"
         placeholder="Szukaj na półce"
-        value={value.query}
-        onChangeText={(query) => onChange({ ...value, query })}
+        value={query}
+        onChangeText={onChange}
         style={styles.input}
         clearButtonMode="while-editing"
       />
+    </View>
+  );
+}
+
+/** Widok, filtr formatu i sortowanie półki. Zaznaczenie zmienia tylko kolor, więc nic nie skacze. */
+export function ShelfToolbar({ value, onChange, count }: Props) {
+  return (
+    <View style={styles.container}>
       <Chips options={VIEWS} selected={value.view} onSelect={(view) => onChange({ ...value, view })} />
       <Chips options={FORMATS} selected={value.format} onSelect={(format) => onChange({ ...value, format })} />
       <Chips options={SORTS} selected={value.sort} onSelect={(sort) => onChange({ ...value, sort })} />
@@ -77,6 +88,7 @@ function Chips<T extends string>({
 
 const styles = StyleSheet.create({
   container: { gap: 8, paddingBottom: 4 },
+  search: { paddingHorizontal: 12, paddingTop: 12 },
   input: {
     borderWidth: 1,
     borderColor: '#ccc',

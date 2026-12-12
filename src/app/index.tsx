@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useDb } from '@/db/DbProvider';
 import { ShelfByArtist } from '@/shelf/components/ShelfByArtist';
 import { ShelfGrid } from '@/shelf/components/ShelfGrid';
-import { ShelfToolbar } from '@/shelf/components/ShelfToolbar';
+import { ShelfSearch, ShelfToolbar } from '@/shelf/components/ShelfToolbar';
 import { filterShelf, type ShelfFilter } from '@/shelf/filterShelf';
 import { groupByArtist } from '@/shelf/groupByArtist';
 import { listShelf } from '@/shelf/repository';
@@ -17,6 +17,7 @@ export default function ShelfScreen() {
   const [items, setItems] = useState<ShelfItem[]>([]);
   const [filter, setFilter] = useState<ShelfFilter>({ query: '', format: 'ALL', sort: 'artist', view: 'grid' });
   const visible = useMemo(() => filterShelf(items, filter), [items, filter]);
+  const groups = useMemo(() => (filter.view === 'artists' ? groupByArtist(visible) : []), [visible, filter.view]);
 
   const refresh = useCallback(() => setItems(listShelf(db)), [db]);
   useFocusEffect(refresh);
@@ -57,13 +58,11 @@ export default function ShelfScreen() {
           ),
         }}
       />
+      {items.length > 0 ? (
+        <ShelfSearch query={filter.query} onChange={(query) => setFilter({ ...filter, query })} />
+      ) : null}
       {filter.view === 'artists' ? (
-        <ShelfByArtist
-          groups={groupByArtist(visible)}
-          onPress={openAlbum}
-          ListHeaderComponent={toolbar}
-          emptyText={emptyText}
-        />
+        <ShelfByArtist groups={groups} onPress={openAlbum} ListHeaderComponent={toolbar} emptyText={emptyText} />
       ) : (
         <ShelfGrid
           items={visible}
