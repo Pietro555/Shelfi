@@ -1,0 +1,71 @@
+import { relations } from 'drizzle-orm';
+import { integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+
+export const artists = sqliteTable('artists', {
+  id: text('id').primaryKey(),
+  mbid: text('mbid').unique(),
+  name: text('name').notNull(),
+  sortName: text('sort_name'),
+  type: text('type'),
+  country: text('country'),
+  lifeSpan: text('life_span'),
+  bio: text('bio'),
+  bioLang: text('bio_lang'),
+  bioSourceUrl: text('bio_source_url'),
+  updatedAt: integer('updated_at').notNull(),
+});
+
+export const albums = sqliteTable('albums', {
+  id: text('id').primaryKey(),
+  mbid: text('mbid').unique(),
+  releaseGroupMbid: text('release_group_mbid'),
+  source: text('source', { enum: ['MUSICBRAINZ', 'MANUAL'] }).notNull(),
+  title: text('title').notNull(),
+  year: integer('year'),
+  label: text('label'),
+  barcode: text('barcode'),
+  format: text('format', { enum: ['CD', 'VINYL'] }).notNull().default('CD'),
+  coverPath: text('cover_path'),
+  addedAt: integer('added_at').notNull(),
+  notes: text('notes'),
+});
+
+export const albumArtists = sqliteTable(
+  'album_artists',
+  {
+    albumId: text('album_id')
+      .notNull()
+      .references(() => albums.id, { onDelete: 'cascade' }),
+    artistId: text('artist_id')
+      .notNull()
+      .references(() => artists.id),
+    position: integer('position').notNull(),
+    joinPhrase: text('join_phrase'),
+  },
+  (t) => [primaryKey({ columns: [t.albumId, t.position] })],
+);
+
+export const tracks = sqliteTable('tracks', {
+  id: text('id').primaryKey(),
+  albumId: text('album_id')
+    .notNull()
+    .references(() => albums.id, { onDelete: 'cascade' }),
+  discNo: integer('disc_no').notNull().default(1),
+  position: integer('position').notNull(),
+  title: text('title').notNull(),
+  lengthMs: integer('length_ms'),
+});
+
+export const albumsRelations = relations(albums, ({ many }) => ({
+  albumArtists: many(albumArtists),
+  tracks: many(tracks),
+}));
+
+export const albumArtistsRelations = relations(albumArtists, ({ one }) => ({
+  album: one(albums, { fields: [albumArtists.albumId], references: [albums.id] }),
+  artist: one(artists, { fields: [albumArtists.artistId], references: [artists.id] }),
+}));
+
+export const tracksRelations = relations(tracks, ({ one }) => ({
+  album: one(albums, { fields: [tracks.albumId], references: [albums.id] }),
+}));
