@@ -5,6 +5,7 @@ import { newId } from '@/db/id';
 import { albumArtists, albums, artists, tracks } from '@/db/schema';
 import type { ShelfDb } from '@/db/types';
 
+import { compareByArtist } from './filterShelf';
 import {
   DuplicateAlbumError,
   type AlbumDetails,
@@ -103,6 +104,7 @@ function toShelfItem(row: {
   year: number | null;
   coverPath: string | null;
   format: ShelfItem['format'];
+  addedAt: number;
   albumArtists: { joinPhrase: string | null; artist: { name: string } }[];
 }): ShelfItem {
   return {
@@ -117,6 +119,7 @@ function toShelfItem(row: {
     year: row.year,
     coverPath: row.coverPath,
     format: row.format,
+    addedAt: row.addedAt,
   };
 }
 
@@ -135,13 +138,7 @@ export function listShelf(db: ShelfDb): ShelfItem[] {
 
   const items = rows.map(toShelfItem);
 
-  const collator = new Intl.Collator('pl', { sensitivity: 'base' });
-  return items.sort(
-    (a, b) =>
-      collator.compare(a.artistCredit, b.artistCredit) ||
-      (a.year ?? Infinity) - (b.year ?? Infinity) ||
-      collator.compare(a.title, b.title),
-  );
+  return items.sort(compareByArtist);
 }
 
 /** Płyta z półki o tym kodzie kreskowym (UPC-A i EAN-13 z wiodącym zerem traktowane jako jeden kod) albo `null`. */

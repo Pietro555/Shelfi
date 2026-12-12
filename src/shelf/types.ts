@@ -43,6 +43,7 @@ export interface ShelfItem {
   year: number | null;
   coverPath: string | null;
   format: AlbumFormat;
+  addedAt: number;
 }
 
 export interface AlbumDetails extends ShelfItem {
@@ -51,7 +52,6 @@ export interface AlbumDetails extends ShelfItem {
   barcode: string | null;
   source: AlbumSource;
   notes: string | null;
-  addedAt: number;
   artists: {
     id: string;
     mbid: string | null;
