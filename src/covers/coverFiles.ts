@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 
 import { newId } from '@/db/id';
 
-function coversDir(): Directory {
+export function coversDir(): Directory {
   const dir = new Directory(Paths.document, 'covers');
   if (!dir.exists) {
     dir.create({ intermediates: true });
