@@ -1,0 +1,134 @@
+name: Android APK
+
+# Tag vX.Y.Z: podpisany kluczem wydania APK w GitHub Releases.
+# PR zmieniający budowanie i uruchomienie ręczne: APK z kluczem debug jako artefakt (sprawdzenie, że buduje się).
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - .github/workflows/android.yml
+      - app.json
+      - app.config.js
+      - plugins/**
+      - package.json
+      - package-lock.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    outputs:
+      file: ${{ steps.apk.outputs.file }}
+      version: ${{ steps.version.outputs.version }}
+    env:
+      IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Wersja
+        id: version
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Wersja w package.json musi mieć format X.Y.Z."
+            exit 1
+          fi
+          if [ "$IS_RELEASE" = "true" ] && [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME nie zgadza się z wersją v$VERSION w package.json. Najpierw podbij wersję w package.json."
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Sekrety klucza (tylko wydanie)
+        if: env.IS_RELEASE == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "::error::Brak sekretów ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS (patrz docs/wydanie.md). Wydanie bez stałego klucza nie zainstaluje się jako aktualizacja."
+            exit 1
+          fi
+
+      - run: npm ci
+
+      - name: Projekt Androida (expo prebuild)
+        run: npx expo prebuild --platform android --no-install
+
+      # Sekrety trafiają tylko do tego kroku (nie do GITHUB_ENV), a plik klucza jest kasowany po budowaniu.
+      - name: Budowanie APK
+        working-directory: android
+        env:
+          KEYSTORE_BASE64: ${{ env.IS_RELEASE == 'true' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+          SHELFI_KEYSTORE_PASSWORD: ${{ env.IS_RELEASE == 'true' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          SHELFI_KEY_ALIAS: ${{ env.IS_RELEASE == 'true' && secrets.ANDROID_KEY_ALIAS || '' }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            export SHELFI_KEYSTORE_FILE="$RUNNER_TEMP/shelfi-release.p12"
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$SHELFI_KEYSTORE_FILE"
+            trap 'rm -f "$SHELFI_KEYSTORE_FILE"' EXIT
+          fi
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+
+      - name: Podpis APK
+        id: apk
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ "$IS_RELEASE" = "true" ]; then APK="shelfi-$VERSION.apk"; else APK="shelfi-$VERSION-test-$GITHUB_RUN_NUMBER.apk"; fi
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          # Odcisk certyfikatu: przy każdym wydaniu musi być ten sam (inaczej aktualizacja się nie zainstaluje).
+          "$APKSIGNER" verify --print-certs "$APK" | tee certs.txt | grep -E "SHA-256|DN"
+          if [ "$IS_RELEASE" = "true" ] && grep -q "CN=Android Debug" certs.txt; then
+            echo "::error::Wydanie podpisane kluczem debug – przerwano."
+            exit 1
+          fi
+          echo "file=$APK" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.file }}
+          path: ${{ steps.apk.outputs.file }}
+          retention-days: 14
+
+  release:
+    needs: apk
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.apk.outputs.file }}
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          APK: ${{ needs.apk.outputs.file }}
+          VERSION: ${{ needs.apk.outputs.version }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$APK" --title "Shelfi $VERSION" --generate-notes
+          fi
