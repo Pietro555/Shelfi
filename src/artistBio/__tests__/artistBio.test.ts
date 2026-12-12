@@ -108,3 +108,12 @@ test('błąd sieci zwraca null', async () => {
     }),
   ).toBeNull();
 });
+
+test('zawieszone zapytanie do Wikipedii kończy się po limicie czasu i daje null', async () => {
+  const hanging = ((_url: string, init?: RequestInit) =>
+    new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+    })) as unknown as Fetch;
+  const bio = await fetchArtistBio('b10', { mbFetchJson: async () => urlRels, fetch: hanging, timeoutMs: 20 });
+  expect(bio).toBeNull();
+});

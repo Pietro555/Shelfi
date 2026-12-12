@@ -82,12 +82,17 @@ export function createMusicBrainzClient(opts: Options = {}) {
         }
         lucene = candidates.map((c) => `barcode:${c}`).join(' OR ');
       } else {
-        const text = (query.text ?? '').trim();
-        if (!text) {
+        const terms = (query.text ?? '')
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean)
+          .map(escapeLucene)
+          .join(' ');
+        if (!terms) {
           return [];
         }
-        const quoted = `"${text.replace(/[\\"]/g, (ch) => `\\${ch}`)}"`;
-        lucene = `release:${quoted} OR artist:${quoted}`;
+        // Słowa (nie dokładna fraza) w tytule albo u artysty: „Pink Floyd The Wall” trafia w oba pola.
+        lucene = `release:(${terms}) OR artist:(${terms})`;
       }
       const json = (await getJson('release', {
         query: lucene,
@@ -107,6 +112,12 @@ export function createMusicBrainzClient(opts: Options = {}) {
       return getJson(`artist/${encodeURIComponent(mbid)}`, { inc: 'url-rels' });
     },
   };
+}
+
+const LUCENE_SPECIAL = /[+\-&|!(){}[\]^"~*?:\\/]/g;
+
+function escapeLucene(term: string): string {
+  return term.replace(LUCENE_SPECIAL, (ch) => `\\${ch}`);
 }
 
 /** CD na górze, w obrębie grupy kolejność trafności z MusicBrainz. */

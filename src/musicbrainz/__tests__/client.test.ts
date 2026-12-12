@@ -45,12 +45,20 @@ test('nieprawidłowy kod zwraca [] bez zapytania', async () => {
   expect(calls).toHaveLength(0);
 });
 
-test('zapytanie tekstowe szuka po tytule lub artyście z escapowaniem', async () => {
+test('zapytanie tekstowe szuka słów w tytule lub artyście, nie dokładnej frazy', async () => {
   const { fetch, calls } = fakeFetch(searchText);
-  await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({
-    text: 'Say "hi"',
-  });
-  expect(new URL(calls[0].url).searchParams.get('query')).toBe('release:"Say \\"hi\\"" OR artist:"Say \\"hi\\""');
+  await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ text: '  Pink Floyd   The Wall ' });
+  expect(new URL(calls[0].url).searchParams.get('query')).toBe(
+    'release:(Pink Floyd The Wall) OR artist:(Pink Floyd The Wall)',
+  );
+});
+
+test('znaki specjalne Lucene w zapytaniu są escapowane', async () => {
+  const { fetch, calls } = fakeFetch(searchText);
+  await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ text: 'AC/DC: "Back" (in) Black!' });
+  expect(new URL(calls[0].url).searchParams.get('query')).toBe(
+    'release:(AC\\/DC\\: \\"Back\\" \\(in\\) Black\\!) OR artist:(AC\\/DC\\: \\"Back\\" \\(in\\) Black\\!)',
+  );
 });
 
 test('mapuje kandydata: tytuł, artistCredit z joinphrase, rok, kraj, wytwórnia, formaty, miniatura', async () => {

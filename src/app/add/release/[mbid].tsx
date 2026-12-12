@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { loadReleaseForShelf } from '@/add/services';
+import { usePreviewCoverCleanup } from '@/add/usePreviewCoverCleanup';
 import { deleteCoverFile } from '@/covers/coverFiles';
 import { useDb } from '@/db/DbProvider';
 import { NetworkError } from '@/musicbrainz/client';
@@ -17,7 +18,6 @@ export default function ReleasePreviewScreen() {
   const [album, setAlbum] = useState<NewAlbum | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [duplicateId, setDuplicateId] = useState<string | null>(null);
-  const [added, setAdded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,13 +34,7 @@ export default function ReleasePreviewScreen() {
     };
   }, [mbid]);
 
-  // Okładka pobrana do podglądu, ale płyta niedodana – sprzątamy plik przy wyjściu.
-  useEffect(
-    () => () => {
-      if (album && !added) deleteCoverFile(album.coverPath ?? null);
-    },
-    [album, added],
-  );
+  const { markAdded } = usePreviewCoverCleanup(album?.coverPath ?? null, deleteCoverFile);
 
   if (error) {
     return (
@@ -61,7 +55,7 @@ export default function ReleasePreviewScreen() {
   const add = () => {
     try {
       addAlbum(db, album);
-      setAdded(true);
+      markAdded();
       router.dismissTo('/');
     } catch (e) {
       if (e instanceof DuplicateAlbumError) {

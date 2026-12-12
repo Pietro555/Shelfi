@@ -11,6 +11,8 @@ interface Deps {
   /** Relacje URL artysty z MusicBrainz (`artist/<mbid>?inc=url-rels`), przez kolejkę klienta MB. */
   mbFetchJson: (artistMbid: string) => Promise<unknown>;
   fetch: Fetch;
+  /** Limit czasu jednego zapytania (domyślnie 10 s) – na Androidzie fetch sam nie ma limitu. */
+  timeoutMs?: number;
 }
 
 const LANGS = ['pl', 'en'] as const;
@@ -25,7 +27,7 @@ export async function fetchArtistBio(artistMbid: string, deps: Deps): Promise<Ar
     if (!qid) {
       return null;
     }
-    const entityJson = await getJson(deps.fetch, `https://www.wikidata.org/wiki/Special:EntityData/${qid}.json`);
+    const entityJson = await getJson(deps, `https://www.wikidata.org/wiki/Special:EntityData/${qid}.json`);
     const sitelinks = (
       entityJson as {
         entities?: Record<string, { sitelinks?: Record<string, { title?: string }> }>;
@@ -38,7 +40,7 @@ export async function fetchArtistBio(artistMbid: string, deps: Deps): Promise<Ar
         continue;
       }
       const summary = (await getJson(
-        deps.fetch,
+        deps,
         `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`,
       )) as {
         extract?: string;
@@ -70,9 +72,16 @@ function wikidataId(artistJson: unknown): string | null {
   return /\/(Q\d+)$/.exec(resource ?? '')?.[1] ?? null;
 }
 
-async function getJson(fetch: Fetch, url: string): Promise<unknown> {
-  const response = await fetch(url, {
-    headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
-  });
-  return response.ok ? response.json() : null;
+async function getJson(deps: Deps, url: string): Promise<unknown> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), deps.timeoutMs ?? 10000);
+  try {
+    const response = await deps.fetch(url, {
+      headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+      signal: controller.signal,
+    });
+    return response.ok ? await response.json() : null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
