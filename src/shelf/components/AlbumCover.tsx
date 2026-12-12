@@ -29,6 +29,11 @@ export function AlbumCover({ title, coverPath, size }: Props) {
 
 const styles = StyleSheet.create({
   cover: { borderRadius: 6, backgroundColor: '#ddd' },
-  placeholder: { alignItems: 'center', justifyContent: 'center', padding: 8, backgroundColor: '#2f3b4c' },
+  placeholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 8,
+    backgroundColor: '#2f3b4c',
+  },
   placeholderText: { color: '#fff', fontWeight: '600', textAlign: 'center' },
 });

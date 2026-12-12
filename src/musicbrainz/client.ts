@@ -89,7 +89,10 @@ export function createMusicBrainzClient(opts: Options = {}) {
         const quoted = `"${text.replace(/[\\"]/g, (ch) => `\\${ch}`)}"`;
         lucene = `release:${quoted} OR artist:${quoted}`;
       }
-      const json = (await getJson('release', { query: lucene, limit: '25' })) as { releases?: MbRelease[] };
+      const json = (await getJson('release', {
+        query: lucene,
+        limit: '25',
+      })) as { releases?: MbRelease[] };
       return (json.releases ?? []).map(mapCandidate);
     },
 

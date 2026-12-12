@@ -61,7 +61,12 @@ export interface AlbumDetails extends ShelfItem {
     bioSourceUrl: string | null;
     joinPhrase: string | null;
   }[];
-  tracks: { discNo: number; position: number; title: string; lengthMs: number | null }[];
+  tracks: {
+    discNo: number;
+    position: number;
+    title: string;
+    lengthMs: number | null;
+  }[];
 }
 
 export interface AlbumEdit {

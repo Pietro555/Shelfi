@@ -26,8 +26,11 @@ export async function fetchArtistBio(artistMbid: string, deps: Deps): Promise<Ar
       return null;
     }
     const entityJson = await getJson(deps.fetch, `https://www.wikidata.org/wiki/Special:EntityData/${qid}.json`);
-    const sitelinks = (entityJson as { entities?: Record<string, { sitelinks?: Record<string, { title?: string }> }> })
-      ?.entities?.[qid]?.sitelinks;
+    const sitelinks = (
+      entityJson as {
+        entities?: Record<string, { sitelinks?: Record<string, { title?: string }> }>;
+      }
+    )?.entities?.[qid]?.sitelinks;
 
     for (const lang of LANGS) {
       const title = sitelinks?.[`${lang}wiki`]?.title;
@@ -37,12 +40,16 @@ export async function fetchArtistBio(artistMbid: string, deps: Deps): Promise<Ar
       const summary = (await getJson(
         deps.fetch,
         `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`,
-      )) as { extract?: string; content_urls?: { desktop?: { page?: string } } } | null;
+      )) as {
+        extract?: string;
+        content_urls?: { desktop?: { page?: string } };
+      } | null;
       if (summary?.extract) {
         return {
           bio: summary.extract,
           bioLang: lang,
-          bioSourceUrl: summary.content_urls?.desktop?.page ?? `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title)}`,
+          bioSourceUrl:
+            summary.content_urls?.desktop?.page ?? `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title)}`,
         };
       }
     }
@@ -53,12 +60,19 @@ export async function fetchArtistBio(artistMbid: string, deps: Deps): Promise<Ar
 }
 
 function wikidataId(artistJson: unknown): string | null {
-  const relations = (artistJson as { relations?: { type?: string; url?: { resource?: string } }[] })?.relations ?? [];
+  const relations =
+    (
+      artistJson as {
+        relations?: { type?: string; url?: { resource?: string } }[];
+      }
+    )?.relations ?? [];
   const resource = relations.find((r) => r.type === 'wikidata')?.url?.resource;
   return /\/(Q\d+)$/.exec(resource ?? '')?.[1] ?? null;
 }
 
 async function getJson(fetch: Fetch, url: string): Promise<unknown> {
-  const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' } });
+  const response = await fetch(url, {
+    headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+  });
   return response.ok ? response.json() : null;
 }

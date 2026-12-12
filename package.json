@@ -45,7 +45,7 @@
     "lint": "expo lint",
     "test": "jest",
     "db:generate": "drizzle-kit generate",
-    "web:preview": "expo export --platform web --dev && node scripts/serve-web.js dist"
+    "web:preview": "expo export --platform web && node scripts/serve-web.js dist"
   },
   "private": true,
   "optionalDependencies": {

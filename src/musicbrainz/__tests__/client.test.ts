@@ -7,8 +7,14 @@ const USER_AGENT = 'Shelfi/1.0.0 ( https://github.com/Pietro555/Shelfi )';
 function fakeFetch(body: unknown, status = 200) {
   const calls: { url: string; headers: Record<string, string> }[] = [];
   const fetch = (async (url: string, init?: RequestInit) => {
-    calls.push({ url: String(url), headers: (init?.headers ?? {}) as Record<string, string> });
-    return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+    calls.push({
+      url: String(url),
+      headers: (init?.headers ?? {}) as Record<string, string>,
+    });
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    });
   }) as unknown as Fetch;
   return { fetch, calls };
 }
@@ -19,7 +25,9 @@ function noWait() {
 
 test('searchReleases po kodzie pyta o oba warianty i wysyła User-Agent', async () => {
   const { fetch, calls } = fakeFetch(searchBarcode);
-  await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ barcode: '724384260927' });
+  await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({
+    barcode: '724384260927',
+  });
   const url = new URL(calls[0].url);
   expect(url.origin + url.pathname).toBe('https://musicbrainz.org/ws/2/release');
   expect(url.searchParams.get('query')).toBe('barcode:724384260927 OR barcode:0724384260927');
@@ -29,20 +37,28 @@ test('searchReleases po kodzie pyta o oba warianty i wysyła User-Agent', async 
 
 test('nieprawidłowy kod zwraca [] bez zapytania', async () => {
   const { fetch, calls } = fakeFetch(searchBarcode);
-  const result = await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ barcode: '123' });
+  const result = await createMusicBrainzClient({
+    fetch,
+    ...noWait(),
+  }).searchReleases({ barcode: '123' });
   expect(result).toEqual([]);
   expect(calls).toHaveLength(0);
 });
 
 test('zapytanie tekstowe szuka po tytule lub artyście z escapowaniem', async () => {
   const { fetch, calls } = fakeFetch(searchText);
-  await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ text: 'Say "hi"' });
+  await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({
+    text: 'Say "hi"',
+  });
   expect(new URL(calls[0].url).searchParams.get('query')).toBe('release:"Say \\"hi\\"" OR artist:"Say \\"hi\\""');
 });
 
 test('mapuje kandydata: tytuł, artistCredit z joinphrase, rok, kraj, wytwórnia, formaty, miniatura', async () => {
   const { fetch } = fakeFetch(searchText);
-  const [c] = await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ text: 'bridge' });
+  const [c] = await createMusicBrainzClient({
+    fetch,
+    ...noWait(),
+  }).searchReleases({ text: 'bridge' });
   expect(c).toEqual({
     mbid: 'sg000000-0000-0000-0000-000000000003',
     releaseGroupMbid: null,
@@ -60,9 +76,16 @@ test('mapuje kandydata: tytuł, artistCredit z joinphrase, rok, kraj, wytwórnia
 
 test('sortCandidates stawia CD przed winylem', async () => {
   const { fetch } = fakeFetch(searchBarcode);
-  const results = await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ barcode: '0724384260927' });
+  const results = await createMusicBrainzClient({
+    fetch,
+    ...noWait(),
+  }).searchReleases({ barcode: '0724384260927' });
   expect(sortCandidates(results).map((r) => r.formats[0])).toEqual(['CD', '12" Vinyl']);
-  expect(results[0]).toMatchObject({ label: 'Apple Records', year: 1969, releaseGroupMbid: '9162580e-5df4-32de-80cc-f45a8d8a9b1d' });
+  expect(results[0]).toMatchObject({
+    label: 'Apple Records',
+    year: 1969,
+    releaseGroupMbid: '9162580e-5df4-32de-80cc-f45a8d8a9b1d',
+  });
 });
 
 test('kolejne zapytania czekają ≥ 1100 ms', async () => {
@@ -85,14 +108,18 @@ test('kolejne zapytania czekają ≥ 1100 ms', async () => {
 
 test('HTTP 503 i odrzucony fetch dają NetworkError', async () => {
   const { fetch } = fakeFetch({ error: 'busy' }, 503);
-  await expect(createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ text: 'a' })).rejects.toBeInstanceOf(
-    NetworkError,
-  );
+  await expect(
+    createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({
+      text: 'a',
+    }),
+  ).rejects.toBeInstanceOf(NetworkError);
   const failing = (async () => {
     throw new TypeError('Network request failed');
   }) as unknown as Fetch;
   await expect(
-    createMusicBrainzClient({ fetch: failing, ...noWait() }).searchReleases({ text: 'a' }),
+    createMusicBrainzClient({ fetch: failing, ...noWait() }).searchReleases({
+      text: 'a',
+    }),
   ).rejects.toBeInstanceOf(NetworkError);
 });
 

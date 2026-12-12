@@ -22,7 +22,9 @@ export async function downloadCoverFile(url: string, fileName: string): Promise<
   }
   const target = new File(coversDir(), fileName);
   try {
-    const file = await File.downloadFileAsync(url, target, { idempotent: true });
+    const file = await File.downloadFileAsync(url, target, {
+      idempotent: true,
+    });
     return file.uri;
   } catch {
     if (target.exists) {

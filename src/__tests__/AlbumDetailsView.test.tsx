@@ -18,7 +18,15 @@ function album(overrides: Partial<AlbumDetails> = {}): AlbumDetails {
     notes: null,
     addedAt: 0,
     artists: [
-      { id: 'ar1', mbid: null, name: 'The Beatles', bio: null, bioLang: null, bioSourceUrl: null, joinPhrase: null },
+      {
+        id: 'ar1',
+        mbid: null,
+        name: 'The Beatles',
+        bio: null,
+        bioLang: null,
+        bioSourceUrl: null,
+        joinPhrase: null,
+      },
     ],
     tracks: [
       { discNo: 1, position: 1, title: 'Come Together', lengthMs: 185000 },

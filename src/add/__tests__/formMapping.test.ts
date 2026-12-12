@@ -1,0 +1,68 @@
+import type { AlbumFormValues } from '../components/AlbumForm';
+import { albumToForm, formToEdit, formToNewAlbum } from '../formMapping';
+
+const values: AlbumFormValues = {
+  title: 'Demo',
+  artistName: 'Zespół',
+  year: '2024',
+  label: '',
+  format: 'VINYL',
+  tracksText: 'A 1:00\nB',
+  notes: ' ',
+  coverUri: '/c.jpg',
+};
+
+test('formToNewAlbum tworzy album MANUAL bez mbid', () => {
+  expect(formToNewAlbum(values, '/saved.jpg')).toEqual({
+    source: 'MANUAL',
+    mbid: null,
+    title: 'Demo',
+    year: 2024,
+    label: null,
+    notes: null,
+    format: 'VINYL',
+    coverPath: '/saved.jpg',
+    artists: [{ artist: { name: 'Zespół' } }],
+    tracks: [
+      { position: 1, title: 'A', lengthMs: 60000 },
+      { position: 2, title: 'B', lengthMs: null },
+    ],
+  });
+});
+
+test('formToEdit z pustym rokiem daje null', () => {
+  expect(formToEdit({ ...values, year: '' }, '/c.jpg')).toMatchObject({
+    year: null,
+    artistName: 'Zespół',
+    coverPath: '/c.jpg',
+  });
+});
+
+test('albumToForm odtwarza wartości formularza', () => {
+  const form = albumToForm({
+    id: '1',
+    mbid: null,
+    title: 'Demo',
+    artistCredit: 'Zespół',
+    year: 2024,
+    label: null,
+    barcode: null,
+    format: 'CD',
+    source: 'MANUAL',
+    coverPath: null,
+    notes: null,
+    addedAt: 0,
+    artists: [],
+    tracks: [{ discNo: 1, position: 1, title: 'A', lengthMs: 60000 }],
+  });
+  expect(form).toEqual({
+    title: 'Demo',
+    artistName: 'Zespół',
+    year: '2024',
+    label: '',
+    format: 'CD',
+    tracksText: 'A 1:00',
+    notes: '',
+    coverUri: null,
+  });
+});

@@ -16,7 +16,13 @@ test('mapRelease (pełny): utwory z discNo, czasy, artyści, grupa, wytwórnia, 
   });
   expect(album.artists).toEqual([
     {
-      artist: { mbid: '83d91898-7763-47d7-b03b-b92132375c47', name: 'Pink Floyd', sortName: 'Pink Floyd', type: 'Group', country: 'GB' },
+      artist: {
+        mbid: '83d91898-7763-47d7-b03b-b92132375c47',
+        name: 'Pink Floyd',
+        sortName: 'Pink Floyd',
+        type: 'Group',
+        country: 'GB',
+      },
       joinPhrase: null,
     },
   ]);
@@ -29,7 +35,14 @@ test('mapRelease (pełny): utwory z discNo, czasy, artyści, grupa, wytwórnia, 
 
 test('mapRelease (minimalny) daje nulle i pustą listę bez wyjątku', () => {
   const album = mapRelease(minimal);
-  expect(album).toMatchObject({ title: 'Untitled', year: null, label: null, releaseGroupMbid: null, barcode: null, tracks: [] });
+  expect(album).toMatchObject({
+    title: 'Untitled',
+    year: null,
+    label: null,
+    releaseGroupMbid: null,
+    barcode: null,
+    tracks: [],
+  });
   expect(album.artists[0].artist.name).toBe('Unknown');
 });
 

@@ -1,0 +1,71 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { AlbumForm } from '@/add/components/AlbumForm';
+import { AlbumDetailsView } from '@/shelf/components/AlbumDetailsView';
+
+async function fill(label: string, value: string) {
+  await fireEvent.changeText(screen.getByLabelText(label), value);
+}
+
+test('AlbumForm blokuje pusty tytuł i artystę z komunikatami', async () => {
+  const onSubmit = jest.fn();
+  await render(<AlbumForm onSubmit={onSubmit} submitLabel="Zapisz" />);
+  await fireEvent.press(screen.getByText('Zapisz'));
+  expect(screen.getByText('Podaj tytuł')).toBeOnTheScreen();
+  expect(screen.getByText('Podaj artystę')).toBeOnTheScreen();
+  expect(onSubmit).not.toHaveBeenCalled();
+});
+
+test('AlbumForm odrzuca rok 99', async () => {
+  const onSubmit = jest.fn();
+  await render(<AlbumForm onSubmit={onSubmit} submitLabel="Zapisz" />);
+  await fill('Tytuł', 'X');
+  await fill('Artysta', 'Y');
+  await fill('Rok', '99');
+  await fireEvent.press(screen.getByText('Zapisz'));
+  expect(screen.getByText('Nieprawidłowy rok')).toBeOnTheScreen();
+  expect(onSubmit).not.toHaveBeenCalled();
+});
+
+test('AlbumForm wysyła poprawne dane', async () => {
+  const onSubmit = jest.fn();
+  await render(<AlbumForm onSubmit={onSubmit} submitLabel="Zapisz" />);
+  await fill('Tytuł', ' Demo ');
+  await fill('Artysta', 'Zespół');
+  await fill('Rok', '2024');
+  await fill('Utwory (jeden w linii)', 'Intro 1:00\nOutro');
+  await fireEvent.press(screen.getByText('Zapisz'));
+  expect(onSubmit).toHaveBeenCalledWith(
+    expect.objectContaining({
+      title: 'Demo',
+      artistName: 'Zespół',
+      year: '2024',
+      tracksText: 'Intro 1:00\nOutro',
+      format: 'CD',
+    }),
+  );
+});
+
+test('AlbumDetailsView bez onDelete nie pokazuje Usuń', async () => {
+  await render(
+    <AlbumDetailsView
+      album={{
+        id: '',
+        mbid: null,
+        title: 'T',
+        artistCredit: 'A',
+        year: null,
+        label: null,
+        barcode: null,
+        format: 'CD',
+        source: 'MUSICBRAINZ',
+        coverPath: null,
+        notes: null,
+        addedAt: 0,
+        artists: [],
+        tracks: [],
+      }}
+    />,
+  );
+  expect(screen.queryByText('Usuń z półki')).toBeNull();
+});

@@ -20,7 +20,7 @@ function migrationsWithRecreate(): string {
     [
       'PRAGMA foreign_keys=OFF;',
       'CREATE TABLE `__new_albums` (`id` text PRIMARY KEY NOT NULL, `mbid` text, `release_group_mbid` text, ' +
-        "`source` text NOT NULL, `title` text NOT NULL, `year` integer, `label` text, `barcode` text, " +
+        '`source` text NOT NULL, `title` text NOT NULL, `year` integer, `label` text, `barcode` text, ' +
         "`format` text DEFAULT 'CD' NOT NULL, `cover_path` text, `added_at` integer NOT NULL, `notes` text);",
       'INSERT INTO `__new_albums` SELECT * FROM `albums`;',
       'DROP TABLE `albums`;',
@@ -31,7 +31,13 @@ function migrationsWithRecreate(): string {
   );
   const journalPath = path.join(dir, 'meta/_journal.json');
   const journal = JSON.parse(fs.readFileSync(journalPath, 'utf8'));
-  journal.entries.push({ idx: journal.entries.length, version: '6', when: Date.now(), tag, breakpoints: true });
+  journal.entries.push({
+    idx: journal.entries.length,
+    version: '6',
+    when: Date.now(),
+    tag,
+    breakpoints: true,
+  });
   fs.writeFileSync(journalPath, JSON.stringify(journal));
   return dir;
 }

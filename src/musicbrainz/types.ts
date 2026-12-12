@@ -2,7 +2,13 @@
 export interface MbArtistCredit {
   name?: string;
   joinphrase?: string;
-  artist?: { id?: string; name?: string; 'sort-name'?: string; type?: string | null; country?: string | null };
+  artist?: {
+    id?: string;
+    name?: string;
+    'sort-name'?: string;
+    type?: string | null;
+    country?: string | null;
+  };
 }
 
 export interface MbTrack {

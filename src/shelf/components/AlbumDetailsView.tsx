@@ -5,7 +5,9 @@ import { AlbumCover } from './AlbumCover';
 
 interface Props {
   album: AlbumDetails;
-  onDelete: () => void;
+  /** Brak – widok podglądu bez przycisku usuwania. */
+  onDelete?: () => void;
+  footer?: React.ReactNode;
 }
 
 const FORMAT_LABEL = { CD: 'CD', VINYL: 'Winyl' } as const;
@@ -16,7 +18,7 @@ export function formatDuration(ms: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
-export function AlbumDetailsView({ album, onDelete }: Props) {
+export function AlbumDetailsView({ album, onDelete, footer }: Props) {
   const multiDisc = new Set(album.tracks.map((t) => t.discNo)).size > 1;
   const meta = [album.year, album.label, FORMAT_LABEL[album.format]].filter(Boolean).join(' · ');
   const bios = album.artists.filter((a) => a.bio);
@@ -55,9 +57,13 @@ export function AlbumDetailsView({ album, onDelete }: Props) {
         </>
       ) : null}
 
-      <Pressable style={styles.delete} onPress={onDelete} accessibilityRole="button">
-        <Text style={styles.deleteText}>Usuń z półki</Text>
-      </Pressable>
+      {footer}
+
+      {onDelete ? (
+        <Pressable style={styles.delete} onPress={onDelete} accessibilityRole="button">
+          <Text style={styles.deleteText}>Usuń z półki</Text>
+        </Pressable>
+      ) : null}
     </ScrollView>
   );
 }
@@ -70,11 +76,23 @@ const styles = StyleSheet.create({
   meta: { color: '#666' },
   section: { fontSize: 18, fontWeight: '600', marginTop: 16, marginBottom: 4 },
   disc: { fontWeight: '600', color: '#666', marginTop: 8 },
-  track: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, gap: 8 },
+  track: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 4,
+    gap: 8,
+  },
   trackTitle: { flex: 1 },
   trackLength: { color: '#666', fontVariant: ['tabular-nums'] },
   bio: { gap: 2, marginBottom: 8 },
   bioName: { fontWeight: '600' },
-  delete: { marginTop: 24, padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#c0392b', alignItems: 'center' },
+  delete: {
+    marginTop: 24,
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#c0392b',
+    alignItems: 'center',
+  },
   deleteText: { color: '#c0392b', fontWeight: '600' },
 });
