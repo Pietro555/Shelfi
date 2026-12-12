@@ -6,7 +6,8 @@ import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, 
 
 import { fetchBioForArtist } from '@/add/services';
 import { fillMissingArtistImages } from '@/artistBio/fillMissingImages';
-import { readImageBase64, saveImageBase64, writeBackupFile } from '@/backup/backupFiles';
+import { fillReportMessage } from '@/artistBio/fillReportMessage';
+import { readImageBase64, saveBackupToFolder, saveImageBase64, writeBackupFile } from '@/backup/backupFiles';
 import { exportBackup } from '@/backup/exportBackup';
 import { importBackup, type ImportMode } from '@/backup/importBackup';
 import { BackupFormatError, parseBackup } from '@/backup/parseBackup';
@@ -15,7 +16,7 @@ import { deleteCoverFile, downloadImageFile } from '@/covers/coverFiles';
 import { useDb } from '@/db/DbProvider';
 import { listShelf } from '@/shelf/repository';
 
-type Busy = null | 'export' | 'import' | 'images';
+type Busy = null | 'export' | 'save' | 'import' | 'images';
 
 /** Kopia zapasowa: eksport kolekcji do pliku, import (scal/zastąp) i uzupełnianie zdjęć artystów. */
 export default function BackupScreen() {
@@ -53,6 +54,16 @@ export default function BackupScreen() {
       const file = writeBackupFile(JSON.stringify(backup), new Date());
       await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Zapisz kopię Shelfi' });
       return `Eksport gotowy. Płyty w kopii: ${backup.albums.length}.`;
+    });
+
+  const saveToPhone = () =>
+    run('save', async () => {
+      const backup = await exportBackup(db, readImageBase64);
+      const uri = await saveBackupToFolder(JSON.stringify(backup), new Date());
+      if (!uri) {
+        return null;
+      }
+      return `Kopia zapisana na telefonie (${decodeURIComponent(uri.split('/').pop() ?? '')}). Płyty w kopii: ${backup.albums.length}.`;
     });
 
   const doImport = (backup: BackupV1, mode: ImportMode) =>
@@ -100,11 +111,11 @@ export default function BackupScreen() {
 
   const fillImages = () =>
     run('images', async () => {
-      const n = await fillMissingArtistImages(db, {
+      const report = await fillMissingArtistImages(db, {
         fetchBio: fetchBioForArtist,
         download: (url) => downloadImageFile(url, 'artist'),
       });
-      return n > 0 ? `Uzupełniono zdjęcia: ${n}.` : 'Nie znaleziono nowych zdjęć (albo brak internetu).';
+      return fillReportMessage(report);
     });
 
   return (
@@ -113,9 +124,11 @@ export default function BackupScreen() {
 
       <Text style={styles.section}>Eksport</Text>
       <Text style={styles.text}>
-        Cała kolekcja z okładkami w jednym pliku. Zapisz go na Dysku Google, w Plikach albo wyślij na inny telefon.
+        Cała kolekcja z okładkami w jednym pliku. „Zapisz na telefonie” pozwala wybrać folder (np. Pobrane),
+        „Udostępnij” wysyła plik na Dysk Google, mailem albo na inny telefon.
       </Text>
-      <Action label="Eksportuj kolekcję" busy={busy === 'export'} disabled={busy !== null} onPress={exportCollection} />
+      <Action label="Zapisz na telefonie" busy={busy === 'save'} disabled={busy !== null} onPress={saveToPhone} />
+      <Action label="Udostępnij kopię" busy={busy === 'export'} disabled={busy !== null} onPress={exportCollection} />
 
       <Text style={styles.section}>Import</Text>
       <Text style={styles.text}>Wczytaj plik kopii. „Scal” dodaje brakujące płyty, „Zastąp” podmienia całą półkę.</Text>

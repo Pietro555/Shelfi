@@ -1,4 +1,4 @@
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 
 import { coversDir } from '@/covers/coverFiles';
 import { newId } from '@/db/id';
@@ -19,13 +19,37 @@ export function saveImageBase64(base64: string): string {
   return file.uri;
 }
 
+function backupFileName(date: Date): string {
+  return `shelfi-kopia-${date.toISOString().slice(0, 10)}.json`;
+}
+
 /** Plik kopii w katalogu tymczasowym: `shelfi-kopia-RRRR-MM-DD.json`. */
 export function writeBackupFile(json: string, date: Date): File {
-  const day = date.toISOString().slice(0, 10);
-  const file = new File(Paths.cache, `shelfi-kopia-${day}.json`);
+  const file = new File(Paths.cache, backupFileName(date));
   if (file.exists) {
     file.delete();
   }
   file.writeSync(json);
   return file;
+}
+
+/**
+ * Zapisuje kopię bezpośrednio w folderze wybranym przez użytkownika (systemowy wybór folderu, np. Pobrane).
+ * Zwraca adres pliku albo `null`, gdy użytkownik anulował wybór.
+ */
+export async function saveBackupToFolder(json: string, date: Date): Promise<string | null> {
+  let dir: Directory;
+  try {
+    dir = await Directory.pickDirectoryAsync();
+  } catch (e) {
+    // expo-file-system zgłasza anulowanie jako PickerCancelledException (kod ERR_PICKER_CANCELLED).
+    const err = e as { code?: string; message?: string };
+    if (err.code === 'ERR_PICKER_CANCELLED' || /cancel/i.test(err.message ?? '')) {
+      return null;
+    }
+    throw e;
+  }
+  const file = dir.createFile(backupFileName(date), 'application/json');
+  file.writeSync(json);
+  return file.uri;
 }

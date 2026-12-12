@@ -47,7 +47,7 @@ Przed zgłoszeniem zadania jako gotowe: `npm run typecheck && npm run lint && np
 Produkt końcowy to plik APK do instalacji na dowolnym Androidzie.
 - `npx eas-cli@latest login` (konto Expo właściciela), potem `npx eas-cli@latest build -p android --profile preview`.
 - Dane w Expo Go i w zainstalowanym APK są oddzielne. Kolekcję (także na inny telefon) przenosi się przez
-  półka → „Kopia” → „Eksportuj kolekcję”, a na docelowym urządzeniu „Importuj z pliku” (jeden plik JSON z okładkami).
+  półka → „Kopia” → „Zapisz na telefonie” (wybór folderu) lub „Udostępnij kopię”, a na docelowym urządzeniu „Importuj z pliku” (jeden plik JSON z okładkami).
 
 ## Zasady
 
