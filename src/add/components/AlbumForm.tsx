@@ -1,6 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AlbumCover } from '@/shelf/components/AlbumCover';
 import type { AlbumFormat } from '@/shelf/types';
@@ -71,6 +72,8 @@ export function AlbumForm({
     ...initial,
   });
   const [errors, setErrors] = useState<Errors>({});
+  // Dolny margines na pasek nawigacji systemu, żeby przycisk zapisu nie był zasłonięty.
+  const { bottom } = useSafeAreaInsets();
   const set = <K extends keyof AlbumFormValues>(key: K, value: AlbumFormValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }));
 
@@ -88,7 +91,10 @@ export function AlbumForm({
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      contentContainerStyle={[styles.content, { paddingBottom: 16 + bottom }]}
+      keyboardShouldPersistTaps="handled"
+    >
       <View style={styles.coverRow}>
         <AlbumCover title={values.title || 'Okładka'} coverPath={values.coverUri} size={96} />
         <View style={styles.coverButtons}>

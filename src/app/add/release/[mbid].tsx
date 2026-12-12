@@ -68,7 +68,7 @@ export default function ReleasePreviewScreen() {
     }
   };
 
-  const footer = duplicateId ? (
+  const actions = duplicateId ? (
     <View style={styles.duplicate}>
       <Text>Ta płyta jest już na półce.</Text>
       <Pressable
@@ -88,7 +88,7 @@ export default function ReleasePreviewScreen() {
   return (
     <>
       <Stack.Screen options={{ title: album.title }} />
-      <AlbumDetailsView album={previewDetails(album)} footer={footer} />
+      <AlbumDetailsView album={previewDetails(album)} actions={actions} />
     </>
   );
 }
@@ -138,14 +138,14 @@ const styles = StyleSheet.create({
   },
   muted: { color: '#666' },
   primary: {
-    marginTop: 24,
+    marginTop: 12,
     padding: 14,
     borderRadius: 8,
     backgroundColor: '#2f3b4c',
     alignItems: 'center',
   },
   primaryText: { color: '#fff', fontWeight: '700' },
-  duplicate: { marginTop: 24, gap: 8, alignItems: 'center' },
+  duplicate: { marginTop: 12, gap: 8, alignItems: 'center' },
   secondary: {
     paddingVertical: 8,
     paddingHorizontal: 16,

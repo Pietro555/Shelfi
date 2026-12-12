@@ -1,4 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { AlbumDetails } from '../types';
 import { AlbumCover } from './AlbumCover';
@@ -7,7 +8,8 @@ interface Props {
   album: AlbumDetails;
   /** Brak – widok podglądu bez przycisku usuwania. */
   onDelete?: () => void;
-  footer?: React.ReactNode;
+  /** Przyciski pod okładką i danymi płyty, przed listą utworów (np. „Dodaj na półkę”). */
+  actions?: React.ReactNode;
 }
 
 const FORMAT_LABEL = { CD: 'CD', VINYL: 'Winyl' } as const;
@@ -18,19 +20,23 @@ export function formatDuration(ms: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
-export function AlbumDetailsView({ album, onDelete, footer }: Props) {
+export function AlbumDetailsView({ album, onDelete, actions }: Props) {
   const multiDisc = new Set(album.tracks.map((t) => t.discNo)).size > 1;
   const meta = [album.year, album.label, FORMAT_LABEL[album.format]].filter(Boolean).join(' · ');
   const bios = album.artists.filter((a) => a.bio);
+  // Dolny margines na pasek nawigacji systemu (Android edge-to-edge), żeby nic go nie zasłaniał.
+  const { bottom } = useSafeAreaInsets();
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 16 + bottom }]}>
       <View style={styles.header}>
         <AlbumCover title={album.title} coverPath={album.coverPath} size={220} />
         <Text style={styles.title}>{album.title}</Text>
         <Text style={styles.artist}>{album.artistCredit}</Text>
         {meta ? <Text style={styles.meta}>{meta}</Text> : null}
       </View>
+
+      {actions}
 
       <Text style={styles.section}>Utwory</Text>
       {album.tracks.map((t, i) => (
@@ -56,8 +62,6 @@ export function AlbumDetailsView({ album, onDelete, footer }: Props) {
           ))}
         </>
       ) : null}
-
-      {footer}
 
       {onDelete ? (
         <Pressable style={styles.delete} onPress={onDelete} accessibilityRole="button">
