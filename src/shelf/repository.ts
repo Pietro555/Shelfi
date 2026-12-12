@@ -79,7 +79,9 @@ function upsertArtist(tx: Tx, artist: ArtistInput, now: number): string {
   if (artist.mbid) {
     const existing = tx.select({ id: artists.id }).from(artists).where(eq(artists.mbid, artist.mbid)).get();
     if (existing) {
-      tx.update(artists).set(values).where(eq(artists.id, existing.id)).run();
+      // Aktualizujemy tylko pola, które przyszły z wartością – brak danych nie kasuje zapisanych.
+      const updates = Object.fromEntries(Object.entries(values).filter(([, v]) => v != null));
+      tx.update(artists).set(updates).where(eq(artists.id, existing.id)).run();
       return existing.id;
     }
   }

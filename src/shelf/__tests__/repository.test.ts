@@ -135,3 +135,18 @@ test('deleteAlbum usuwa utwory i osieroconego artystę, zostawia współdzielone
 test('getAlbum nieistniejącego id zwraca null', () => {
   expect(getAlbum(db, 'nope')).toBeNull();
 });
+
+test('ponowne dodanie artysty bez bio nie kasuje zapisanych danych', () => {
+  const first = addAlbum(
+    db,
+    sampleAlbum({
+      mbid: 'rel-1',
+      artists: [{ artist: { mbid: 'art-1', name: 'A', bio: 'Opis', bioLang: 'pl', country: 'GB' } }],
+    }),
+  );
+  addAlbum(db, sampleAlbum({ mbid: 'rel-2', artists: [{ artist: { mbid: 'art-1', name: 'A (nowa nazwa)' } }] }));
+
+  const artist = getAlbum(db, first)!.artists[0];
+  expect(artist).toMatchObject({ name: 'A (nowa nazwa)', bio: 'Opis', bioLang: 'pl' });
+  expect(db.get<{ country: string }>(sql`SELECT country FROM artists WHERE mbid = 'art-1'`)!.country).toBe('GB');
+});

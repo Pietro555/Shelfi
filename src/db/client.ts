@@ -18,8 +18,18 @@ const DB_NAME = 'shelfi.db';
 export async function openShelfDb(): Promise<ShelfDb> {
   await openDatabaseAsync(DB_NAME);
   const sqlite = openDatabaseSync(DB_NAME, { enableChangeListener: true });
-  sqlite.execSync('PRAGMA foreign_keys = ON;');
   const db = drizzle(sqlite, { schema });
+
+  // Migrator Drizzle owija migracje w transakcję, a wewnątrz transakcji SQLite ignoruje
+  // `PRAGMA foreign_keys=OFF`. Gdyby klucze obce były włączone, migracja przebudowująca
+  // tabelę (DROP + RENAME) skasowałaby kaskadowo utwory i powiązania – utrata kolekcji.
+  // Ta sama kolejność jest w src/db/testing/testDb.ts i jest tam przetestowana.
+  sqlite.execSync('PRAGMA foreign_keys = OFF;');
   await migrate(db, migrations);
+  sqlite.execSync('PRAGMA foreign_keys = ON;');
+  const violations = sqlite.getAllSync('PRAGMA foreign_key_check;');
+  if (violations.length > 0) {
+    throw new Error(`Migracja zostawiła ${violations.length} naruszeń kluczy obcych`);
+  }
   return db;
 }
