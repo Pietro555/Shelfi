@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import type Database from 'better-sqlite3';
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import path from 'node:path';
@@ -22,7 +22,24 @@ export function applyTestMigrations(db: TestDb, migrationsFolder: string = MIGRA
 
 /** Świeża baza w pamięci z zastosowanymi migracjami – tylko do testów (Node). */
 export function createTestDb(): TestDb {
-  const db = drizzle(new Database(':memory:'), { schema });
+  const db = drizzle(new (loadBetterSqlite())(':memory:'), { schema });
   applyTestMigrations(db);
   return db;
+}
+
+/**
+ * better-sqlite3 to opcjonalna zależność z natywnym modułem: gdy dla danej wersji Node nie ma
+ * gotowej binarki (np. Node 26 na Windows), `npm ci` jej nie instaluje zamiast się wysypać.
+ */
+function loadBetterSqlite(): typeof Database {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- leniwe ładowanie opcjonalnego modułu natywnego
+    return require('better-sqlite3');
+  } catch (e) {
+    throw new Error(
+      'Testy bazy wymagają better-sqlite3, który nie zainstalował się dla tej wersji Node. ' +
+        'Użyj Node 24 LTS (plik .nvmrc) i uruchom ponownie `npm ci`. Przyczyna: ' +
+        (e instanceof Error ? e.message : String(e)),
+    );
+  }
 }

@@ -13,6 +13,10 @@ Planowane: `expo-camera`.
 
 ## Polecenia
 
+Wymagany Node 24 LTS (`.nvmrc`). Na nowszym Node (np. 26) `better-sqlite3`, używany tylko w testach bazy,
+może nie mieć gotowej binarki. `npm ci` przejdzie, ale testy bazy się nie uruchomią.
+
+
 - `npm start` – serwer deweloperski (Expo Go: skan QR)
 - `npm test` – testy Jest
 - `npm run typecheck` – `tsc --noEmit`
