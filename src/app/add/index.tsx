@@ -88,6 +88,14 @@ export default function AddScreen() {
     }
   };
 
+  // Po wyjściu z ekranu odpowiedź trwającego wyszukiwania jest ignorowana (bez otwierania podglądu nad półką).
+  useEffect(
+    () => () => {
+      requestId.current += 1;
+    },
+    [],
+  );
+
   // Kod ze skanera przychodzi parametrem trasy (zewnętrzne zdarzenie nawigacji), więc wyszukiwanie startuje
   // w efekcie, raz na każdy nowy kod. `search` celowo poza zależnościami.
   const scannedBarcode = params.barcode;

@@ -1,17 +1,28 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, Stack, useIsFocused } from 'expo-router';
-import { useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { createScanGate } from '@/barcode/scanGate';
 
 /** Skaner kodów kreskowych płyt (EAN-13 / UPC-A). Po odczycie wraca do „Dodaj” z kodem do wyszukania. */
 export default function ScanScreen() {
-  const [permission, requestPermission] = useCameraPermissions();
+  const [permission, requestPermission, getPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
   const isFocused = useIsFocused();
   const gate = useRef(createScanGate()).current;
-  const typeCode = () => router.replace('/add');
+  // Wraca do istniejącego „Dodaj” (bez dublowania ekranu w stosie) albo go otwiera.
+  const typeCode = () => router.dismissTo('/add');
+
+  // Hook czyta uprawnienie tylko raz; po powrocie z Ustawień trzeba je sprawdzić ponownie.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void getPermission();
+      }
+    });
+    return () => sub.remove();
+  }, [getPermission]);
 
   const title = <Stack.Screen options={{ title: 'Skanuj kod' }} />;
 
