@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import type { ShelfFilter, ShelfSort } from '../filterShelf';
+import type { ShelfFilter, ShelfSort, ShelfView } from '../filterShelf';
 
 interface Props {
   value: ShelfFilter;
@@ -12,6 +12,11 @@ const FORMATS: { value: ShelfFilter['format']; label: string }[] = [
   { value: 'ALL', label: 'Wszystkie' },
   { value: 'CD', label: 'CD' },
   { value: 'VINYL', label: 'Winyle' },
+];
+
+const VIEWS: { value: ShelfView; label: string }[] = [
+  { value: 'grid', label: 'Siatka' },
+  { value: 'artists', label: 'Artyści' },
 ];
 
 const SORTS: { value: ShelfSort; label: string }[] = [
@@ -33,6 +38,7 @@ export function ShelfToolbar({ value, onChange, count }: Props) {
         style={styles.input}
         clearButtonMode="while-editing"
       />
+      <Chips options={VIEWS} selected={value.view} onSelect={(view) => onChange({ ...value, view })} />
       <Chips options={FORMATS} selected={value.format} onSelect={(format) => onChange({ ...value, format })} />
       <Chips options={SORTS} selected={value.sort} onSelect={(sort) => onChange({ ...value, sort })} />
       <Text style={styles.count}>Płyt: {count}</Text>

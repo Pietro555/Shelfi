@@ -19,7 +19,7 @@ const items: ShelfItem[] = [
   item('none', 'Bez roku', 'Anonim', null, 4),
 ];
 
-const all: ShelfFilter = { query: '', format: 'ALL', sort: 'artist' };
+const all: ShelfFilter = { query: '', format: 'ALL', sort: 'artist', view: 'grid' };
 const ids = (r: ShelfItem[]) => r.map((i) => i.id);
 
 test('puste zapytanie i ALL zwracają wszystko w kolejności artysty', () => {

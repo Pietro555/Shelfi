@@ -2,10 +2,13 @@ import type { AlbumFormat, ShelfItem } from './types';
 
 export type ShelfSort = 'artist' | 'title' | 'year' | 'added';
 
+export type ShelfView = 'grid' | 'artists';
+
 export interface ShelfFilter {
   query: string;
   format: 'ALL' | AlbumFormat;
   sort: ShelfSort;
+  view: ShelfView;
 }
 
 const collator = new Intl.Collator('pl', { sensitivity: 'base' });
