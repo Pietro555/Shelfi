@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { COPYRIGHT, DATA_SOURCES } from '@/appInfo';
 import { APP_VERSION } from '@/appVersion';
 import { useTheme, useThemeChoice } from '@/theme/ThemeProvider';
 import { THEME_LABELS, THEMES, type Theme, type ThemeChoice } from '@/theme/themes';
@@ -45,7 +46,9 @@ const makeStyles = (t: Theme) =>
       borderColor: t.colors.border,
       overflow: 'hidden',
     },
-    version: { color: t.colors.textMuted, textAlign: 'center', marginTop: t.space(6) },
+    about: { padding: t.space(4), gap: t.space(2) },
+    aboutTitle: { color: t.colors.text, fontSize: 16, fontWeight: '600' },
+    small: { color: t.colors.textMuted, fontSize: 13, lineHeight: 18 },
   });
 
 const CHOICES: ThemeChoice[] = ['auto', 'light', 'dark', 'pink'];
@@ -88,13 +91,18 @@ export default function SettingsScreen() {
           accessibilityRole="button"
           accessibilityLabel="Kopia zapasowa"
         >
-          <Ionicons name="cloud-upload-outline" size={22} color={theme.colors.accent} />
+          <Ionicons name="archive-outline" size={22} color={theme.colors.accent} />
           <Text style={styles.label}>Kopia zapasowa</Text>
           <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} />
         </Pressable>
       </View>
 
-      <Text style={styles.version}>Wersja {APP_VERSION}</Text>
+      <Text style={styles.section}>O aplikacji</Text>
+      <View style={[styles.card, styles.about]}>
+        <Text style={styles.aboutTitle}>Shelfi, wersja {APP_VERSION}</Text>
+        <Text style={styles.small}>{COPYRIGHT}</Text>
+        <Text style={styles.small}>{DATA_SOURCES}</Text>
+      </View>
     </ScrollView>
   );
 }
