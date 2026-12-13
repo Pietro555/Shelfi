@@ -209,8 +209,7 @@ export default function AddScreen() {
           ) : null}
           {state.total > state.results.length ? (
             <Text style={styles.hint}>
-              Pokazano {state.results.length} najtrafniejszych z {state.total} wydań. Brak Twojej płyty? Dopisz artystę
-              lub więcej słów.
+              {`Pokazano ${state.results.length} najtrafniejszych z ${state.total} wydań.\nBrak Twojej płyty?\nDopisz artystę lub więcej słów.`}
             </Text>
           ) : null}
           <SearchResults

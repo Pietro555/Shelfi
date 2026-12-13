@@ -132,7 +132,7 @@ test('lista ucięta limitem: informacja, ile wydań pokazano', async () => {
   await render(<AddScreen />);
   await searchText('play');
   expect(
-    screen.getByText('Pokazano 1 najtrafniejszych z 1234 wydań. Brak Twojej płyty? Dopisz artystę lub więcej słów.'),
+    screen.getByText('Pokazano 1 najtrafniejszych z 1234 wydań.\nBrak Twojej płyty?\nDopisz artystę lub więcej słów.'),
   ).toBeOnTheScreen();
 });
 
