@@ -33,13 +33,6 @@ export async function downloadImageFile(url: string, prefix: string): Promise<st
   }
 }
 
-/** Kasuje pliki podglądu zapisane jako ścieżki rozdzielone znakiem nowej linii. */
-export function deletePreviewFiles(joined: string | null): void {
-  for (const path of (joined ?? '').split('\n')) {
-    deleteCoverFile(path || null);
-  }
-}
-
 /**
  * Pobiera plik okładki do katalogu aplikacji. Na web (tylko podgląd deweloperski) zapisu plików nie ma,
  * więc zwracamy adres zdalny.

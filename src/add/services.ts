@@ -9,7 +9,6 @@ import type { NewAlbum } from '@/shelf/types';
 import { findKnownArtist } from './knownArtist';
 import type { ExtrasDeps } from './releaseExtras';
 
-import { prepareAlbum } from './prepareAlbum';
 
 /** Jedna instancja klienta na całą aplikację – wspólna kolejka limitu 1 zapytanie/s. */
 export const musicBrainz = createMusicBrainzClient();
@@ -29,17 +28,6 @@ export function extrasDeps(db: ShelfDb): ExtrasDeps {
     findDiscImage,
     downloadDiscImage,
   };
-}
-
-export function loadReleaseForShelf(mbid: string): Promise<NewAlbum> {
-  return prepareAlbum(mbid, {
-    mb: musicBrainz,
-    fetchBio: fetchBioForArtist,
-    downloadCover: (urls) => downloadCover(urls, { download: downloadCoverFile }),
-    downloadArtistImage: (url) => downloadImageFile(url, 'artist'),
-    findDiscImage,
-    downloadDiscImage,
-  });
 }
 
 const CAA_TIMEOUT_MS = 8000;
