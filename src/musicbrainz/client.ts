@@ -42,6 +42,11 @@ interface Options {
 
 export type MusicBrainzClient = ReturnType<typeof createMusicBrainzClient>;
 
+export interface SearchPage {
+  results: ReleaseCandidate[];
+  total: number;
+}
+
 export function createMusicBrainzClient(opts: Options = {}) {
   const doFetch = opts.fetch ?? fetch;
   const now = opts.now ?? Date.now;
@@ -129,12 +134,17 @@ export function createMusicBrainzClient(opts: Options = {}) {
 
   return {
     async searchReleases(query: { text?: string; barcode?: string }): Promise<ReleaseCandidate[]> {
+      return (await this.searchReleasesPage(query)).results;
+    },
+
+    /** Wyniki i liczba wszystkich pasujących wydań w MusicBrainz (`total` > długości = lista ucięta limitem). */
+    async searchReleasesPage(query: { text?: string; barcode?: string }): Promise<SearchPage> {
       let lucene: string;
       let limit: number;
       if (query.barcode !== undefined) {
         const candidates = normalizeBarcode(query.barcode);
         if (!candidates) {
-          return [];
+          return { results: [], total: 0 };
         }
         lucene = candidates.map((c) => `barcode:${c}`).join(' OR ');
         limit = 25;
@@ -142,7 +152,7 @@ export function createMusicBrainzClient(opts: Options = {}) {
         // Małe litery: wpisane „AND”/„OR” to słowa, nie operatory Lucene.
         const terms = (query.text ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean).map(escapeLucene).join(' ');
         if (!terms) {
-          return [];
+          return { results: [], total: 0 };
         }
         // Dowolne ze słów w tytule albo u artysty (zapytanie z AND dla każdego słowa przeciążało MusicBrainz).
         // Kolejność trafności ustala potem `rankCandidates`, dlatego bierzemy więcej wyników niż przy kodzie.
@@ -151,8 +161,10 @@ export function createMusicBrainzClient(opts: Options = {}) {
       }
       const json = (await getJson('release', { query: lucene, limit: String(limit) }, { limit: '25' })) as {
         releases?: MbRelease[];
+        count?: number;
       };
-      return (json.releases ?? []).map(mapCandidate);
+      const results = (json.releases ?? []).map(mapCandidate);
+      return { results, total: Math.max(json.count ?? 0, results.length) };
     },
 
     async getRelease(mbid: string): Promise<NewAlbum> {

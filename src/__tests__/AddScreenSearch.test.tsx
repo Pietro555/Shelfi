@@ -11,9 +11,15 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({}),
 }));
 
+let mockTotal: number | undefined;
 const mockSearch = jest.fn<Promise<ReleaseCandidate[]>, [{ text?: string; barcode?: string }]>();
 jest.mock('@/add/services', () => ({
-  musicBrainz: { searchReleases: (q: { text?: string; barcode?: string }) => mockSearch(q) },
+  musicBrainz: {
+    searchReleasesPage: async (q: { text?: string; barcode?: string }) => {
+      const results = await mockSearch(q);
+      return { results, total: mockTotal ?? results.length };
+    },
+  },
 }));
 
 jest.mock('@/db/DbProvider', () => {
@@ -41,6 +47,7 @@ function c(mbid: string, title: string, artistCredit: string, formats: string[])
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 beforeEach(() => {
+  mockTotal = undefined;
   mockSearch.mockReset();
   (router.push as jest.Mock).mockClear();
 });
@@ -117,4 +124,21 @@ test('zwykłe wyszukiwanie po tytule nie dopisuje żadnego kodu', async () => {
   await searchText('play');
   await fireEvent.press(screen.getByText('Play'));
   expect(router.push).toHaveBeenCalledWith({ pathname: '/add/release/[mbid]', params: { mbid: 'lp' } });
+});
+
+test('lista ucięta limitem: informacja, ile wydań pokazano', async () => {
+  mockTotal = 1234;
+  mockSearch.mockResolvedValue([c('e', 'Play', 'Ed Sheeran', ['CD'])]);
+  await render(<AddScreen />);
+  await searchText('play');
+  expect(
+    screen.getByText('Pokazano 1 najtrafniejszych z 1234 wydań. Brak Twojej płyty? Dopisz artystę lub więcej słów.'),
+  ).toBeOnTheScreen();
+});
+
+test('pełna lista: bez informacji o limicie', async () => {
+  mockSearch.mockResolvedValue([c('e', 'Play', 'Ed Sheeran', ['CD'])]);
+  await render(<AddScreen />);
+  await searchText('play');
+  expect(screen.queryByText(/^Pokazano/)).toBeNull();
 });

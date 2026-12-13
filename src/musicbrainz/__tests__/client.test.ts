@@ -66,6 +66,13 @@ test('znaki specjalne i słowa-operatory Lucene w zapytaniu są neutralizowane',
   );
 });
 
+test('searchReleasesPage podaje liczbę wszystkich pasujących wydań', async () => {
+  const { fetch } = fakeFetch({ ...searchText, count: 1234 });
+  const page = await createMusicBrainzClient({ fetch, ...noWait() }).searchReleasesPage({ text: 'play' });
+  expect(page.total).toBe(1234);
+  expect(page.results).toHaveLength(1);
+});
+
 test('mapuje kandydata: tytuł, artistCredit z joinphrase, rok, kraj, wytwórnia, formaty, miniatura', async () => {
   const { fetch } = fakeFetch(searchText);
   const [c] = await createMusicBrainzClient({

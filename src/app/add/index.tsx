@@ -21,7 +21,7 @@ import { Text, TextInput } from '@/ui/Text';
 type State =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'done'; results: ReleaseCandidate[] }
+  | { status: 'done'; results: ReleaseCandidate[]; total: number }
   | { status: 'error'; message: string; offline: boolean };
 
 export default function AddScreen() {
@@ -78,12 +78,12 @@ export default function AddScreen() {
     setSearchedCode(cleanCode);
     setState({ status: 'loading' });
     try {
-      const found = await musicBrainz.searchReleases(code ? { barcode: code } : { text });
+      const { results: found, total } = await musicBrainz.searchReleasesPage(code ? { barcode: code } : { text });
       if (id !== requestId.current) {
         return;
       }
       const results = code ? sortCandidates(found) : rankCandidates(text, found);
-      setState({ status: 'done', results });
+      setState({ status: 'done', results, total });
       if (code) {
         setUnmatchedCode(results.length === 0 ? cleanCode : null);
       }
@@ -206,6 +206,12 @@ export default function AddScreen() {
             <View style={styles.kinds}>
               <Chips options={kindOptions(state.results)} selected={kind} onSelect={setKind} />
             </View>
+          ) : null}
+          {state.total > state.results.length ? (
+            <Text style={styles.hint}>
+              Pokazano {state.results.length} najtrafniejszych z {state.total} wydań. Brak Twojej płyty? Dopisz artystę
+              lub więcej słów.
+            </Text>
           ) : null}
           <SearchResults
             results={filterByKind(state.results, kind)}

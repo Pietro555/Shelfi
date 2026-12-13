@@ -14,9 +14,9 @@ jest.mock('expo-router', () => ({
 let mockResolve: (r: ReleaseCandidate[]) => void = () => {};
 jest.mock('@/add/services', () => ({
   musicBrainz: {
-    searchReleases: () =>
-      new Promise<ReleaseCandidate[]>((r) => {
-        mockResolve = r;
+    searchReleasesPage: () =>
+      new Promise<{ results: ReleaseCandidate[]; total: number }>((r) => {
+        mockResolve = (results) => r({ results, total: results.length });
       }),
   },
 }));
