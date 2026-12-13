@@ -1,6 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack, useFocusEffect } from 'expo-router';
-import type { ComponentProps } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -13,9 +11,9 @@ import { groupByArtist } from '@/shelf/groupByArtist';
 import { listShelf } from '@/shelf/repository';
 import { seedSampleData } from '@/shelf/sampleData';
 import type { ShelfItem } from '@/shelf/types';
-import { useTheme } from '@/theme/ThemeProvider';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
+import { HeaderIcon } from '@/ui/HeaderIcon';
 import { Text } from '@/ui/Text';
 
 export default function ShelfScreen() {
@@ -29,19 +27,20 @@ export default function ShelfScreen() {
   const refresh = useCallback(() => setItems(listShelf(db)), [db]);
   useFocusEffect(refresh);
 
-  // Przykładowe płyty: w trybie deweloperskim albo w eksporcie do zrzutów ekranu (EXPO_PUBLIC_SAMPLE_DATA=1).
-  const footer = __DEV__ || process.env.EXPO_PUBLIC_SAMPLE_DATA === '1' ? (
-    <Pressable
-      style={styles.devButton}
-      accessibilityRole="button"
-      onPress={() => {
-        seedSampleData(db);
-        refresh();
-      }}
-    >
-      <Text style={styles.devButtonText}>Dodaj przykładowe płyty</Text>
-    </Pressable>
-  ) : null;
+  // Przykładowe płyty tylko w eksporcie do zrzutów ekranu (EXPO_PUBLIC_SAMPLE_DATA=1), nigdy dla użytkownika.
+  const footer =
+    process.env.EXPO_PUBLIC_SAMPLE_DATA === '1' ? (
+      <Pressable
+        style={styles.devButton}
+        accessibilityRole="button"
+        onPress={() => {
+          seedSampleData(db);
+          refresh();
+        }}
+      >
+        <Text style={styles.devButtonText}>Dodaj przykładowe płyty</Text>
+      </Pressable>
+    ) : null;
 
   const toolbar = items.length > 0 ? <ShelfToolbar value={filter} onChange={setFilter} count={visible.length} /> : null;
   const emptyText = items.length > 0 ? 'Nic nie pasuje do wyszukiwania' : 'Twoja półka jest pusta';
@@ -75,29 +74,6 @@ export default function ShelfScreen() {
         />
       )}
     </>
-  );
-}
-
-function HeaderIcon({
-  icon,
-  label,
-  onPress,
-}: {
-  icon: ComponentProps<typeof Ionicons>['name'];
-  label: string;
-  onPress: () => void;
-}) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={8}
-      style={({ pressed }) => ({ padding: 6, borderRadius: 20, opacity: pressed ? 0.6 : 1 })}
-    >
-      <Ionicons name={icon} size={24} color={colors.text} />
-    </Pressable>
   );
 }
 

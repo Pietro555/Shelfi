@@ -1,4 +1,4 @@
-import { Link, router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
@@ -9,6 +9,7 @@ import { deleteAlbum, getAlbum } from '@/shelf/repository';
 import type { AlbumDetails } from '@/shelf/types';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
+import { HeaderIcon } from '@/ui/HeaderIcon';
 import { Text } from '@/ui/Text';
 
 export default function AlbumScreen() {
@@ -53,9 +54,11 @@ export default function AlbumScreen() {
         options={{
           title: album.title,
           headerRight: () => (
-            <Link href={{ pathname: '/album/[id]/edit', params: { id: album.id } }} style={styles.headerLink}>
-              Edytuj
-            </Link>
+            <HeaderIcon
+              icon="create-outline"
+              label="Edytuj"
+              onPress={() => router.push({ pathname: '/album/[id]/edit', params: { id: album.id } })}
+            />
           ),
         }}
       />
@@ -67,5 +70,4 @@ export default function AlbumScreen() {
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-    headerLink: { color: t.colors.accent, fontSize: 16, fontWeight: '600', paddingHorizontal: 8 },
   });

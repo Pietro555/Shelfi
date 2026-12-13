@@ -73,3 +73,13 @@ test('latarka nie zmienia napisu (przyciski nie skaczą), tylko włącza świat�
   expect(torch()).toBe(true);
   expect(screen.getByText('Latarka')).toBeTruthy();
 });
+
+test('przyciski na podglądzie aparatu to ikony z krótkim podpisem i pełną nazwą dla czytnika ekranu', async () => {
+  mockPermission = { granted: true, canAskAgain: true };
+  await render(<ScanScreen />);
+  expect(screen.getByText('Wpisz kod')).toBeTruthy();
+  expect(screen.getByText('Przybliż')).toBeTruthy();
+  expect(screen.getByRole('switch', { name: 'Latarka' })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Wpisz kod ręcznie' }));
+  expect(mockRouter.dismissTo).toHaveBeenCalledWith('/add');
+});
