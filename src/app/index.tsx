@@ -5,7 +5,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useDb } from '@/db/DbProvider';
 import { ShelfByArtist } from '@/shelf/components/ShelfByArtist';
 import { ShelfGrid } from '@/shelf/components/ShelfGrid';
+import { ShelfList } from '@/shelf/components/ShelfList';
 import { ShelfSearch, ShelfToolbar } from '@/shelf/components/ShelfToolbar';
+import { useShelfDensity } from '@/shelf/density';
 import { filterShelf, type ShelfFilter } from '@/shelf/filterShelf';
 import { groupByArtist } from '@/shelf/groupByArtist';
 import { listShelf } from '@/shelf/repository';
@@ -21,6 +23,7 @@ export default function ShelfScreen() {
   const db = useDb();
   const [items, setItems] = useState<ShelfItem[]>([]);
   const [filter, setFilter] = useState<ShelfFilter>({ query: '', format: 'ALL', sort: 'artist', view: 'grid' });
+  const [density, setDensity] = useShelfDensity();
   const visible = useMemo(() => filterShelf(items, filter), [items, filter]);
   const groups = useMemo(() => (filter.view === 'artists' ? groupByArtist(visible) : []), [visible, filter.view]);
 
@@ -52,6 +55,12 @@ export default function ShelfScreen() {
         options={{
           headerRight: () => (
             <View style={styles.headerIcons}>
+              <HeaderIcon icon="dice-outline" label="Losuj płytę" onPress={() => router.push('/random')} />
+              {density === 'compact' ? (
+                <HeaderIcon icon="grid-outline" label="Widok normalny" onPress={() => setDensity('normal')} />
+              ) : (
+                <HeaderIcon icon="list-outline" label="Widok kompaktowy" onPress={() => setDensity('compact')} />
+              )}
               <HeaderIcon icon="scan-outline" label="Skanuj" onPress={() => router.push('/add/scan')} />
               <HeaderIcon icon="add" label="Dodaj" onPress={() => router.push('/add')} />
               <HeaderIcon icon="settings-outline" label="Ustawienia" onPress={() => router.push('/settings')} />
@@ -64,6 +73,14 @@ export default function ShelfScreen() {
       ) : null}
       {filter.view === 'artists' ? (
         <ShelfByArtist groups={groups} onPress={openAlbum} ListHeaderComponent={toolbar} emptyText={emptyText} />
+      ) : density === 'compact' ? (
+        <ShelfList
+          items={visible}
+          ListHeaderComponent={toolbar}
+          emptyText={emptyText}
+          onPress={openAlbum}
+          ListFooterComponent={footer}
+        />
       ) : (
         <ShelfGrid
           items={visible}
