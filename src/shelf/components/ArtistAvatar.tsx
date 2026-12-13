@@ -1,4 +1,5 @@
 import { Image, StyleSheet, View } from 'react-native';
+
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Text } from '@/ui/Text';
@@ -34,6 +35,6 @@ export function ArtistAvatar({ name, imagePath, size }: Props) {
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    placeholder: { backgroundColor: t.colors.primary, alignItems: 'center', justifyContent: 'center' },
-    initials: { color: t.colors.onPrimary, fontWeight: '700' },
+    placeholder: { backgroundColor: t.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
+    initials: { color: t.colors.accent, fontWeight: '700' },
   });

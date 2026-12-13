@@ -3,6 +3,7 @@ import { FlatList, Image, Pressable, StyleSheet, View } from 'react-native';
 import type { ReleaseCandidate } from '@/musicbrainz/types';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 
 interface Props {
@@ -24,9 +25,7 @@ export function SearchResults({ results, onSelect, onManual, manualLabel = 'Doda
     return (
       <View style={styles.empty}>
         <Text style={styles.emptyText}>Nic nie znaleziono</Text>
-        <Pressable style={styles.button} onPress={onManual} accessibilityRole="button">
-          <Text style={styles.buttonText}>{manualLabel}</Text>
-        </Pressable>
+        <Button label={manualLabel} variant="secondary" icon="create-outline" onPress={onManual} />
       </View>
     );
   }
@@ -62,23 +61,15 @@ const makeStyles = (t: Theme) =>
       paddingHorizontal: 12,
       alignItems: 'center',
     },
-    thumb: { width: 56, height: 56, borderRadius: 4, backgroundColor: t.colors.primary },
+    thumb: { width: 56, height: 56, borderRadius: t.radius.s, backgroundColor: t.colors.surfaceAlt },
     texts: { flex: 1, gap: 2 },
     title: { fontWeight: '600' },
     meta: { color: t.colors.textMuted, fontSize: 12 },
     separator: {
       height: StyleSheet.hairlineWidth,
-      backgroundColor: t.colors.surfaceAlt,
+      backgroundColor: t.colors.border,
       marginLeft: 80,
     },
     empty: { alignItems: 'center', gap: 12, padding: 24 },
     emptyText: { color: t.colors.textMuted },
-    button: {
-      paddingVertical: 10,
-      paddingHorizontal: 16,
-      borderRadius: 8,
-      borderWidth: 1,
-      borderColor: t.colors.primary,
-    },
-    buttonText: { fontWeight: '600' },
   });

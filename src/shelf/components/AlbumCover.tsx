@@ -1,4 +1,7 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image, StyleSheet, View } from 'react-native';
+
+import { useTheme } from '@/theme/ThemeProvider';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Text } from '@/ui/Text';
@@ -12,6 +15,7 @@ interface Props {
 /** Okładka albumu albo zastępczy kafelek z tytułem, gdy okładki brak. */
 export function AlbumCover({ title, coverPath, size }: Props) {
   const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   if (coverPath) {
     return (
       <Image
@@ -24,21 +28,24 @@ export function AlbumCover({ title, coverPath, size }: Props) {
   }
   return (
     <View style={[styles.cover, styles.placeholder, { width: size, height: size }]}>
-      <Text style={styles.placeholderText} numberOfLines={4}>
-        {title}
-      </Text>
+      <Ionicons name="disc-outline" size={Math.min(40, size * 0.3)} color={colors.textMuted} />
+      {size >= 100 ? (
+        <Text style={styles.placeholderText} numberOfLines={3}>
+          {title}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    cover: { borderRadius: 6, backgroundColor: t.colors.surfaceAlt },
-    placeholder: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: 8,
-      backgroundColor: t.colors.primary,
+    cover: {
+      borderRadius: t.radius.m,
+      backgroundColor: t.colors.surfaceAlt,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: t.colors.border,
     },
-    placeholderText: { color: t.colors.onPrimary, fontWeight: '600', textAlign: 'center' },
+    placeholder: { alignItems: 'center', justifyContent: 'center', gap: 8, padding: 10 },
+    placeholderText: { color: t.colors.textMuted, fontWeight: '600', textAlign: 'center' },
   });

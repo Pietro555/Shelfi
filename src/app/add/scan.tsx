@@ -1,9 +1,11 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, Stack, useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { createScanGate } from '@/barcode/scanGate';
+import { Button } from '@/ui/Button';
+import { Text } from '@/ui/Text';
 
 // Zoom expo-camera to ułamek 0–1 maksymalnego przybliżenia aparatu (Android: ułamek × maks. zoom), a maksimum
 // nie jest dostępne w JS. Przyjmujemy typowe 8x, więc 2x/3x są przybliżone. Kod z bliska bywa nieostry
@@ -39,9 +41,7 @@ export default function ScanScreen() {
       <View style={styles.center}>
         {title}
         <Text style={styles.info}>Skanowanie działa w aplikacji na telefonie.</Text>
-        <Pressable style={styles.secondary} onPress={typeCode} accessibilityRole="button">
-          <Text>Wpisz kod ręcznie</Text>
-        </Pressable>
+        <Button label="Wpisz kod ręcznie" variant="secondary" icon="keypad-outline" onPress={typeCode} />
       </View>
     );
   }
@@ -61,17 +61,15 @@ export default function ScanScreen() {
         {title}
         <Text style={styles.info}>Shelfi potrzebuje aparatu, aby odczytać kod kreskowy.</Text>
         {permission.canAskAgain ? (
-          <Pressable style={styles.primary} onPress={requestPermission} accessibilityRole="button">
-            <Text style={styles.primaryText}>Zezwól</Text>
-          </Pressable>
+          <Button label="Zezwól" icon="camera-outline" onPress={requestPermission} />
         ) : (
-          <Pressable style={styles.primary} onPress={() => Linking.openSettings()} accessibilityRole="button">
-            <Text style={styles.primaryText}>Otwórz ustawienia</Text>
-          </Pressable>
+          <Button
+            label="Otwórz ustawienia"
+            icon="settings-outline"
+            onPress={() => Linking.openSettings().catch(() => {})}
+          />
         )}
-        <Pressable style={styles.secondary} onPress={typeCode} accessibilityRole="button">
-          <Text>Wpisz kod ręcznie</Text>
-        </Pressable>
+        <Button label="Wpisz kod ręcznie" variant="secondary" icon="keypad-outline" onPress={typeCode} />
       </View>
     );
   }
@@ -123,13 +121,11 @@ export default function ScanScreen() {
   );
 }
 
+// Podgląd aparatu: ciemna nakładka niezależnie od motywu.
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#000' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
   info: { textAlign: 'center', fontSize: 16 },
-  primary: { paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8, backgroundColor: '#2f3b4c' },
-  primaryText: { color: '#fff', fontWeight: '700' },
-  secondary: { paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8, borderWidth: 1, borderColor: '#2f3b4c' },
   overlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 16 },
   frame: { width: '80%', height: 160, borderWidth: 3, borderColor: '#fff', borderRadius: 12 },
   hint: { color: '#fff', fontSize: 16, textShadowColor: '#000', textShadowRadius: 4 },

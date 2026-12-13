@@ -1,6 +1,8 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { ShelfFilter, ShelfSort, ShelfView } from '../filterShelf';
+import { useTheme } from '@/theme/ThemeProvider';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Text, TextInput } from '@/ui/Text';
@@ -35,8 +37,10 @@ const SORTS: { value: ShelfSort; label: string }[] = [
  */
 export function ShelfSearch({ query, onChange }: { query: string; onChange: (query: string) => void }) {
   const styles = useThemedStyles(makeStyles);
+  const theme = useTheme();
   return (
     <View style={styles.search}>
+      <Ionicons name="search" size={18} color={theme.colors.textMuted} style={styles.searchIcon} />
       <TextInput
         accessibilityLabel="Szukaj na półce"
         placeholder="Szukaj na półce"
@@ -94,26 +98,21 @@ function Chips<T extends string>({
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    container: { gap: 8, paddingBottom: 4 },
-    search: { paddingHorizontal: 12, paddingTop: 12 },
-    input: {
-      borderWidth: 1,
-      borderColor: t.colors.border,
-      borderRadius: 6,
-      paddingHorizontal: 10,
-      paddingVertical: 8,
-      backgroundColor: t.colors.surface,
-    },
+    container: { gap: t.space(2), paddingBottom: t.space(1) },
+    search: { paddingHorizontal: 12, paddingTop: 12, justifyContent: 'center' },
+    searchIcon: { position: 'absolute', left: 24, zIndex: 1 },
+    input: { paddingLeft: 38, borderRadius: t.radius.l },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
     chip: {
       paddingVertical: 6,
       paddingHorizontal: 12,
       borderRadius: 16,
       borderWidth: 1,
-      borderColor: t.colors.primary,
+      borderColor: t.colors.border,
+      backgroundColor: t.colors.surface,
     },
-    chipActive: { backgroundColor: t.colors.primary },
-    chipText: { color: t.colors.primary },
-    chipTextActive: { color: t.colors.onPrimary },
-    count: { color: t.colors.textMuted },
+    chipActive: { backgroundColor: t.colors.primary, borderColor: t.colors.primary },
+    chipText: { color: t.colors.text, fontSize: 14 },
+    chipTextActive: { color: t.colors.onPrimary, fontWeight: '600' },
+    count: { color: t.colors.textMuted, fontSize: 13 },
   });

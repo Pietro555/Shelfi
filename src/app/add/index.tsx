@@ -13,6 +13,7 @@ import { findAlbumByBarcode } from '@/shelf/repository';
 import type { ShelfItem } from '@/shelf/types';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Button } from '@/ui/Button';
 import { Text, TextInput } from '@/ui/Text';
 
 type State =
@@ -116,9 +117,8 @@ export default function AddScreen() {
     <View style={styles.container}>
       <Stack.Screen options={{ title: 'Dodaj płytę' }} />
       <View style={styles.form}>
-        <Pressable style={styles.primary} onPress={() => router.push('/add/scan')} accessibilityRole="button">
-          <Text style={styles.primaryText}>Skanuj kod kreskowy</Text>
-        </Pressable>
+        <Button label="Skanuj kod kreskowy" icon="barcode-outline" onPress={() => router.push('/add/scan')} />
+        <Text style={styles.or}>albo wyszukaj</Text>
         <TextInput
           accessibilityLabel="Tytuł lub artysta"
           placeholder="Tytuł lub artysta"
@@ -129,7 +129,6 @@ export default function AddScreen() {
           }}
           onSubmitEditing={() => search()}
           returnKeyType="search"
-          style={styles.input}
         />
         <TextInput
           accessibilityLabel="Kod kreskowy"
@@ -141,7 +140,6 @@ export default function AddScreen() {
           }}
           onSubmitEditing={() => search()}
           keyboardType="number-pad"
-          style={styles.input}
         />
         <View style={styles.buttons}>
           <Pressable
@@ -195,40 +193,40 @@ const makeStyles = (t: Theme) =>
   StyleSheet.create({
     container: { flex: 1 },
     form: { padding: 12, gap: 8 },
-    input: {
-      borderWidth: 1,
-      borderColor: t.colors.border,
-      borderRadius: 6,
-      paddingHorizontal: 10,
-      paddingVertical: 8,
-      backgroundColor: t.colors.surface,
-    },
     buttons: { flexDirection: 'row', gap: 8 },
     primary: {
       flexGrow: 1,
-      padding: 12,
-      borderRadius: 8,
+      minHeight: 48,
+      paddingVertical: 12,
+      paddingHorizontal: 20,
+      borderRadius: t.radius.m,
       backgroundColor: t.colors.primary,
       alignItems: 'center',
+      justifyContent: 'center',
     },
     disabled: { opacity: 0.5 },
-    primaryText: { color: t.colors.onPrimary, fontWeight: '700' },
+    primaryText: { color: t.colors.onPrimary, fontWeight: '600', fontSize: 16 },
     secondary: {
-      padding: 12,
-      borderRadius: 8,
+      minHeight: 48,
+      paddingVertical: 12,
+      paddingHorizontal: 20,
+      borderRadius: t.radius.m,
       borderWidth: 1,
-      borderColor: t.colors.primary,
+      borderColor: t.colors.border,
+      backgroundColor: t.colors.surface,
       alignItems: 'center',
+      justifyContent: 'center',
     },
     onShelf: {
       marginHorizontal: 12,
       padding: 12,
       gap: 8,
-      borderRadius: 8,
+      borderRadius: t.radius.m,
       backgroundColor: t.colors.warningBg,
       alignItems: 'center',
     },
-    onShelfText: { textAlign: 'center', fontWeight: '600' },
+    onShelfText: { textAlign: 'center', fontWeight: '600', color: t.colors.warningText },
+    or: { textAlign: 'center', color: t.colors.textMuted, fontSize: 13, marginVertical: 4 },
     spinner: { marginTop: 24 },
     message: { padding: 16 },
     messageText: { textAlign: 'center', color: t.colors.textMuted },

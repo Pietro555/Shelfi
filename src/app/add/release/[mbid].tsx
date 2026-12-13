@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { loadReleaseForShelf } from '@/add/services';
 import { usePreviewCoverCleanup } from '@/add/usePreviewCoverCleanup';
@@ -12,6 +12,7 @@ import { addAlbum } from '@/shelf/repository';
 import { DuplicateAlbumError, type AlbumDetails, type NewAlbum } from '@/shelf/types';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 
 /** Podgląd wydania z MusicBrainz przed dodaniem na półkę. */
@@ -78,19 +79,15 @@ export default function ReleasePreviewScreen() {
 
   const actions = duplicateId ? (
     <View style={styles.duplicate}>
-      <Text>Ta płyta jest już na półce.</Text>
-      <Pressable
-        style={styles.secondary}
-        accessibilityRole="button"
+      <Text style={styles.duplicateText}>Ta płyta jest już na półce.</Text>
+      <Button
+        label="Pokaż"
+        variant="secondary"
         onPress={() => router.push({ pathname: '/album/[id]', params: { id: duplicateId } })}
-      >
-        <Text>Pokaż</Text>
-      </Pressable>
+      />
     </View>
   ) : (
-    <Pressable style={styles.primary} onPress={add} accessibilityRole="button">
-      <Text style={styles.primaryText}>Dodaj na półkę</Text>
-    </Pressable>
+    <Button label="Dodaj na półkę" icon="add-circle-outline" onPress={add} style={styles.addButton} />
   );
 
   return (
@@ -148,20 +145,14 @@ const makeStyles = (t: Theme) =>
       padding: 24,
     },
     muted: { color: t.colors.textMuted },
-    primary: {
-      marginTop: 12,
-      padding: 14,
-      borderRadius: 8,
-      backgroundColor: t.colors.primary,
+    duplicateText: { color: t.colors.warningText, fontWeight: '600' },
+    addButton: { marginTop: 8 },
+    duplicate: {
+      marginTop: 8,
+      gap: 8,
+      padding: 12,
+      borderRadius: t.radius.m,
+      backgroundColor: t.colors.warningBg,
       alignItems: 'center',
-    },
-    primaryText: { color: t.colors.onPrimary, fontWeight: '700' },
-    duplicate: { marginTop: 12, gap: 8, alignItems: 'center' },
-    secondary: {
-      paddingVertical: 8,
-      paddingHorizontal: 16,
-      borderRadius: 8,
-      borderWidth: 1,
-      borderColor: t.colors.primary,
     },
   });

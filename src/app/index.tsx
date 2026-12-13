@@ -1,4 +1,6 @@
-import { Link, router, Stack, useFocusEffect } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, Stack, useFocusEffect } from 'expo-router';
+import type { ComponentProps } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -11,6 +13,7 @@ import { groupByArtist } from '@/shelf/groupByArtist';
 import { listShelf } from '@/shelf/repository';
 import { seedSampleData } from '@/shelf/sampleData';
 import type { ShelfItem } from '@/shelf/types';
+import { useTheme } from '@/theme/ThemeProvider';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Text } from '@/ui/Text';
@@ -48,16 +51,10 @@ export default function ShelfScreen() {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <View style={styles.headerLinks}>
-              <Link href="/add/scan" style={styles.headerLink}>
-                Skanuj
-              </Link>
-              <Link href="/add" style={styles.headerLink}>
-                Dodaj
-              </Link>
-              <Link href="/backup" style={styles.headerLink}>
-                Kopia
-              </Link>
+            <View style={styles.headerIcons}>
+              <HeaderIcon icon="scan-outline" label="Skanuj" onPress={() => router.push('/add/scan')} />
+              <HeaderIcon icon="add" label="Dodaj" onPress={() => router.push('/add')} />
+              <HeaderIcon icon="settings-outline" label="Ustawienia" onPress={() => router.push('/settings')} />
             </View>
           ),
         }}
@@ -80,15 +77,38 @@ export default function ShelfScreen() {
   );
 }
 
+function HeaderIcon({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={8}
+      style={({ pressed }) => ({ padding: 6, borderRadius: 20, opacity: pressed ? 0.6 : 1 })}
+    >
+      <Ionicons name={icon} size={24} color={colors.text} />
+    </Pressable>
+  );
+}
+
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    headerLinks: { flexDirection: 'row', gap: 16 },
-    headerLink: { fontSize: 16, fontWeight: '600', paddingHorizontal: 8 },
+    headerIcons: { flexDirection: 'row', gap: 4 },
     devButton: {
       marginTop: 24,
       padding: 12,
-      borderRadius: 8,
+      borderRadius: t.radius.m,
       borderWidth: 1,
+      borderColor: t.colors.border,
       borderStyle: 'dashed',
       alignItems: 'center',
     },

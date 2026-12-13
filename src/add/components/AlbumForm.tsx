@@ -191,7 +191,7 @@ function Field(props: {
         multiline={props.multiline}
         editable={props.editable ?? true}
         keyboardType={props.keyboardType ?? 'default'}
-        style={[styles.input, props.multiline && styles.multiline, props.editable === false && styles.readOnly]}
+        style={[props.multiline && styles.multiline, props.editable === false && styles.readOnly]}
       />
       {props.hint ? <Text style={styles.hint}>{props.hint}</Text> : null}
       {props.error ? <Text style={styles.error}>{props.error}</Text> : null}
@@ -206,14 +206,6 @@ const makeStyles = (t: Theme) =>
     coverButtons: { gap: 8 },
     field: { gap: 4 },
     label: { fontWeight: '600' },
-    input: {
-      borderWidth: 1,
-      borderColor: t.colors.border,
-      borderRadius: 6,
-      paddingHorizontal: 10,
-      paddingVertical: 8,
-      backgroundColor: t.colors.surface,
-    },
     multiline: { minHeight: 100, textAlignVertical: 'top' },
     readOnly: { backgroundColor: t.colors.surfaceAlt, color: t.colors.textMuted },
     hint: { color: t.colors.textMuted, fontSize: 12 },
@@ -224,23 +216,31 @@ const makeStyles = (t: Theme) =>
       paddingHorizontal: 16,
       borderRadius: 16,
       borderWidth: 1,
-      borderColor: t.colors.primary,
+      borderColor: t.colors.border,
+      backgroundColor: t.colors.surface,
     },
-    formatSelected: { backgroundColor: t.colors.primary },
+    formatSelected: { backgroundColor: t.colors.primary, borderColor: t.colors.primary },
     formatSelectedText: { color: t.colors.onPrimary },
     secondary: {
-      paddingVertical: 8,
-      paddingHorizontal: 12,
-      borderRadius: 6,
+      minHeight: 48,
+      paddingVertical: 12,
+      paddingHorizontal: 20,
+      borderRadius: t.radius.m,
       borderWidth: 1,
       borderColor: t.colors.border,
+      backgroundColor: t.colors.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     primary: {
-      marginTop: 8,
-      padding: 14,
-      borderRadius: 8,
+      flexGrow: 1,
+      minHeight: 48,
+      paddingVertical: 12,
+      paddingHorizontal: 20,
+      borderRadius: t.radius.m,
       backgroundColor: t.colors.primary,
       alignItems: 'center',
+      justifyContent: 'center',
     },
-    primaryText: { color: t.colors.onPrimary, fontWeight: '700' },
+    primaryText: { color: t.colors.onPrimary, fontWeight: '600', fontSize: 16 },
   });

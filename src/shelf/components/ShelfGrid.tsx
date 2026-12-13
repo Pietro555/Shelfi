@@ -4,6 +4,7 @@ import type { ShelfItem } from '../types';
 import { AlbumCover } from './AlbumCover';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
+import { EmptyState } from '@/ui/EmptyState';
 import { Text } from '@/ui/Text';
 
 const COLUMNS = 2;
@@ -37,7 +38,7 @@ export function ShelfGrid({
       numColumns={COLUMNS}
       contentContainerStyle={styles.content}
       columnWrapperStyle={styles.row}
-      ListEmptyComponent={<Text style={styles.empty}>{emptyText}</Text>}
+      ListEmptyComponent={<EmptyState text={emptyText} />}
       ListHeaderComponent={ListHeaderComponent ?? undefined}
       keyboardShouldPersistTaps="handled"
       ListFooterComponent={ListFooterComponent ?? undefined}
@@ -67,8 +68,7 @@ const makeStyles = (t: Theme) =>
   StyleSheet.create({
     content: { padding: GAP, gap: GAP, flexGrow: 1 },
     row: { gap: GAP },
-    caption: { paddingTop: 4 },
-    title: { fontWeight: '600' },
-    artist: { color: t.colors.textMuted },
-    empty: { textAlign: 'center', marginTop: 48, fontSize: 16, color: t.colors.textMuted },
+    caption: { paddingTop: t.space(2), gap: 2 },
+    title: { fontWeight: '600', fontSize: 15 },
+    artist: { color: t.colors.textMuted, fontSize: 13 },
   });

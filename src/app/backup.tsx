@@ -2,10 +2,9 @@ import { File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { fetchBioForArtist } from '@/add/services';
-import { APP_VERSION } from '@/appVersion';
 import { fillMissingArtistImages } from '@/artistBio/fillMissingImages';
 import { fillReportMessage } from '@/artistBio/fillReportMessage';
 import { readImageBase64, saveBackupToFolder, saveImageBase64, writeBackupFile } from '@/backup/backupFiles';
@@ -18,6 +17,7 @@ import { useDb } from '@/db/DbProvider';
 import { listShelf } from '@/shelf/repository';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 
 type Busy = null | 'export' | 'save' | 'import' | 'images';
@@ -127,69 +127,83 @@ export default function BackupScreen() {
     <ScrollView contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: 'Kopia zapasowa' }} />
 
-      <Text style={styles.section}>Eksport</Text>
-      <Text style={styles.text}>
-        Cała kolekcja z okładkami w jednym pliku. „Zapisz na telefonie” pozwala wybrać folder (np. Pobrane),
-        „Udostępnij” wysyła plik na Dysk Google, mailem albo na inny telefon.
-      </Text>
-      <Action label="Zapisz na telefonie" busy={busy === 'save'} disabled={busy !== null} onPress={saveToPhone} />
-      <Action label="Udostępnij kopię" busy={busy === 'export'} disabled={busy !== null} onPress={exportCollection} />
+      <View style={styles.card}>
+        <Text style={styles.section}>Eksport</Text>
+        <Text style={styles.text}>
+          Cała kolekcja z okładkami w jednym pliku. „Zapisz na telefonie” pozwala wybrać folder (np. Pobrane),
+          „Udostępnij” wysyła plik na Dysk Google, mailem albo na inny telefon.
+        </Text>
+        <Button
+          label="Zapisz na telefonie"
+          icon="download-outline"
+          busy={busy === 'save'}
+          disabled={busy !== null}
+          onPress={saveToPhone}
+        />
+        <Button
+          label="Udostępnij kopię"
+          icon="share-social-outline"
+          variant="secondary"
+          busy={busy === 'export'}
+          disabled={busy !== null}
+          onPress={exportCollection}
+        />
+      </View>
 
-      <Text style={styles.section}>Import</Text>
-      <Text style={styles.text}>Wczytaj plik kopii. „Scal” dodaje brakujące płyty, „Zastąp” podmienia całą półkę.</Text>
-      <Action label="Importuj z pliku" busy={busy === 'import'} disabled={busy !== null} onPress={importCollection} />
+      <View style={styles.card}>
+        <Text style={styles.section}>Import</Text>
+        <Text style={styles.text}>
+          Wczytaj plik kopii. „Scal” dodaje brakujące płyty, „Zastąp” podmienia całą półkę.
+        </Text>
+        <Button
+          label="Importuj z pliku"
+          icon="folder-open-outline"
+          variant="secondary"
+          busy={busy === 'import'}
+          disabled={busy !== null}
+          onPress={importCollection}
+        />
+      </View>
 
-      <Text style={styles.section}>Zdjęcia artystów</Text>
-      <Text style={styles.text}>
-        Pobiera z Wikipedii zdjęcia artystów, którzy jeszcze ich nie mają (wymaga internetu).
-      </Text>
-      <Action
-        label="Pobierz brakujące zdjęcia artystów"
-        busy={busy === 'images'}
-        disabled={busy !== null}
-        onPress={fillImages}
-      />
+      <View style={styles.card}>
+        <Text style={styles.section}>Zdjęcia artystów</Text>
+        <Text style={styles.text}>
+          Pobiera z Wikipedii zdjęcia artystów, którzy jeszcze ich nie mają (wymaga internetu).
+        </Text>
+        <Button
+          label="Pobierz brakujące zdjęcia"
+          icon="image-outline"
+          variant="secondary"
+          busy={busy === 'images'}
+          disabled={busy !== null}
+          onPress={fillImages}
+        />
+      </View>
 
       {message ? <Text style={styles.message}>{message}</Text> : null}
-
-      <Text style={styles.version}>Shelfi {APP_VERSION}</Text>
     </ScrollView>
-  );
-}
-
-function Action({
-  label,
-  busy,
-  disabled,
-  onPress,
-}: {
-  label: string;
-  busy: boolean;
-  disabled: boolean;
-  onPress: () => void;
-}) {
-  const styles = useThemedStyles(makeStyles);
-  return (
-    <Pressable
-      style={[styles.button, disabled && styles.disabled]}
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-    >
-      {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{label}</Text>}
-    </Pressable>
   );
 }
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    content: { padding: 16, gap: 8 },
+    content: { padding: 16, gap: 12 },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-    section: { fontSize: 18, fontWeight: '600', marginTop: 16 },
-    text: { color: t.colors.textMuted },
-    button: { padding: 14, borderRadius: 8, backgroundColor: t.colors.primary, alignItems: 'center', minHeight: 48 },
-    disabled: { opacity: 0.5 },
-    buttonText: { color: t.colors.onPrimary, fontWeight: '700' },
-    version: { marginTop: 32, color: t.colors.textMuted, textAlign: 'center' },
-    message: { marginTop: 16, padding: 12, borderRadius: 8, backgroundColor: t.colors.surfaceAlt, textAlign: 'center' },
+    card: {
+      backgroundColor: t.colors.surface,
+      borderRadius: t.radius.l,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      padding: 16,
+      gap: 10,
+    },
+    section: { fontSize: 17, fontWeight: '700' },
+    text: { color: t.colors.textMuted, lineHeight: 20 },
+    message: {
+      padding: 12,
+      borderRadius: t.radius.m,
+      backgroundColor: t.colors.surfaceAlt,
+      textAlign: 'center',
+      overflow: 'hidden',
+    },
   });

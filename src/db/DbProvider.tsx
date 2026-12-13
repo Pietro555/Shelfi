@@ -67,6 +67,7 @@ const makeStyles = (t: Theme) =>
       justifyContent: 'center',
       gap: 8,
       padding: 24,
+      backgroundColor: t.colors.background,
     },
     title: { fontSize: 18, fontWeight: '600' },
     message: { color: t.colors.textMuted, textAlign: 'center' },

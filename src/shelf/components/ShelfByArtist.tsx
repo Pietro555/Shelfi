@@ -5,6 +5,7 @@ import { AlbumCover } from './AlbumCover';
 import { ArtistAvatar } from './ArtistAvatar';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
+import { EmptyState } from '@/ui/EmptyState';
 import { Text } from '@/ui/Text';
 
 interface Props {
@@ -35,7 +36,7 @@ export function ShelfByArtist({ groups, onPress, ListHeaderComponent, emptyText 
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={ListHeaderComponent ?? undefined}
-      ListEmptyComponent={<Text style={styles.empty}>{emptyText}</Text>}
+      ListEmptyComponent={<EmptyState text={emptyText} />}
       renderItem={({ item: group }) =>
         group.items.length > 1 ? (
           <View style={styles.card}>
@@ -88,13 +89,19 @@ export function ShelfByArtist({ groups, onPress, ListHeaderComponent, emptyText 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     content: { padding: 12, gap: 12, flexGrow: 1 },
-    card: { backgroundColor: t.colors.surface, borderRadius: 12, padding: 12, gap: 12 },
+    card: {
+      backgroundColor: t.colors.surface,
+      borderRadius: t.radius.l,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      padding: 12,
+      gap: 12,
+    },
     cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    row: { flexDirection: 'row', alignItems: 'center' },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     texts: { flex: 1, gap: 2 },
-    artist: { fontSize: 18, fontWeight: '700' },
+    artist: { fontSize: 17, fontWeight: '700' },
     title: { fontSize: 16, fontWeight: '700' },
     meta: { color: t.colors.textMuted },
     thumbs: { gap: 8 },
-    empty: { textAlign: 'center', marginTop: 48, fontSize: 16, color: t.colors.textMuted },
   });
