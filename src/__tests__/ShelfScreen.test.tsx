@@ -50,9 +50,12 @@ test('ikona widoku kompaktowego przełącza siatkę na listę z „Artysta · ro
   expect(screen.queryByText('Pink Floyd · 1979 · Winyl')).toBeNull();
 });
 
-test('widok kompaktowy nie zmienia widoku „Artyści”', async () => {
+test('widok kompaktowy nie zmienia widoku „Artyści”, a przełącznik jest tam ukryty', async () => {
   await render(<ShelfScreen />);
   await fireEvent.press(screen.getByLabelText('Widok kompaktowy'));
   await fireEvent.press(screen.getByText('Artyści'));
   expect(screen.queryByText('Pink Floyd · 1979 · Winyl')).toBeNull();
+  expect(screen.queryByLabelText('Widok normalny')).toBeNull();
+  await fireEvent.press(screen.getByText('Siatka'));
+  await fireEvent.press(screen.getByLabelText('Widok normalny'));
 });

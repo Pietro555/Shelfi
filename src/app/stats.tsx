@@ -51,18 +51,22 @@ export default function StatsScreen() {
         <Tile label="Winyle" value={stats.vinyl} />
       </View>
 
-      <Text style={styles.section}>Najczęstsi artyści</Text>
-      <View style={styles.card}>
-        {top.map((a, i) => (
-          <View key={a.name} style={[styles.row, i > 0 && styles.divider]}>
-            <Text style={styles.rank}>{i + 1}.</Text>
-            <Text style={styles.label} numberOfLines={1}>
-              {a.name}
-            </Text>
-            <Text style={styles.count}>{a.count}</Text>
+      {top.length > 0 ? (
+        <>
+          <Text style={styles.section}>Najczęstsi artyści</Text>
+          <View style={styles.card}>
+            {top.map((a, i) => (
+              <View key={a.name} style={[styles.row, i > 0 && styles.divider]}>
+                <Text style={styles.rank}>{i + 1}.</Text>
+                <Text style={styles.label} numberOfLines={1}>
+                  {a.name}
+                </Text>
+                <Text style={styles.count}>{a.count}</Text>
+              </View>
+            ))}
           </View>
-        ))}
-      </View>
+        </>
+      ) : null}
 
       <Text style={styles.section}>Dekady</Text>
       <View style={[styles.card, styles.bars]}>

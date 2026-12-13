@@ -56,7 +56,7 @@ export default function ShelfScreen() {
           headerRight: () => (
             <View style={styles.headerIcons}>
               <HeaderIcon icon="dice-outline" label="Losuj płytę" onPress={() => router.push('/random')} />
-              {density === 'compact' ? (
+              {filter.view === 'artists' ? null : density === 'compact' ? (
                 <HeaderIcon icon="grid-outline" label="Widok normalny" onPress={() => setDensity('normal')} />
               ) : (
                 <HeaderIcon icon="list-outline" label="Widok kompaktowy" onPress={() => setDensity('compact')} />

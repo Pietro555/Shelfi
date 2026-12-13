@@ -66,3 +66,22 @@ test('pusta półka → zera', () => {
   expect(topArtists(db)).toEqual([]);
   expect(countArtists(db)).toBe(0);
 });
+
+test('ręcznie dodane płyty tego samego artysty (bez mbid, różna wielkość liter) liczą się jednemu artyście', () => {
+  const db = createTestDb();
+  const manual = (title: string, name: string): NewAlbum => ({
+    source: 'MANUAL',
+    title,
+    artists: [{ artist: { name } }],
+    tracks: [],
+  });
+  addAlbum(db, manual('M1', 'Pink Floyd'));
+  addAlbum(db, manual('M2', 'Pink Floyd'));
+  addAlbum(db, manual('M3', 'pink floyd'));
+  addAlbum(db, manual('M4', 'Queen'));
+  expect(topArtists(db)).toEqual([
+    { name: 'Pink Floyd', count: 3 },
+    { name: 'Queen', count: 1 },
+  ]);
+  expect(countArtists(db)).toBe(2);
+});

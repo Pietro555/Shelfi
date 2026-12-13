@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
@@ -32,15 +32,20 @@ export default function RandomScreen() {
   const [format, setFormat] = useState<RandomFormat>('ALL');
   const [picked, setPicked] = useState<ShelfItem | null>(null);
 
+  // Format w refie: odświeżenie po powrocie (np. po edycji lub usunięciu płyty) losuje w wybranym formacie.
+  const formatRef = useRef<RandomFormat>('ALL');
+
   useFocusEffect(
     useCallback(() => {
       const all = listShelf(db);
       setItems(all);
-      setPicked((prev) => (prev && all.some((i) => i.id === prev.id) ? prev : pickRandom(all, 'ALL')));
+      // Ta sama płyta ze świeżymi danymi, a gdy zniknęła z półki – nowe losowanie.
+      setPicked((prev) => all.find((i) => i.id === prev?.id) ?? pickRandom(all, formatRef.current));
     }, [db]),
   );
 
   const changeFormat = (next: RandomFormat) => {
+    formatRef.current = next;
     setFormat(next);
     setPicked(pickRandom(items, next));
   };

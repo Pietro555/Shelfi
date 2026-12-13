@@ -1,7 +1,8 @@
-import { countDistinct, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import { albumArtists, artists } from '@/db/schema';
 import type { ShelfDb } from '@/db/types';
+import { foldText } from '@/shelf/filterShelf';
 import type { ShelfItem } from '@/shelf/types';
 
 export interface ShelfStats {
@@ -41,18 +42,34 @@ export function computeStats(items: ShelfItem[]): ShelfStats {
   };
 }
 
-/** Najczęstsi artyści: płyta kilku wykonawców liczy się każdemu z nich; remis – alfabetycznie. */
-export function topArtists(db: ShelfDb, limit = 5): { name: string; count: number }[] {
+/**
+ * Płyty na artystę. Artyści o tej samej nazwie (bez wielkości liter i diakrytyków, jak w widoku „Artyści”)
+ * to jeden artysta – ręcznie dodane płyty tworzą osobne wiersze artystów bez mbid.
+ */
+function albumsPerArtist(db: ShelfDb): { name: string; count: number }[] {
   const rows = db
-    .select({ name: artists.name, count: countDistinct(albumArtists.albumId) })
+    .select({ albumId: albumArtists.albumId, name: artists.name })
     .from(albumArtists)
     .innerJoin(artists, eq(albumArtists.artistId, artists.id))
-    .groupBy(artists.id)
     .all();
-  return rows.sort((a, b) => b.count - a.count || collator.compare(a.name, b.name)).slice(0, limit);
+  const byKey = new Map<string, { name: string; albums: Set<string> }>();
+  for (const { albumId, name } of rows) {
+    const key = foldText(name.trim());
+    const entry = byKey.get(key) ?? { name, albums: new Set<string>() };
+    entry.albums.add(albumId);
+    byKey.set(key, entry);
+  }
+  return [...byKey.values()].map(({ name, albums }) => ({ name, count: albums.size }));
+}
+
+/** Najczęstsi artyści: płyta kilku wykonawców liczy się każdemu z nich; remis – alfabetycznie. */
+export function topArtists(db: ShelfDb, limit = 5): { name: string; count: number }[] {
+  return albumsPerArtist(db)
+    .sort((a, b) => b.count - a.count || collator.compare(a.name, b.name))
+    .slice(0, limit);
 }
 
 /** Liczba artystów, którzy mają na półce co najmniej jedną płytę. */
 export function countArtists(db: ShelfDb): number {
-  return db.select({ n: countDistinct(albumArtists.artistId) }).from(albumArtists).get()?.n ?? 0;
+  return albumsPerArtist(db).length;
 }
