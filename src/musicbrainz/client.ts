@@ -141,6 +141,19 @@ export function createMusicBrainzClient(opts: Options = {}) {
       };
     },
 
+    /**
+     * Linki do odsłuchu z wszystkich wydań grupy. Linki Spotify/YouTube są zwykle przy wydaniu cyfrowym,
+     * a nie przy CD czy winylu, więc samo wydanie z półki często ich nie ma.
+     */
+    async getReleaseGroupLinks(releaseGroupMbid: string) {
+      const json = (await getJson('release', {
+        'release-group': releaseGroupMbid,
+        inc: 'url-rels',
+        limit: '100',
+      })) as { releases?: MbRelease[] };
+      return streamingLinks((json.releases ?? []).flatMap((r) => r.relations ?? []));
+    },
+
     /** Gatunki grupy wydań (zwykle pełniejsze niż gatunki pojedynczego wydania). */
     async getReleaseGroupGenres(mbid: string): Promise<MbGenre[]> {
       const json = (await getJson(`release-group/${encodeURIComponent(mbid)}`, { inc: 'genres' })) as {

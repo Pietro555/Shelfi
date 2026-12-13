@@ -24,6 +24,7 @@ function deps(over: Partial<DetailsDeps> = {}): DetailsDeps {
   return {
     getReleaseDetails: async () => ({ genres: [], spotifyUrl: null, youtubeUrl: null, releaseGroupMbid: null }),
     getReleaseGroupGenres: async () => [],
+    getReleaseGroupLinks: async () => ({ spotifyUrl: null, youtubeUrl: null }),
     ...over,
   };
 }
@@ -117,6 +118,42 @@ test('błąd gatunków grupy wydań = płyta nieuzupełniona (do ponowienia)', a
   );
   expect(getAlbum(db, id)?.genres).toBeNull();
   expect(report.failed).toBe(1);
+});
+
+test('płyta z gatunkami, ale bez linku – tylko linki z grupy wydań (np. z wydania cyfrowego)', async () => {
+  const id = addAlbum(db, mbAlbum('r1', { genres: ['rock'] }));
+  const getReleaseDetails = jest.fn();
+  const report = await fillMissingDetails(
+    db,
+    deps({
+      getReleaseDetails,
+      getReleaseGroupLinks: async (rg) =>
+        rg === 'rg-r1'
+          ? { spotifyUrl: 'https://open.spotify.com/album/s', youtubeUrl: null }
+          : { spotifyUrl: null, youtubeUrl: null },
+    }),
+  );
+  expect(getReleaseDetails).not.toHaveBeenCalled();
+  expect(getAlbum(db, id)).toMatchObject({ genres: ['rock'], spotifyUrl: 'https://open.spotify.com/album/s' });
+  expect(report).toMatchObject({ missing: 1, filled: 1 });
+});
+
+test('nowa płyta: gdy wydanie nie ma linku, sprawdzana jest grupa wydań', async () => {
+  const id = addAlbum(db, mbAlbum('r1'));
+  await fillMissingDetails(
+    db,
+    deps({
+      getReleaseGroupLinks: async () => ({ spotifyUrl: null, youtubeUrl: 'https://music.youtube.com/y' }),
+    }),
+  );
+  expect(getAlbum(db, id)).toMatchObject({ genres: [], youtubeUrl: 'https://music.youtube.com/y' });
+});
+
+test('płyta z gatunkami, a grupa też bez linków – bez błędu i bez zmian', async () => {
+  const id = addAlbum(db, mbAlbum('r1', { genres: ['rock'] }));
+  const report = await fillMissingDetails(db, deps());
+  expect(report).toMatchObject({ missing: 1, filled: 0, failed: 0 });
+  expect(getAlbum(db, id)).toMatchObject({ genres: ['rock'], spotifyUrl: null });
 });
 
 describe('detailsFillMessage', () => {

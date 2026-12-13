@@ -42,6 +42,7 @@ function deps(overrides: Partial<ExtrasDeps> = {}): ExtrasDeps {
     findDiscImage: async () => null,
     downloadDiscImage: async () => null,
     fetchReleaseGroupGenres: async () => [],
+    fetchReleaseGroupLinks: async () => ({ spotifyUrl: null, youtubeUrl: null }),
     ...overrides,
   };
 }
@@ -290,6 +291,53 @@ describe('gatunki grupy wydań', () => {
 
   test('applyExtrasPatch ustawia gatunki', () => {
     expect(applyExtrasPatch(release, { kind: 'genres', genres: ['rock'] }).genres).toEqual(['rock']);
+  });
+});
+
+describe('linki z grupy wydań', () => {
+  test('wydanie (np. CD) bez linków – linki z innych wydań grupy', async () => {
+    const { patches } = await run(
+      release,
+      deps({
+        fetchReleaseGroupLinks: async (rg) =>
+          rg === 'rg'
+            ? { spotifyUrl: 'https://open.spotify.com/album/s', youtubeUrl: null }
+            : { spotifyUrl: null, youtubeUrl: null },
+      }),
+    );
+    expect(patches).toContainEqual({ kind: 'links', spotifyUrl: 'https://open.spotify.com/album/s', youtubeUrl: null });
+  });
+
+  test('wydanie ma oba linki – bez zapytania o grupę', async () => {
+    const fetchReleaseGroupLinks = jest.fn();
+    await run(
+      { ...release, spotifyUrl: 'https://open.spotify.com/album/a', youtubeUrl: 'https://music.youtube.com/b' },
+      deps({ fetchReleaseGroupLinks }),
+    );
+    expect(fetchReleaseGroupLinks).not.toHaveBeenCalled();
+  });
+
+  test('link wydania ma pierwszeństwo przed linkiem grupy', () => {
+    const album = { ...release, spotifyUrl: 'https://open.spotify.com/album/own' };
+    expect(
+      applyExtrasPatch(album, {
+        kind: 'links',
+        spotifyUrl: 'https://open.spotify.com/album/group',
+        youtubeUrl: 'https://music.youtube.com/g',
+      }),
+    ).toMatchObject({ spotifyUrl: 'https://open.spotify.com/album/own', youtubeUrl: 'https://music.youtube.com/g' });
+  });
+
+  test('błąd zapytania – bez łatki', async () => {
+    const { patches } = await run(
+      release,
+      deps({
+        fetchReleaseGroupLinks: async () => {
+          throw new Error('MB');
+        },
+      }),
+    );
+    expect(patches.filter((p) => p.kind === 'links')).toEqual([]);
   });
 });
 

@@ -61,6 +61,7 @@ export default function EnrichScreen() {
           {
             getReleaseDetails: musicBrainz.getReleaseDetails,
             getReleaseGroupGenres: musicBrainz.getReleaseGroupGenres,
+            getReleaseGroupLinks: musicBrainz.getReleaseGroupLinks,
           },
           (done, total) => setDetailsProgress(total > 0 ? `Uzupełniam ${done} z ${total}…` : null),
         );

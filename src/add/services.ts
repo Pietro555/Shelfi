@@ -28,6 +28,7 @@ export function extrasDeps(db: ShelfDb): ExtrasDeps {
     findDiscImage,
     downloadDiscImage,
     fetchReleaseGroupGenres: musicBrainz.getReleaseGroupGenres,
+    fetchReleaseGroupLinks: musicBrainz.getReleaseGroupLinks,
   };
 }
 

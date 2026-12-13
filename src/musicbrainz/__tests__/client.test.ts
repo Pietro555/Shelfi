@@ -227,3 +227,23 @@ test('getReleaseDetails: lekkie zapytanie o gatunki, linki i grupę wydań', asy
     releaseGroupMbid: 'rg',
   });
 });
+
+test('getReleaseGroupLinks: linki z wszystkich wydań grupy (np. cyfrowego, gdy CD ich nie ma)', async () => {
+  const { fetch, calls } = fakeFetch({
+    releases: [
+      { id: 'cd', relations: [] },
+      { id: 'digital', relations: [{ type: 'free streaming', url: { resource: 'https://open.spotify.com/album/s' } }] },
+      { id: 'yt', relations: [{ type: 'free streaming', url: { resource: 'https://music.youtube.com/playlist?list=y' } }] },
+    ],
+  });
+  const links = await createMusicBrainzClient({ fetch, ...noWait() }).getReleaseGroupLinks('rg');
+  const url = new URL(calls[0].url);
+  expect(url.pathname).toBe('/ws/2/release');
+  expect(url.searchParams.get('release-group')).toBe('rg');
+  expect(url.searchParams.get('inc')).toBe('url-rels');
+  expect(url.searchParams.get('limit')).toBe('100');
+  expect(links).toEqual({
+    spotifyUrl: 'https://open.spotify.com/album/s',
+    youtubeUrl: 'https://music.youtube.com/playlist?list=y',
+  });
+});
