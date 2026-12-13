@@ -1,14 +1,17 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import { pickRandom, type RandomFormat } from '@/random/pickRandom';
+import { spinDelays, spinFrames } from '@/random/spin';
 import { artistYear } from '@/shelf/albumMeta';
 import { AlbumCover } from '@/shelf/components/AlbumCover';
 import { Chips } from '@/shelf/components/ShelfToolbar';
 import { listShelf } from '@/shelf/repository';
 import type { ShelfItem } from '@/shelf/types';
+import { useTheme } from '@/theme/ThemeProvider';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Button } from '@/ui/Button';
@@ -22,55 +25,138 @@ const FORMATS: { value: RandomFormat; label: string }[] = [
   { value: 'CD', label: 'Tylko CD' },
 ];
 
-/** „Czego dziś posłuchać?” – losowa płyta z półki. */
+/** Liczba okładek przewijanych w animacji (ok. 2 s). */
+const SPIN_FRAMES = 14;
+
+/** „Czego dziś posłuchać?” – losowanie płyty z półki dopiero po naciśnięciu „Losuj”, z animacją. */
 export default function RandomScreen() {
   const styles = useThemedStyles(makeStyles);
+  const theme = useTheme();
   const db = useDb();
   const { width } = useWindowDimensions();
   const bottomPadding = useBottomPadding(16);
   const [items, setItems] = useState<ShelfItem[]>([]);
   const [format, setFormat] = useState<RandomFormat>('ALL');
+  /** Okładka pokazywana w trakcie animacji. */
+  const [frame, setFrame] = useState<ShelfItem | null>(null);
+  /** Wynik losowania (po zakończeniu animacji). */
   const [picked, setPicked] = useState<ShelfItem | null>(null);
+  const spinning = frame !== null;
 
-  // Format w refie: odświeżenie po powrocie (np. po edycji lub usunięciu płyty) losuje w wybranym formacie.
-  const formatRef = useRef<RandomFormat>('ALL');
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [scale] = useState(() => new Animated.Value(1));
+  const [reveal] = useState(() => new Animated.Value(0));
+
+  const stopSpin = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    setFrame(null);
+  }, []);
+  useEffect(() => stopSpin, [stopSpin]);
 
   useFocusEffect(
     useCallback(() => {
       const all = listShelf(db);
       setItems(all);
-      // Ta sama płyta ze świeżymi danymi, a gdy zniknęła z półki – nowe losowanie.
-      setPicked((prev) => all.find((i) => i.id === prev?.id) ?? pickRandom(all, formatRef.current));
+      // Ta sama płyta ze świeżymi danymi; gdy zniknęła z półki – brak wyniku.
+      setPicked((prev) => all.find((i) => i.id === prev?.id) ?? null);
     }, [db]),
   );
 
+  const candidates = items.filter((i) => format === 'ALL' || i.format === format);
+
   const changeFormat = (next: RandomFormat) => {
-    formatRef.current = next;
+    stopSpin();
     setFormat(next);
-    setPicked(pickRandom(items, next));
+    setPicked(null);
   };
-  const again = () => setPicked(pickRandom(items, format, picked?.id));
+
+  const spin = () => {
+    const final = pickRandom(items, format, picked?.id);
+    if (!final) return;
+    const frames = spinFrames(candidates, final, SPIN_FRAMES);
+    const delays = spinDelays(SPIN_FRAMES);
+    setPicked(null);
+    reveal.setValue(0);
+
+    const show = (i: number) => {
+      setFrame(frames[i]);
+      if (i === frames.length - 1) {
+        timer.current = setTimeout(() => {
+          timer.current = null;
+          setFrame(null);
+          setPicked(final);
+          scale.setValue(0.85);
+          Animated.parallel([
+            Animated.spring(scale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
+            Animated.timing(reveal, { toValue: 1, duration: 250, useNativeDriver: true }),
+          ]).start();
+        }, delays[i]);
+        return;
+      }
+      // Krótkie „tyknięcie” okładki przy każdej zmianie.
+      scale.setValue(0.94);
+      Animated.timing(scale, { toValue: 1, duration: Math.min(delays[i], 120), useNativeDriver: true }).start();
+      timer.current = setTimeout(() => show(i + 1), delays[i]);
+    };
+    show(0);
+  };
+
   const cover = Math.min(width - 64, 320);
+  const shown = frame ?? picked;
+
+  if (items.length === 0) {
+    return <EmptyState text="Twoja półka jest pusta" />;
+  }
 
   return (
     <ScrollView contentContainerStyle={[styles.content, bottomPadding]}>
       <Chips options={FORMATS} selected={format} onSelect={changeFormat} />
-      {picked ? (
+      {candidates.length === 0 ? (
+        <EmptyState text="Brak płyt w tym formacie" />
+      ) : (
         <View style={styles.pick}>
-          <AlbumCover title={picked.title} coverPath={picked.coverPath} size={cover} />
-          <Text style={styles.title}>{picked.title}</Text>
-          <Text style={styles.meta}>{artistYear(picked)}</Text>
+          <Animated.View style={{ transform: [{ scale }] }}>
+            {shown ? (
+              <AlbumCover title={shown.title} coverPath={shown.coverPath} size={cover} />
+            ) : (
+              <View style={[styles.placeholder, { width: cover, height: cover }]}>
+                <Ionicons name="dice-outline" size={64} color={theme.colors.textMuted} />
+              </View>
+            )}
+          </Animated.View>
+          {picked ? (
+            <Animated.View style={[styles.texts, { opacity: reveal }]}>
+              <Text style={styles.title}>{picked.title}</Text>
+              <Text style={styles.meta}>{artistYear(picked)}</Text>
+            </Animated.View>
+          ) : (
+            <View style={styles.texts}>
+              <Text style={styles.meta}>
+                {spinning ? ' ' : 'Naciśnij „Losuj”, a Shelfi wybierze płytę'}
+              </Text>
+            </View>
+          )}
           <View style={styles.buttons}>
-            <Button
-              label="Otwórz płytę"
-              icon="disc-outline"
-              onPress={() => router.push({ pathname: '/album/[id]', params: { id: picked.id } })}
-            />
-            <Button label="Losuj jeszcze raz" icon="dice-outline" variant="secondary" onPress={again} />
+            {picked ? (
+              <>
+                <Button
+                  label="Otwórz płytę"
+                  icon="disc-outline"
+                  onPress={() => router.push({ pathname: '/album/[id]', params: { id: picked.id } })}
+                />
+                <Button label="Losuj jeszcze raz" icon="dice-outline" variant="secondary" onPress={spin} />
+              </>
+            ) : (
+              <Button
+                label={spinning ? 'Losuję…' : 'Losuj'}
+                icon="dice-outline"
+                onPress={spin}
+                disabled={spinning}
+              />
+            )}
           </View>
         </View>
-      ) : (
-        <EmptyState text={items.length === 0 ? 'Twoja półka jest pusta' : 'Brak płyt w tym formacie'} />
       )}
     </ScrollView>
   );
@@ -80,7 +166,16 @@ const makeStyles = (t: Theme) =>
   StyleSheet.create({
     content: { padding: t.space(4), gap: t.space(4) },
     pick: { alignItems: 'center', gap: t.space(2) },
-    title: { fontSize: 22, fontWeight: '700', textAlign: 'center', marginTop: t.space(2) },
+    placeholder: {
+      borderRadius: t.radius.m,
+      borderWidth: 2,
+      borderStyle: 'dashed',
+      borderColor: t.colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    texts: { alignItems: 'center', gap: t.space(1), marginTop: t.space(2), minHeight: 56 },
+    title: { fontSize: 22, fontWeight: '700', textAlign: 'center' },
     meta: { color: t.colors.textMuted, fontSize: 16, textAlign: 'center' },
     buttons: { alignSelf: 'stretch', gap: t.space(2), marginTop: t.space(4) },
   });

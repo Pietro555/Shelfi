@@ -17,6 +17,9 @@ podpowiedź „czego posłuchać” i statystyki kolekcji.
 3. **„Czego dziś posłuchać?”** Ikona kostki w nagłówku półki → ekran `/random`: wybór „Winyle i CD / Tylko winyle / Tylko CD”,
    duża okładka, tytuł, „Artysta · rok”, przyciski „Losuj jeszcze raz” i „Otwórz płytę”. Nie losuje tej samej
    płyty dwa razy pod rząd, gdy jest więcej niż jedna do wyboru. Brak płyt w formacie → komunikat.
+   Poprawka po teście Seby (2026-12-13): ekran startuje bez wyniku, losowanie dopiero po „Losuj”; animacja
+   ok. 2 s – okładki z puli przewijają się coraz wolniej (`src/random/spin.ts`), na końcu sprężynka i tytuł.
+   Zmiana formatu czyści wynik.
 4. **Statystyki.** Ekran `/stats`, wejście: Ustawienia → Dane → „Statystyki”. Liczba płyt i artystów, podział
    CD/winyle, 5 najczęstszych artystów (przy płytach kilku wykonawców liczy się każdy, z tabeli `album_artists`,
    ten sam artysta po nazwie jak w widoku „Artyści”;
