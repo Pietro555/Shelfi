@@ -10,6 +10,7 @@ import { availableBytes, deleteFiles, listBackupFiles, listImageFiles } from '@/
 import { buildStorageReport, type StorageReport } from '@/storage/storageReport';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
+import { ActionMessage, textFor, type ActionResult } from '@/ui/ActionMessage';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { useBottomPadding } from '@/ui/useBottomPadding';
@@ -49,6 +50,8 @@ function loadReport(db: ReturnType<typeof useDb>): StorageReport {
   });
 }
 
+type Action = ImageKind | 'orphans' | 'backups';
+
 const details = (count: number, bytes: number) => `${formatBytes(bytes)} · plików: ${count}`;
 
 /** Pamięć: ile miejsca zajmują dane Shelfi i zwalnianie go per kategoria. */
@@ -58,7 +61,7 @@ export default function StorageScreen() {
   const db = useDb();
   const [report, setReport] = useState<StorageReport | null>(null);
   const [free, setFree] = useState<number | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<ActionResult<Action> | null>(null);
 
   const [error, setError] = useState<string | null>(null);
 
@@ -91,7 +94,7 @@ export default function StorageScreen() {
   if (!report) {
     return error ? (
       <View style={styles.content}>
-        <Text style={styles.message}>{error}</Text>
+        <ActionMessage text={error} />
       </View>
     ) : null;
   }
@@ -104,7 +107,10 @@ export default function StorageScreen() {
   const clearKind = (kind: ImageKind) => {
     const before = report;
     deleteFiles(clearImages(db, kind));
-    setMessage(`Usunięto. Zwolniono ${freed(before)}. Pobierzesz je ponownie w „Uzupełnij dane płyt”.`);
+    setMessage({
+      action: kind,
+      text: `Usunięto. Zwolniono ${freed(before)}. Pobierzesz je ponownie w „Uzupełnij dane płyt”.`,
+    });
   };
 
   const confirmClear = (row: (typeof IMAGE_ROWS)[number]) => {
@@ -122,11 +128,11 @@ export default function StorageScreen() {
   };
 
   /** Lista plików liczona na nowo tuż przed kasowaniem (ekran mógł być otwarty długo). */
-  const clearFiles = (pick: (r: StorageReport) => string[]) => {
+  const clearFiles = (action: 'orphans' | 'backups', pick: (r: StorageReport) => string[]) => {
     const before = refresh();
     if (!before) return;
     deleteFiles(pick(before));
-    setMessage(`Usunięto. Zwolniono ${freed(before)}.`);
+    setMessage({ action, text: `Usunięto. Zwolniono ${freed(before)}.` });
   };
 
   return (
@@ -134,6 +140,7 @@ export default function StorageScreen() {
       <View style={styles.card}>
         <Text style={styles.total}>Shelfi zajmuje {formatBytes(report.totalBytes)}</Text>
         {free !== null ? <Text style={styles.text}>Wolne miejsce w telefonie: {formatBytes(free)}</Text> : null}
+        <ActionMessage text={error} />
       </View>
 
       {IMAGE_ROWS.map((row) => {
@@ -151,6 +158,7 @@ export default function StorageScreen() {
               disabled={usage.clearableCount === 0}
               onPress={() => confirmClear(row)}
             />
+            <ActionMessage text={textFor(message, row.kind)} />
           </View>
         );
       })}
@@ -167,8 +175,9 @@ export default function StorageScreen() {
           variant="danger"
           accessibilityLabel="Usuń: Nieużywane pliki"
           disabled={report.orphans.count === 0}
-          onPress={() => clearFiles((r) => r.orphans.uris)}
+          onPress={() => clearFiles('orphans', (r) => r.orphans.uris)}
         />
+        <ActionMessage text={textFor(message, 'orphans')} />
       </View>
 
       <View style={styles.card}>
@@ -183,8 +192,9 @@ export default function StorageScreen() {
           variant="danger"
           accessibilityLabel="Usuń: Pliki kopii do udostępnienia"
           disabled={report.backups.count === 0}
-          onPress={() => clearFiles((r) => r.backups.uris)}
+          onPress={() => clearFiles('backups', (r) => r.backups.uris)}
         />
+        <ActionMessage text={textFor(message, 'backups')} />
       </View>
 
       <View style={styles.card}>
@@ -192,9 +202,6 @@ export default function StorageScreen() {
         <Text style={styles.size}>{formatBytes(report.databaseBytes)}</Text>
         <Text style={styles.text}>Płyty, utwory i opisy artystów. Tej części nie da się wyczyścić.</Text>
       </View>
-
-      {message ? <Text style={styles.message}>{message}</Text> : null}
-      {error ? <Text style={styles.message}>{error}</Text> : null}
     </ScrollView>
   );
 }
@@ -214,11 +221,4 @@ const makeStyles = (t: Theme) =>
     section: { fontSize: 17, fontWeight: '700' },
     size: { fontSize: 15, fontWeight: '600' },
     text: { color: t.colors.textMuted, lineHeight: 20 },
-    message: {
-      padding: 12,
-      borderRadius: t.radius.m,
-      backgroundColor: t.colors.surfaceAlt,
-      textAlign: 'center',
-      overflow: 'hidden',
-    },
   });

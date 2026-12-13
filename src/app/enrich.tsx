@@ -13,11 +13,13 @@ import { detailsFillMessage, fillMissingDetails } from '@/details/fillMissingDet
 import { discFillMessage, fillMissingDiscImages } from '@/disc/fillMissingDiscImages';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
+import { ActionMessage, textFor, type ActionResult } from '@/ui/ActionMessage';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { useBottomPadding } from '@/ui/useBottomPadding';
 
-type Busy = null | 'covers' | 'images' | 'discs' | 'details';
+type Action = 'covers' | 'images' | 'discs' | 'details';
+type Busy = null | Action;
 
 /** Uzupełnianie danych płyt z internetu: okładki, zdjęcia artystów i płyt, gatunki i linki do odsłuchu. */
 export default function EnrichScreen() {
@@ -25,16 +27,16 @@ export default function EnrichScreen() {
   const bottomPadding = useBottomPadding(16);
   const db = useDb();
   const [busy, setBusy] = useState<Busy>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<ActionResult<Action> | null>(null);
   const [detailsProgress, setDetailsProgress] = useState<string | null>(null);
 
-  const run = async (kind: Exclude<Busy, null>, job: () => Promise<string>) => {
+  const run = async (kind: Action, job: () => Promise<string>) => {
     setBusy(kind);
     setMessage(null);
     try {
-      setMessage(await job());
+      setMessage({ action: kind, text: await job() });
     } catch (e) {
-      setMessage(`Coś poszło nie tak: ${e instanceof Error ? e.message : e}`);
+      setMessage({ action: kind, text: `Coś poszło nie tak: ${e instanceof Error ? e.message : e}` });
     } finally {
       setBusy(null);
     }
@@ -103,6 +105,7 @@ export default function EnrichScreen() {
           disabled={busy !== null}
           onPress={fillCovers}
         />
+        <ActionMessage text={textFor(message, 'covers')} />
       </View>
 
       <View style={styles.card}>
@@ -118,6 +121,7 @@ export default function EnrichScreen() {
           disabled={busy !== null}
           onPress={fillImages}
         />
+        <ActionMessage text={textFor(message, 'images')} />
       </View>
 
       <View style={styles.card}>
@@ -134,6 +138,7 @@ export default function EnrichScreen() {
           disabled={busy !== null}
           onPress={fillDiscImages}
         />
+        <ActionMessage text={textFor(message, 'discs')} />
       </View>
 
       <View style={styles.card}>
@@ -151,9 +156,8 @@ export default function EnrichScreen() {
           onPress={fillDetails}
         />
         {detailsProgress ? <Text style={styles.text}>{detailsProgress}</Text> : null}
+        <ActionMessage text={textFor(message, 'details')} />
       </View>
-
-      {message ? <Text style={styles.message}>{message}</Text> : null}
     </ScrollView>
   );
 }
@@ -171,11 +175,4 @@ const makeStyles = (t: Theme) =>
     },
     section: { fontSize: 17, fontWeight: '700' },
     text: { color: t.colors.textMuted, lineHeight: 20 },
-    message: {
-      padding: 12,
-      borderRadius: t.radius.m,
-      backgroundColor: t.colors.surfaceAlt,
-      textAlign: 'center',
-      overflow: 'hidden',
-    },
   });
