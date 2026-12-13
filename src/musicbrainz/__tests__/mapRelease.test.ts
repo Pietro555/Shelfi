@@ -50,3 +50,9 @@ test('mapRelease rozpoznaje winyl', () => {
   const vinyl = { ...full, media: [{ ...full.media[0], format: '12" Vinyl' }] };
   expect(mapRelease(vinyl).format).toBe('VINYL');
 });
+
+test('mapRelease podpowiada kolor winylu z opisu wydania, ale nie dla CD', () => {
+  const vinyl = { ...full, disambiguation: 'red vinyl', media: [{ ...full.media[0], format: '12" Vinyl' }] };
+  expect(mapRelease(vinyl).discColor).toBe('red');
+  expect(mapRelease({ ...full, disambiguation: 'red vinyl' }).discColor).toBeNull();
+});

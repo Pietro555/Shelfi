@@ -1,3 +1,4 @@
+import { guessDiscColor } from '@/disc/discColors';
 import type { NewAlbum } from '@/shelf/types';
 
 import type { MbArtistCredit, MbRelease, ReleaseCandidate } from './types';
@@ -51,6 +52,7 @@ export function mapRelease(json: unknown): NewAlbum {
     label: firstLabel(release),
     barcode: release.barcode || null,
     format: isVinyl ? 'VINYL' : 'CD',
+    discColor: isVinyl ? guessDiscColor(release.disambiguation) : null,
     artists: (release['artist-credit'] ?? []).map((credit, i, all) => ({
       artist: {
         mbid: credit.artist?.id ?? null,

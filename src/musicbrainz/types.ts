@@ -28,6 +28,8 @@ export interface MbRelease {
   id: string;
   score?: number;
   title?: string;
+  /** Krótki opis wydania (np. „red vinyl”, „remaster”). */
+  disambiguation?: string;
   date?: string;
   country?: string | null;
   barcode?: string | null;
