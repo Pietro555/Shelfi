@@ -10,24 +10,33 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 ## Funkcje
 
 - **Dodawanie płyt** – skan kodu kreskowego aparatem, wyszukiwanie po tytule i artyście w MusicBrainz
-  albo ręczne wpisanie płyty spoza bazy.
-- **Szczegóły płyty** – okładka, lista utworów z czasami, opis i zdjęcie artysty z Wikipedii.
+  (wyniki według trafności, filtr CD/winyle) albo ręczne wpisanie płyty spoza bazy.
+- **Skan seryjny** – zeskanuj kilka płyt pod rząd, a potem dodaj z listy wszystkie znalezione naraz.
+- **Szczegóły płyty** – okładka, lista utworów z czasami, linki „Posłuchaj” (Spotify, YouTube Music),
+  opis i zdjęcie artysty z Wikipedii.
+- **Ekran artysty** – dyskografia z MusicBrainz z zaznaczeniem płyt z półki i filtrem „Brakuje”.
 - **Płyta wysuwana z okładki** – animacja po wejściu w album; zdjęcie płyty z Cover Art Archive albo rysowana
   płyta (CD lub winyl w wybranym kolorze).
 - **Półka** – siatka okładek albo widok według artystów, wyszukiwanie, filtr CD/winyle, sortowanie.
-- **Kopia zapasowa** – cała kolekcja z okładkami w jednym pliku; przeniesienie na inny telefon.
+- **Losowanie** – płyta wybrana losowo z kolekcji, gdy nie wiesz, czego posłuchać.
+- **Statystyki** – liczba płyt i artystów, podział na formaty i dekady, najczęstsi artyści.
+- **Uzupełnij dane płyt** – dociągnięcie brakujących okładek, zdjęć, gatunków i linków do odsłuchu dla płyt z półki.
+- **Kopia zapasowa** – cała kolekcja z okładkami w jednym pliku (zapis w folderze lub udostępnienie),
+  przeniesienie na inny telefon i opcjonalne przypomnienie o zrobieniu kopii.
+- **Pamięć** – ile miejsca zajmują dane Shelfi i zwalnianie go według kategorii.
+- **Aktualizacje** – raz na dobę sprawdzenie, czy w GitHub Releases jest nowsza wersja, z linkiem do pobrania.
 - **Wygląd** – motyw automatyczny (jak system), jasny, ciemny i różowy.
 
 ## Instalacja
 
 Gotowy plik `shelfi-X.Y.Z.apk` jest w zakładce **Releases** repozytorium. Po pobraniu na telefon trzeba
-zezwolić na instalację z tego źródła. Kolejne wersje instalują się jako aktualizacja z zachowaniem danych.
+zezwolić na instalację z tego źródła. Kolejne wersje instalują się jako aktualizacja z zachowaniem danych;
+aplikacja sama informuje, gdy pojawi się nowsze wydanie.
 
 ## Dla programisty
 
-Stack: Expo SDK 58, React Native, TypeScript, Expo Router, expo-sqlite + Drizzle ORM, Jest
-
-- React Native Testing Library. Wymagany Node 24 LTS (`.nvmrc`).
+Stack: Expo SDK 58, React Native, TypeScript, Expo Router, expo-sqlite + Drizzle ORM, expo-camera,
+Jest + React Native Testing Library. Wymagany Node 24 LTS (`.nvmrc`).
 
 ```bash
 npm ci
