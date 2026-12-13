@@ -1,5 +1,6 @@
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { FORMAT_LABEL } from '../albumMeta';
 import type { ArtistGroup } from '../groupByArtist';
 import { AlbumCover } from './AlbumCover';
 import { ArtistAvatar } from './ArtistAvatar';
@@ -15,8 +16,6 @@ interface Props {
   ListHeaderComponent?: React.JSX.Element | null;
   emptyText?: string;
 }
-
-const FORMAT_LABEL = { CD: 'CD', VINYL: 'Winyl' } as const;
 
 /** „1 płyta”, „3 płyty”, „5 płyt”, „12 płyt”, „22 płyty”. */
 export function albumCountLabel(n: number): string {
