@@ -21,7 +21,8 @@ function migrationsWithRecreate(): string {
       'PRAGMA foreign_keys=OFF;',
       'CREATE TABLE `__new_albums` (`id` text PRIMARY KEY NOT NULL, `mbid` text, `release_group_mbid` text, ' +
         '`source` text NOT NULL, `title` text NOT NULL, `year` integer, `label` text, `barcode` text, ' +
-        "`format` text DEFAULT 'CD' NOT NULL, `cover_path` text, `added_at` integer NOT NULL, `notes` text);",
+        "`format` text DEFAULT 'CD' NOT NULL, `cover_path` text, `added_at` integer NOT NULL, `notes` text, " +
+        '`disc_image_path` text, `disc_color` text);',
       'INSERT INTO `__new_albums` SELECT * FROM `albums`;',
       'DROP TABLE `albums`;',
       'ALTER TABLE `__new_albums` RENAME TO `albums`;',

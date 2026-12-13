@@ -2,8 +2,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { AlbumDetails } from '../types';
-import { AlbumCover } from './AlbumCover';
 import { ArtistAvatar } from './ArtistAvatar';
+import { CoverWithDisc } from '@/disc/CoverWithDisc';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Button } from '@/ui/Button';
@@ -36,7 +36,7 @@ export function AlbumDetailsView({ album, onDelete, actions }: Props) {
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 16 + bottom }]}>
       <View style={styles.header}>
-        <AlbumCover title={album.title} coverPath={album.coverPath} size={220} />
+        <CoverWithDisc album={album} size={200} />
         <Text style={styles.title}>{album.title}</Text>
         <Text style={styles.artist}>{album.artistCredit}</Text>
         {meta ? <Text style={styles.meta}>{meta}</Text> : null}

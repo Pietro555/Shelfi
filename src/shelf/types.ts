@@ -1,6 +1,20 @@
 export type AlbumFormat = 'CD' | 'VINYL';
 export type AlbumSource = 'MUSICBRAINZ' | 'MANUAL';
 
+/** Kolor płyty winylowej (lista i nazwy w `@/disc/discColors`). */
+export type DiscColor =
+  | 'black'
+  | 'white'
+  | 'red'
+  | 'blue'
+  | 'green'
+  | 'yellow'
+  | 'orange'
+  | 'purple'
+  | 'pink'
+  | 'clear'
+  | 'marbled';
+
 export interface ArtistInput {
   mbid?: string | null;
   name: string;
@@ -34,6 +48,8 @@ export interface NewAlbum {
   barcode?: string | null;
   format?: AlbumFormat;
   coverPath?: string | null;
+  discImagePath?: string | null;
+  discColor?: DiscColor | null;
   notes?: string | null;
   /** Kolejność w tablicy = kolejność w opisie albumu. */
   artists: { artist: ArtistInput; joinPhrase?: string | null }[];
@@ -54,6 +70,8 @@ export interface ShelfItem {
 
 export interface AlbumDetails extends ShelfItem {
   mbid: string | null;
+  discImagePath: string | null;
+  discColor: DiscColor | null;
   label: string | null;
   barcode: string | null;
   source: AlbumSource;
@@ -86,6 +104,8 @@ export interface AlbumEdit {
   format: AlbumFormat;
   /** Podane (także `null`) – zastępuje okładkę; pominięte – bez zmian. */
   coverPath?: string | null;
+  /** Podane (także `null`) – zastępuje kolor płyty; pominięte – bez zmian. */
+  discColor?: DiscColor | null;
   /** Podane – zastępuje wszystkie utwory; pominięte – bez zmian. */
   tracks?: TrackInput[];
 }

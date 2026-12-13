@@ -1,16 +1,17 @@
 import type { ShelfDb } from '@/db/types';
+import type { DiscColor } from '@/shelf/types';
 
-import type { BackupAlbum, BackupV1 } from './types';
+import type { BackupAlbum, Backup } from './types';
 
 /**
- * Cała półka jako kopia v1. `readImage` zwraca base64 pliku albo `null`; brak pliku lub błąd odczytu
+ * Cała półka jako kopia v2. `readImage` zwraca base64 pliku albo `null`; brak pliku lub błąd odczytu
  * nie przerywa eksportu (album trafia do kopii bez obrazu).
  */
 export async function exportBackup(
   db: ShelfDb,
   readImage: (path: string) => Promise<string | null>,
   now: Date = new Date(),
-): Promise<BackupV1> {
+): Promise<Backup> {
   const read = async (path: string | null) => (path ? await readImage(path).catch(() => null) : null);
 
   const rows = db.query.albums
@@ -35,6 +36,7 @@ export async function exportBackup(
   const albums: BackupAlbum[] = [];
   for (const row of rows) {
     const cover = await read(row.coverPath);
+    const disc = await read(row.discImagePath);
     const artists: BackupAlbum['artists'] = [];
     for (const aa of row.albumArtists) {
       const a = aa.artist;
@@ -67,10 +69,12 @@ export async function exportBackup(
       addedAt: row.addedAt,
       notes: row.notes,
       cover: cover ? { mime: 'image/jpeg', base64: cover } : null,
+      discColor: (row.discColor as DiscColor | null) ?? null,
+      disc: disc ? { mime: 'image/jpeg', base64: disc } : null,
       artists,
       tracks: row.tracks.map((t) => ({ discNo: t.discNo, position: t.position, title: t.title, lengthMs: t.lengthMs })),
     });
   }
 
-  return { app: 'shelfi', version: 1, exportedAt: now.toISOString(), albums };
+  return { app: 'shelfi', version: 2, exportedAt: now.toISOString(), albums };
 }

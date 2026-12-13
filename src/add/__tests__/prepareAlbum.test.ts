@@ -84,3 +84,46 @@ test('błąd pobierania zdjęcia artysty nie blokuje albumu', async () => {
   expect(album.artists[0].artist.imagePath ?? null).toBeNull();
   expect(album.artists[0].artist.bio).toBe('Opis');
 });
+
+test('prepareAlbum pobiera zdjęcie płyty, a jego błąd nie blokuje dodania', async () => {
+  const base = {
+    mb: mb(),
+    fetchBio: async () => null,
+    downloadCover: async () => null,
+    downloadArtistImage: async () => null,
+  };
+  const ok = await prepareAlbum('rel', {
+    ...base,
+    findDiscImage: async (mbid) => (mbid === 'rel' ? 'https://ia/m.jpg' : null),
+    downloadDiscImage: async (url) => (url === 'https://ia/m.jpg' ? 'file:///disc.jpg' : null),
+  });
+  expect(ok.discImagePath).toBe('file:///disc.jpg');
+
+  const failed = await prepareAlbum('rel', {
+    ...base,
+    findDiscImage: async () => 'https://ia/m.jpg',
+    downloadDiscImage: async () => {
+      throw new Error('offline');
+    },
+  });
+  expect(failed.discImagePath).toBeNull();
+});
+
+test('okładka i zdjęcie płyty pobierają się równolegle (podgląd nie czeka dwa razy)', async () => {
+  let discStarted = false;
+  const album = await prepareAlbum('rel', {
+    mb: mb(),
+    fetchBio: async () => null,
+    downloadArtistImage: async () => null,
+    downloadCover: async () => {
+      await Promise.resolve();
+      return discStarted ? '/c.jpg' : 'po-kolei';
+    },
+    findDiscImage: async () => {
+      discStarted = true;
+      return null;
+    },
+    downloadDiscImage: async () => null,
+  });
+  expect(album.coverPath).toBe('/c.jpg');
+});

@@ -10,6 +10,7 @@ const values: AlbumFormValues = {
   tracksText: 'A 1:00\nB',
   notes: ' ',
   coverUri: '/c.jpg',
+  discColor: 'red',
 };
 
 test('formToNewAlbum tworzy album MANUAL bez mbid', () => {
@@ -22,6 +23,7 @@ test('formToNewAlbum tworzy album MANUAL bez mbid', () => {
     label: null,
     notes: null,
     format: 'VINYL',
+    discColor: 'red',
     coverPath: '/saved.jpg',
     artists: [{ artist: { name: 'Zespół' } }],
     tracks: [
@@ -51,6 +53,8 @@ test('albumToForm odtwarza wartości formularza', () => {
     format: 'CD',
     source: 'MANUAL',
     coverPath: null,
+    discImagePath: null,
+    discColor: null,
     notes: null,
     addedAt: 0,
     artistImagePath: null,
@@ -66,9 +70,16 @@ test('albumToForm odtwarza wartości formularza', () => {
     tracksText: 'A 1:00',
     notes: '',
     coverUri: null,
+    discColor: null,
   });
 });
 
 test('formToNewAlbum zapisuje kod kreskowy, gdy podany', () => {
   expect(formToNewAlbum(values, null, '5099750442227').barcode).toBe('5099750442227');
+});
+
+test('kolor płyty: zapis dla winylu, dla CD zawsze null', () => {
+  expect(formToEdit(values, null).discColor).toBe('red');
+  expect(formToEdit({ ...values, format: 'CD' }, null).discColor).toBeNull();
+  expect(formToNewAlbum({ ...values, format: 'CD' }, null).discColor).toBeNull();
 });

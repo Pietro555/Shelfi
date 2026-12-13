@@ -7,6 +7,7 @@ import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { EmptyState } from '@/ui/EmptyState';
 import { Text } from '@/ui/Text';
+import { useBottomPadding } from '@/ui/useBottomPadding';
 
 interface Props {
   groups: ArtistGroup[];
@@ -29,11 +30,13 @@ export function albumCountLabel(n: number): string {
 /** Półka pogrupowana po artyście: karta z miniaturami dla kilku płyt, wiersz dla jednej. */
 export function ShelfByArtist({ groups, onPress, ListHeaderComponent, emptyText = 'Twoja półka jest pusta' }: Props) {
   const styles = useThemedStyles(makeStyles);
+  const bottomPadding = useBottomPadding(12);
   return (
     <FlatList
       data={groups}
       keyExtractor={(g) => g.items[0].id}
-      contentContainerStyle={styles.content}
+      testID="shelf-list"
+      contentContainerStyle={[styles.content, bottomPadding]}
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={ListHeaderComponent ?? undefined}
       ListEmptyComponent={<EmptyState text={emptyText} />}

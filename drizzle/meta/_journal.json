@@ -15,6 +15,13 @@
       "when": 1797104643661,
       "tag": "0001_colorful_vargas",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797127155764,
+      "tag": "0002_lonely_felicia_hardy",
+      "breakpoints": true
     }
   ]
 }

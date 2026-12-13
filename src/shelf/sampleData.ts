@@ -32,6 +32,8 @@ export const sampleAlbums: NewAlbum[] = [
     mbid: 'sample-the-wall',
     source: 'MUSICBRAINZ',
     title: 'The Wall',
+    format: 'VINYL',
+    discColor: 'red',
     year: 1979,
     label: 'Harvest',
     artists: [{ artist: { mbid: 'sample-pink-floyd', name: 'Pink Floyd' } }],

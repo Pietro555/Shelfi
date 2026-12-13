@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { loadReleaseForShelf } from '@/add/services';
+import { previewFilePaths } from '@/add/previewFiles';
 import { usePreviewCoverCleanup } from '@/add/usePreviewCoverCleanup';
 import { deletePreviewFiles } from '@/covers/coverFiles';
 import { useDb } from '@/db/DbProvider';
@@ -41,10 +42,8 @@ export default function ReleasePreviewScreen() {
     };
   }, [mbid]);
 
-  // Okładka i zdjęcia artystów pobrane do podglądu – kasowane, gdy płyta nie zostanie dodana.
-  const previewFiles = album
-    ? [album.coverPath, ...album.artists.map((c) => c.artist.imagePath)].filter(Boolean).join('\n') || null
-    : null;
+  // Pliki pobrane do podglądu – kasowane, gdy płyta nie zostanie dodana.
+  const previewFiles = album ? previewFilePaths(album) : null;
   const { markAdded } = usePreviewCoverCleanup(previewFiles, deletePreviewFiles);
 
   if (error) {
@@ -113,6 +112,8 @@ function previewDetails(a: NewAlbum): AlbumDetails {
     format: a.format ?? 'CD',
     source: a.source,
     coverPath: a.coverPath ?? null,
+    discImagePath: a.discImagePath ?? null,
+    discColor: a.discColor ?? null,
     notes: a.notes ?? null,
     addedAt: 0,
     artistImagePath: a.artists[0]?.artist.imagePath ?? null,

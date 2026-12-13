@@ -4,27 +4,30 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
-import { fetchBioForArtist } from '@/add/services';
+import { downloadDiscImage, fetchBioForArtist, findDiscImage } from '@/add/services';
 import { fillMissingArtistImages } from '@/artistBio/fillMissingImages';
 import { fillReportMessage } from '@/artistBio/fillReportMessage';
 import { readImageBase64, saveBackupToFolder, saveImageBase64, writeBackupFile } from '@/backup/backupFiles';
 import { exportBackup } from '@/backup/exportBackup';
 import { importBackup, type ImportMode } from '@/backup/importBackup';
 import { BackupFormatError, parseBackup } from '@/backup/parseBackup';
-import type { BackupV1 } from '@/backup/types';
+import type { Backup } from '@/backup/types';
 import { deleteCoverFile, downloadImageFile } from '@/covers/coverFiles';
+import { discFillMessage, fillMissingDiscImages } from '@/disc/fillMissingDiscImages';
 import { useDb } from '@/db/DbProvider';
 import { listShelf } from '@/shelf/repository';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
+import { useBottomPadding } from '@/ui/useBottomPadding';
 
-type Busy = null | 'export' | 'save' | 'import' | 'images';
+type Busy = null | 'export' | 'save' | 'import' | 'images' | 'discs';
 
 /** Kopia zapasowa: eksport kolekcji do pliku, import (scal/zastąp) i uzupełnianie zdjęć artystów. */
 export default function BackupScreen() {
   const styles = useThemedStyles(makeStyles);
+  const bottomPadding = useBottomPadding(16);
   const db = useDb();
   const [busy, setBusy] = useState<Busy>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -71,7 +74,7 @@ export default function BackupScreen() {
       return `Kopia zapisana na telefonie (${decodeURIComponent(uri.split('/').pop() ?? '')}). Płyty w kopii: ${backup.albums.length}.`;
     });
 
-  const doImport = (backup: BackupV1, mode: ImportMode) =>
+  const doImport = (backup: Backup, mode: ImportMode) =>
     run('import', async () => {
       // Import jest synchroniczny i potrafi trwać kilka sekund: najpierw pozwól wyrenderować spinner.
       await new Promise((r) => setTimeout(r, 50));
@@ -87,7 +90,7 @@ export default function BackupScreen() {
         : `Półka zastąpiona. Płyty z kopii: ${result.added}.`;
     });
 
-  const confirmReplace = (backup: BackupV1) => {
+  const confirmReplace = (backup: Backup) => {
     const current = listShelf(db).length;
     Alert.alert(
       `Zastąpić całą półkę (płyty: ${current})?`,
@@ -123,8 +126,14 @@ export default function BackupScreen() {
       return fillReportMessage(report);
     });
 
+  const fillDiscImages = () =>
+    run('discs', async () => {
+      const report = await fillMissingDiscImages(db, { findDiscImage, download: downloadDiscImage });
+      return discFillMessage(report);
+    });
+
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView contentContainerStyle={[styles.content, bottomPadding]}>
       <Stack.Screen options={{ title: 'Kopia zapasowa' }} />
 
       <View style={styles.card}>
@@ -177,6 +186,22 @@ export default function BackupScreen() {
           busy={busy === 'images'}
           disabled={busy !== null}
           onPress={fillImages}
+        />
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.section}>Zdjęcia płyt</Text>
+        <Text style={styles.text}>
+          Pobiera z Cover Art Archive zdjęcia samych płyt (CD lub winylu), jeśli ktoś je tam dodał (wymaga internetu).
+          Pozostałe płyty są rysowane.
+        </Text>
+        <Button
+          label="Pobierz brakujące zdjęcia płyt"
+          icon="disc-outline"
+          variant="secondary"
+          busy={busy === 'discs'}
+          disabled={busy !== null}
+          onPress={fillDiscImages}
         />
       </View>
 
