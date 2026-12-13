@@ -72,7 +72,13 @@ export default function ShelfScreen() {
         <ShelfSearch query={filter.query} onChange={(query) => setFilter({ ...filter, query })} />
       ) : null}
       {filter.view === 'artists' ? (
-        <ShelfByArtist groups={groups} onPress={openAlbum} ListHeaderComponent={toolbar} emptyText={emptyText} />
+        <ShelfByArtist
+          groups={groups}
+          onPress={openAlbum}
+          onArtistPress={(name) => router.push({ pathname: '/artist/[name]', params: { name } })}
+          ListHeaderComponent={toolbar}
+          emptyText={emptyText}
+        />
       ) : density === 'compact' ? (
         <ShelfList
           items={visible}

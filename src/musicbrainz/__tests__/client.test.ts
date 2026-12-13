@@ -201,3 +201,16 @@ describe('ponawianie przy chwilowych błędach', () => {
     expect((error as Error).message).toBe('3 próby: Brak połączenia z internetem (unexpected end of stream)');
   });
 });
+
+test('browseReleaseGroups pyta o albumy i EP-ki artysty stronami po 100', async () => {
+  const { fetch, calls } = fakeFetch({ 'release-groups': [] });
+  await createMusicBrainzClient({ fetch, ...noWait() }).browseReleaseGroups('abc-123', 200);
+  const url = new URL(calls[0].url);
+  expect(url.origin + url.pathname).toBe('https://musicbrainz.org/ws/2/release-group');
+  expect(url.searchParams.get('artist')).toBe('abc-123');
+  expect(url.searchParams.get('type')).toBe('album|ep');
+  expect(url.searchParams.get('limit')).toBe('100');
+  expect(url.searchParams.get('offset')).toBe('200');
+  expect(url.searchParams.get('fmt')).toBe('json');
+  expect(calls[0].headers['User-Agent']).toBe(USER_AGENT);
+});
