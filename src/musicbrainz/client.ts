@@ -79,12 +79,17 @@ export function createMusicBrainzClient(opts: Options = {}) {
   // Chwilowe błędy (zerwane połączenie keep-alive, 503/429 z limitu MusicBrainz) ponawiamy.
   async function getJson(path: string, params: Record<string, string>): Promise<unknown> {
     const url = `${BASE_URL}${path}?${new URLSearchParams({ ...params, fmt: 'json' }).toString()}`;
+    const reasons: string[] = [];
     for (let i = 1; ; i++) {
       try {
         return await attempt(url);
       } catch (e) {
-        if (!(e instanceof NetworkError) || i >= MAX_ATTEMPTS) {
+        if (!(e instanceof NetworkError)) {
           throw e;
+        }
+        reasons.push(e.message);
+        if (i >= MAX_ATTEMPTS) {
+          throw new NetworkError(attemptsSummary(reasons));
         }
         await sleep(RETRY_DELAY_MS * i);
       }
@@ -126,6 +131,14 @@ export function createMusicBrainzClient(opts: Options = {}) {
       return getJson(`artist/${encodeURIComponent(mbid)}`, { inc: 'url-rels' });
     },
   };
+}
+
+/** Powody wszystkich nieudanych prób (do diagnozy na telefonie); ten sam powód podany raz. */
+function attemptsSummary(reasons: string[]): string {
+  if (reasons.every((r) => r === reasons[0])) {
+    return `${reasons.length} próby: ${reasons[0]}`;
+  }
+  return reasons.map((r, i) => `próba ${i + 1}: ${r}`).join('; ');
 }
 
 const LUCENE_SPECIAL = /[+\-&|!(){}[\]^"~*?:\\/]/g;

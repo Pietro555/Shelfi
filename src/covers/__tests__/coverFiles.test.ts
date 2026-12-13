@@ -1,5 +1,5 @@
 import { USER_AGENT } from '@/musicbrainz/client';
-import { deletePreviewFiles, downloadCoverFile } from '../coverFiles';
+import { deleteCoverFile, downloadCoverFile } from '../coverFiles';
 
 const mockDownload = jest.fn();
 const mockDeleted: string[] = [];
@@ -40,10 +40,11 @@ test('pobieranie obrazów wysyła User-Agent Shelfi (Wikimedia odrzuca domyślny
   );
 });
 
-test('deletePreviewFiles kasuje każdą lokalną ścieżkę z listy, pomija puste i zdalne', () => {
+test('deleteCoverFile kasuje lokalny plik, pomija pustą ścieżkę i adres zdalny', () => {
   mockDeleted.length = 0;
-  deletePreviewFiles('file:///doc/covers/a.jpg\n\nhttps://x/y.jpg\nfile:///doc/covers/b.jpg');
-  expect(mockDeleted).toEqual(['file:///doc/covers/a.jpg', 'file:///doc/covers/b.jpg']);
-  deletePreviewFiles(null);
-  expect(mockDeleted).toHaveLength(2);
+  deleteCoverFile('file:///doc/covers/a.jpg');
+  deleteCoverFile('');
+  deleteCoverFile(null);
+  deleteCoverFile('https://x/y.jpg');
+  expect(mockDeleted).toEqual(['file:///doc/covers/a.jpg']);
 });

@@ -1,0 +1,94 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+
+// jest.mock jest wynoszony nad importy przez babel-jest, więc atrapy działają.
+import { router } from 'expo-router';
+import ReleasePreviewScreen from '@/app/add/release/[mbid]';
+import { useDb } from '@/db/DbProvider';
+import { deleteAlbum, getAlbum, listShelf } from '@/shelf/repository';
+import type { NewAlbum } from '@/shelf/types';
+
+jest.mock('expo-router', () => ({
+  router: { dismissTo: jest.fn(), push: jest.fn() },
+  Stack: { Screen: () => null },
+  useLocalSearchParams: () => ({ mbid: 'rel' }),
+}));
+
+jest.mock('@/db/DbProvider', () => {
+  const { createTestDb } = jest.requireActual('@/db/testing/testDb');
+  const db = createTestDb();
+  return { useDb: () => db };
+});
+
+jest.mock('@/covers/coverFiles', () => ({ deleteCoverFile: jest.fn() }));
+
+let mockCover: (path: string | null) => void = () => {};
+jest.mock('@/add/services', () => ({
+  loadRelease: async (): Promise<NewAlbum> => ({
+    mbid: 'rel',
+    source: 'MUSICBRAINZ',
+    title: 'Bridge Over Troubled Water',
+    artists: [{ artist: { mbid: null, name: 'Simon & Garfunkel' } }],
+    tracks: [{ position: 1, title: 'Bridge' }],
+  }),
+  extrasDeps: () => ({
+    knownArtist: () => null,
+    fetchBio: async () => null,
+    downloadArtistImage: async () => null,
+    downloadCover: () =>
+      new Promise<string | null>((r) => {
+        mockCover = r;
+      }),
+    findDiscImage: async () => null,
+    downloadDiscImage: async () => null,
+  }),
+}));
+
+// Wspólna baza atrapy useDb – każdy test zaczyna z pustą półką.
+beforeEach(() => {
+  const db = useDb();
+  for (const a of listShelf(db)) deleteAlbum(db, a.id);
+});
+
+const flush = () => act(async () => new Promise((r) => setTimeout(r, 0)));
+
+test('podgląd widać, zanim dotrze okładka; potem linia doładowania znika', async () => {
+  await render(<ReleasePreviewScreen />);
+  await flush();
+  expect(screen.getAllByText('Bridge Over Troubled Water').length).toBeGreaterThan(0);
+  expect(screen.getByText('Pobieram okładkę i opis artysty…')).toBeTruthy();
+  mockCover(null);
+  await flush();
+  expect(screen.queryByText('Pobieram okładkę i opis artysty…')).toBeNull();
+});
+
+test('„Dodaj” w trakcie doładowania czeka i dodaje płytę z okładką', async () => {
+  await render(<ReleasePreviewScreen />);
+  await flush();
+  await fireEvent.press(screen.getByText('Dodaj na półkę'));
+  expect(screen.getByText('Kończę pobieranie…')).toBeTruthy();
+  expect(router.dismissTo).not.toHaveBeenCalled();
+
+  mockCover('/f/cover.jpg');
+  await flush();
+  expect(router.dismissTo).toHaveBeenCalledWith('/');
+  const db = useDb();
+  const added = listShelf(db).find((a) => a.title === 'Bridge Over Troubled Water');
+  expect(added).toBeTruthy();
+  expect(getAlbum(db, added!.id)?.coverPath).toBe('/f/cover.jpg');
+});
+
+test('dwa szybkie stuknięcia w „Dodaj” dodają płytę raz, bez komunikatu o duplikacie', async () => {
+  (router.dismissTo as jest.Mock).mockClear();
+  await render(<ReleasePreviewScreen />);
+  await flush();
+  mockCover(null);
+  await flush();
+  const button = screen.getByText('Dodaj na półkę');
+  await act(async () => {
+    fireEvent.press(button);
+    fireEvent.press(button);
+  });
+  await flush();
+  expect(router.dismissTo).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText('Ta płyta jest już na półce.')).toBeNull();
+});

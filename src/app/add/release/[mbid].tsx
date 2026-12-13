@@ -1,11 +1,11 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { loadReleaseForShelf } from '@/add/services';
-import { previewFilePaths } from '@/add/previewFiles';
-import { usePreviewCoverCleanup } from '@/add/usePreviewCoverCleanup';
-import { deletePreviewFiles } from '@/covers/coverFiles';
+import { loadExtras } from '@/add/releaseExtras';
+import { extrasDeps, loadRelease } from '@/add/services';
+import { useReleasePreview } from '@/add/useReleasePreview';
+import { deleteCoverFile } from '@/covers/coverFiles';
 import { useDb } from '@/db/DbProvider';
 import { NetworkError } from '@/musicbrainz/client';
 import { AlbumDetailsView } from '@/shelf/components/AlbumDetailsView';
@@ -16,40 +16,33 @@ import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 
-/** Podgląd wydania z MusicBrainz przed dodaniem na półkę. */
+/** Podgląd wydania z MusicBrainz przed dodaniem na półkę. Okładka, płyta i opisy artystów doładowują się w tle. */
 export default function ReleasePreviewScreen() {
   const styles = useThemedStyles(makeStyles);
   const { mbid } = useLocalSearchParams<{ mbid: string }>();
   const db = useDb();
-  const [album, setAlbum] = useState<NewAlbum | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [duplicateId, setDuplicateId] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    loadReleaseForShelf(mbid).then(
-      (a) => !cancelled && setAlbum(a),
-      (e: unknown) =>
-        !cancelled &&
-        setError(
-          e instanceof NetworkError
-            ? `Nie udało się połączyć z MusicBrainz.\n(${e.message})`
-            : 'Nie udało się pobrać szczegółów płyty.',
-        ),
-    );
-    return () => {
-      cancelled = true;
+  const deps = useMemo(() => {
+    const extras = extrasDeps(db);
+    return {
+      loadRelease,
+      loadExtras: (album: NewAlbum, on: Parameters<typeof loadExtras>[2]) => loadExtras(album, extras, on),
+      deleteFile: deleteCoverFile,
     };
-  }, [mbid]);
-
-  // Pliki pobrane do podglądu – kasowane, gdy płyta nie zostanie dodana.
-  const previewFiles = album ? previewFilePaths(album) : null;
-  const { markAdded } = usePreviewCoverCleanup(previewFiles, deletePreviewFiles);
+  }, [db]);
+  const { album, error, extrasLoading, waitForExtras, markAdded } = useReleasePreview(mbid, deps);
+  const [duplicateId, setDuplicateId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  // Blokada natychmiastowa: `disabled` działa dopiero po ponownym renderze, a dwa stuknięcia mogą przyjść wcześniej.
+  const addingNow = useRef(false);
 
   if (error) {
     return (
       <View style={styles.center}>
-        <Text>{error}</Text>
+        <Text>
+          {error instanceof NetworkError
+            ? `Nie udało się połączyć z MusicBrainz.\n(${error.message})`
+            : 'Nie udało się pobrać szczegółów płyty.'}
+        </Text>
       </View>
     );
   }
@@ -62,12 +55,20 @@ export default function ReleasePreviewScreen() {
     );
   }
 
-  const add = () => {
+  // Naciśnięte w trakcie doładowania: czeka na okładkę i opisy (każdy dodatek ma limit czasu), potem dodaje.
+  const add = async () => {
+    if (addingNow.current) return;
+    addingNow.current = true;
+    setAdding(true);
+    const complete = await waitForExtras();
+    if (!complete) return; // ekran zamknięty w międzyczasie
     try {
-      addAlbum(db, album);
+      addAlbum(db, complete);
       markAdded();
       router.dismissTo('/');
     } catch (e) {
+      addingNow.current = false;
+      setAdding(false);
       if (e instanceof DuplicateAlbumError) {
         setDuplicateId(e.existingId);
       } else {
@@ -86,7 +87,21 @@ export default function ReleasePreviewScreen() {
       />
     </View>
   ) : (
-    <Button label="Dodaj na półkę" icon="add-circle-outline" onPress={add} style={styles.addButton} />
+    <View>
+      {extrasLoading ? (
+        <View style={styles.loading}>
+          <ActivityIndicator size="small" />
+          <Text style={styles.muted}>Pobieram okładkę i opis artysty…</Text>
+        </View>
+      ) : null}
+      <Button
+        label={adding ? 'Kończę pobieranie…' : 'Dodaj na półkę'}
+        icon="add-circle-outline"
+        onPress={() => void add()}
+        disabled={adding}
+        style={styles.addButton}
+      />
+    </View>
   );
 
   return (
@@ -148,6 +163,7 @@ const makeStyles = (t: Theme) =>
     muted: { color: t.colors.textMuted },
     duplicateText: { color: t.colors.warningText, fontWeight: '600' },
     addButton: { marginTop: 8 },
+    loading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 8 },
     duplicate: {
       marginTop: 8,
       gap: 8,

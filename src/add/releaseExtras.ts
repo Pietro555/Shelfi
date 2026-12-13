@@ -1,0 +1,141 @@
+import type { ArtistBio } from '@/artistBio/artistBio';
+import { coverUrls } from '@/covers/covers';
+import type { NewAlbum } from '@/shelf/types';
+
+import type { KnownArtist } from './knownArtist';
+
+/** Wynik jednego dodatku podglądu, stosowany do albumu przez `applyExtrasPatch`. */
+export type ExtrasPatch =
+  | { kind: 'cover'; path: string | null }
+  | { kind: 'disc'; path: string | null }
+  | {
+      kind: 'artist';
+      mbid: string;
+      bio: string;
+      bioLang: string | null;
+      bioSourceUrl: string | null;
+      imagePath: string | null;
+    };
+
+export interface ExtrasDeps {
+  /** Artysta z opisem już w bazie albo `null`. */
+  knownArtist: (mbid: string) => KnownArtist | null;
+  fetchBio: (mbid: string) => Promise<ArtistBio | null>;
+  /** Pobiera zdjęcie artysty do pliku; `null` albo wyjątek = bez zdjęcia. */
+  downloadArtistImage: (url: string) => Promise<string | null>;
+  downloadCover: (urls: string[]) => Promise<string | null>;
+  /** Adres zdjęcia płyty (Cover Art Archive) albo `null`. */
+  findDiscImage: (mbid: string) => Promise<string | null>;
+  downloadDiscImage: (url: string) => Promise<string | null>;
+  /** Limit czasu jednego dodatku (pobieranie plików samo go nie ma); domyślnie 20 s. */
+  timeoutMs?: number;
+}
+
+const DEFAULT_TIMEOUT_MS = 20000;
+
+interface Handlers {
+  patch: (p: ExtrasPatch) => void;
+  /** Plik pobrany do podglądu (do skasowania, gdy płyta nie zostanie dodana). Pliki z bazy tu nie trafiają. */
+  file: (path: string) => void;
+  /** Plik, który dotarł po limicie czasu: nie trafił do albumu, więc do skasowania od razu. */
+  discard: (path: string) => void;
+}
+
+/** Wynik albo `null` po limicie czasu; spóźniony plik trafia do `late`. Błąd = `null`. */
+function withTimeout(task: Promise<string | null>, ms: number, late: (path: string) => void): Promise<string | null> {
+  return new Promise((resolve) => {
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      resolve(null);
+    }, ms);
+    task.then(
+      (path) => {
+        clearTimeout(timer);
+        if (!timedOut) resolve(path);
+        else if (path) late(path);
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(null);
+      },
+    );
+  });
+}
+
+/**
+ * Okładka, zdjęcie płyty i opisy artystów – wszystko naraz, zaraz po pobraniu wydania. Każdy wynik trafia do
+ * `on.patch`, gdy tylko dotrze. Dodatki są opcjonalne: błąd kończy się łatką z `null` (albo brakiem łatki
+ * artysty), więc zwracana obietnica nigdy nie jest odrzucana.
+ */
+export async function loadExtras(album: NewAlbum, deps: ExtrasDeps, on: Handlers): Promise<void> {
+  const keep = (path: string | null) => {
+    if (path) on.file(path);
+    return path;
+  };
+  const mbid = album.mbid ?? null;
+  const ms = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const limited = (task: () => Promise<string | null>) => {
+    let started: Promise<string | null>;
+    try {
+      started = task();
+    } catch (e) {
+      started = Promise.reject(e);
+    }
+    return withTimeout(started, ms, on.discard);
+  };
+
+  const cover = (async () => {
+    const path = mbid ? await limited(() => deps.downloadCover(coverUrls(mbid, album.releaseGroupMbid ?? null))) : null;
+    on.patch({ kind: 'cover', path: keep(path) });
+  })();
+
+  const disc = (async () => {
+    const path = mbid
+      ? await limited(async () => {
+          const url = await deps.findDiscImage(mbid);
+          return url ? deps.downloadDiscImage(url) : null;
+        })
+      : null;
+    on.patch({ kind: 'disc', path: keep(path) });
+  })();
+
+  // Każdy artysta raz, nawet gdy występuje w opisie kilka razy („X feat. X”).
+  const artistMbids = [...new Set(album.artists.map((c) => c.artist.mbid).filter((m): m is string => !!m))];
+  const bios = artistMbids.map(async (artistMbid) => {
+    let known: KnownArtist | null = null;
+    try {
+      known = deps.knownArtist(artistMbid);
+    } catch {
+      known = null; // błąd odczytu bazy – pobieramy jak nowego
+    }
+    if (known) {
+      on.patch({ kind: 'artist', mbid: artistMbid, ...known });
+      return;
+    }
+    const bio = await deps.fetchBio(artistMbid).catch(() => null);
+    if (!bio) return;
+    const { imageUrl, ...text } = bio;
+    const imagePath = imageUrl ? await limited(() => deps.downloadArtistImage(imageUrl)) : null;
+    on.patch({ kind: 'artist', mbid: artistMbid, ...text, imagePath: keep(imagePath) });
+  });
+
+  await Promise.all([cover, disc, ...bios]);
+}
+
+/** Album z zastosowanym wynikiem dodatku (bez mutowania wejścia). */
+export function applyExtrasPatch(album: NewAlbum, p: ExtrasPatch): NewAlbum {
+  switch (p.kind) {
+    case 'cover':
+      return { ...album, coverPath: p.path };
+    case 'disc':
+      return { ...album, discImagePath: p.path };
+    case 'artist': {
+      const { kind: _kind, mbid, ...fields } = p;
+      return {
+        ...album,
+        artists: album.artists.map((c) => (c.artist.mbid === mbid ? { ...c, artist: { ...c.artist, ...fields } } : c)),
+      };
+    }
+  }
+}
