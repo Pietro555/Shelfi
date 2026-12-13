@@ -1,9 +1,10 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { AlbumDetails } from '../types';
 import { ArtistAvatar } from './ArtistAvatar';
 import { CoverWithDisc } from '@/disc/CoverWithDisc';
+import { listenLinks } from '@/listen/listenLinks';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Button } from '@/ui/Button';
@@ -30,6 +31,7 @@ export function AlbumDetailsView({ album, onDelete, actions }: Props) {
   const multiDisc = new Set(album.tracks.map((t) => t.discNo)).size > 1;
   const meta = [album.year, album.label, FORMAT_LABEL[album.format]].filter(Boolean).join(' · ');
   const bios = album.artists.filter((a) => a.bio);
+  const links = listenLinks(album);
   // Dolny margines na pasek nawigacji systemu (Android edge-to-edge), żeby nic go nie zasłaniał.
   const { bottom } = useSafeAreaInsets();
 
@@ -40,9 +42,37 @@ export function AlbumDetailsView({ album, onDelete, actions }: Props) {
         <Text style={styles.title}>{album.title}</Text>
         <Text style={styles.artist}>{album.artistCredit}</Text>
         {meta ? <Text style={styles.meta}>{meta}</Text> : null}
+        {album.genres?.length ? (
+          <View style={styles.genres}>
+            {album.genres.map((g) => (
+              <Text key={g} style={styles.genre}>
+                {g}
+              </Text>
+            ))}
+          </View>
+        ) : null}
       </View>
 
       {actions}
+
+      <View style={styles.listen}>
+        <Button
+          label="Spotify"
+          icon="musical-notes-outline"
+          variant="secondary"
+          accessibilityLabel="Posłuchaj w Spotify"
+          onPress={() => Linking.openURL(links.spotify).catch(() => {})}
+          style={styles.listenButton}
+        />
+        <Button
+          label="YouTube"
+          icon="logo-youtube"
+          variant="secondary"
+          accessibilityLabel="Posłuchaj w YouTube"
+          onPress={() => Linking.openURL(links.youtube).catch(() => {})}
+          style={styles.listenButton}
+        />
+      </View>
 
       <Text style={styles.section}>Utwory</Text>
       <View style={styles.card}>
@@ -89,6 +119,18 @@ const makeStyles = (t: Theme) =>
     title: { fontSize: 22, fontWeight: '700', textAlign: 'center', marginTop: 12 },
     artist: { fontSize: 16, textAlign: 'center', color: t.colors.accent, fontWeight: '600' },
     meta: { color: t.colors.textMuted },
+    genres: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 6 },
+    genre: {
+      fontSize: 13,
+      color: t.colors.text,
+      backgroundColor: t.colors.surfaceAlt,
+      borderRadius: 999,
+      paddingHorizontal: 10,
+      paddingVertical: 3,
+      overflow: 'hidden',
+    },
+    listen: { flexDirection: 'row', gap: 8, marginTop: 8 },
+    listenButton: { flex: 1 },
     section: {
       color: t.colors.textMuted,
       fontSize: 13,

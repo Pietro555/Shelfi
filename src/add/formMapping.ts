@@ -1,6 +1,7 @@
 import type { AlbumDetails, AlbumEdit, NewAlbum } from '@/shelf/types';
 
 import type { AlbumFormValues } from './components/AlbumForm';
+import { formatGenres, parseGenres } from './parseGenres';
 import { formatTracks, parseTracks } from './parseTracks';
 
 const orNull = (s: string) => s.trim() || null;
@@ -20,6 +21,7 @@ export function formToNewAlbum(v: AlbumFormValues, coverPath: string | null, bar
     format: v.format,
     discColor: vinylColor(v),
     coverPath,
+    genres: v.genres?.trim() ? parseGenres(v.genres) : null,
     artists: [{ artist: { name: v.artistName.trim() } }],
     tracks: parseTracks(v.tracksText),
   };
@@ -35,6 +37,8 @@ export function formToEdit(v: AlbumFormValues, coverPath: string | null): AlbumE
     format: v.format,
     discColor: vinylColor(v),
     coverPath,
+    // null = pole nietknięte przy płycie bez sprawdzonych gatunków – nie oznaczamy jej jako „brak gatunków”.
+    ...(v.genres !== null ? { genres: parseGenres(v.genres) } : {}),
     tracks: parseTracks(v.tracksText),
   };
 }
@@ -50,5 +54,6 @@ export function albumToForm(a: AlbumDetails): AlbumFormValues {
     notes: a.notes ?? '',
     coverUri: a.coverPath,
     discColor: a.discColor,
+    genres: a.genres ? formatGenres(a.genres) : null,
   };
 }
