@@ -60,6 +60,8 @@ function ThemedStack() {
         <Stack.Screen name="add/scan" options={{ title: 'Skanuj kod' }} />
         <Stack.Screen name="settings" options={{ title: 'Ustawienia' }} />
         <Stack.Screen name="backup" options={{ title: 'Kopia zapasowa' }} />
+        <Stack.Screen name="random" options={{ title: 'Czego dziś posłuchać?' }} />
+        <Stack.Screen name="stats" options={{ title: 'Statystyki' }} />
       </Stack>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
     </NavigationThemeProvider>

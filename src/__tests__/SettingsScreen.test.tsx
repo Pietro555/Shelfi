@@ -59,3 +59,10 @@ test('sekcja „O aplikacji”: prawa autorskie, wersja i źródła danych', asy
   expect(screen.getByText(/MusicBrainz/)).toBeOnTheScreen();
   expect(screen.getByText(/Wikipedia \(CC BY-SA\)/)).toBeOnTheScreen();
 });
+
+test('wiersz „Statystyki” otwiera ekran statystyk', async () => {
+  const { ui } = setup();
+  await render(ui);
+  await fireEvent.press(screen.getByLabelText('Statystyki'));
+  expect(router.push).toHaveBeenCalledWith('/stats');
+});

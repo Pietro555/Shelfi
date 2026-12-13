@@ -53,7 +53,7 @@ const makeStyles = (t: Theme) =>
 
 const CHOICES: ThemeChoice[] = ['auto', 'light', 'dark', 'pink'];
 
-/** Ustawienia: motyw, kopia zapasowa, wersja aplikacji. */
+/** Ustawienia: motyw, kopia zapasowa, statystyki, wersja aplikacji. */
 export default function SettingsScreen() {
   const theme = useTheme();
   const [choice, setChoice] = useThemeChoice();
@@ -93,6 +93,16 @@ export default function SettingsScreen() {
         >
           <Ionicons name="archive-outline" size={22} color={theme.colors.accent} />
           <Text style={styles.label}>Kopia zapasowa</Text>
+          <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} />
+        </Pressable>
+        <Pressable
+          style={[styles.row, styles.divider]}
+          onPress={() => router.push('/stats')}
+          accessibilityRole="button"
+          accessibilityLabel="Statystyki"
+        >
+          <Ionicons name="stats-chart-outline" size={22} color={theme.colors.accent} />
+          <Text style={styles.label}>Statystyki</Text>
           <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} />
         </Pressable>
       </View>

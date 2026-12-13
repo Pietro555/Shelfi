@@ -20,10 +20,10 @@ test('ShelfGrid pokazuje pustą półkę', async () => {
   expect(screen.getByText('Twoja półka jest pusta')).toBeOnTheScreen();
 });
 
-test('ShelfGrid pokazuje tytuł i artystę, a dotknięcie wywołuje onPress z id', async () => {
+test('ShelfGrid pokazuje tytuł oraz „Artysta · rok”, a dotknięcie wywołuje onPress z id', async () => {
   const onPress = jest.fn();
   await render(<ShelfGrid items={[item]} onPress={onPress} />);
-  expect(screen.getByText('The Beatles')).toBeOnTheScreen();
+  expect(screen.getByText('The Beatles · 1969')).toBeOnTheScreen();
   await fireEvent.press(screen.getAllByText('Abbey Road')[0]);
   expect(onPress).toHaveBeenCalledWith('a1');
 });
