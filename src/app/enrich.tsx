@@ -5,7 +5,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { downloadDiscImage, fetchBioForArtist, findDiscImage, musicBrainz } from '@/add/services';
 import { fillMissingArtistImages } from '@/artistBio/fillMissingImages';
 import { fillReportMessage } from '@/artistBio/fillReportMessage';
-import { downloadImageFile } from '@/covers/coverFiles';
+import { downloadCoverFile, downloadImageFile } from '@/covers/coverFiles';
+import { downloadCover } from '@/covers/covers';
+import { coverFillMessage, fillMissingCovers } from '@/covers/fillMissingCovers';
 import { useDb } from '@/db/DbProvider';
 import { detailsFillMessage, fillMissingDetails } from '@/details/fillMissingDetails';
 import { discFillMessage, fillMissingDiscImages } from '@/disc/fillMissingDiscImages';
@@ -15,9 +17,9 @@ import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { useBottomPadding } from '@/ui/useBottomPadding';
 
-type Busy = null | 'images' | 'discs' | 'details';
+type Busy = null | 'covers' | 'images' | 'discs' | 'details';
 
-/** Uzupełnianie danych płyt z internetu: zdjęcia artystów i płyt, gatunki i linki do odsłuchu. */
+/** Uzupełnianie danych płyt z internetu: okładki, zdjęcia artystów i płyt, gatunki i linki do odsłuchu. */
 export default function EnrichScreen() {
   const styles = useThemedStyles(makeStyles);
   const bottomPadding = useBottomPadding(16);
@@ -37,6 +39,14 @@ export default function EnrichScreen() {
       setBusy(null);
     }
   };
+
+  const fillCovers = () =>
+    run('covers', async () => {
+      const report = await fillMissingCovers(db, {
+        downloadCover: (urls) => downloadCover(urls, { download: downloadCoverFile }),
+      });
+      return coverFillMessage(report);
+    });
 
   const fillImages = () =>
     run('images', async () => {
@@ -77,6 +87,22 @@ export default function EnrichScreen() {
       <Text style={styles.text}>
         Dane pobierane z internetu dla płyt, które już są na półce. Nowe płyty dostają je przy dodawaniu.
       </Text>
+
+      <View style={styles.card}>
+        <Text style={styles.section}>Okładki</Text>
+        <Text style={styles.text}>
+          Pobiera z Cover Art Archive okładki płyt z MusicBrainz, które ich nie mają, np. po zwolnieniu pamięci
+          (wymaga internetu).
+        </Text>
+        <Button
+          label="Pobierz brakujące okładki"
+          icon="albums-outline"
+          variant="secondary"
+          busy={busy === 'covers'}
+          disabled={busy !== null}
+          onPress={fillCovers}
+        />
+      </View>
 
       <View style={styles.card}>
         <Text style={styles.section}>Zdjęcia artystów</Text>
