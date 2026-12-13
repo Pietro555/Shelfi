@@ -179,4 +179,25 @@ describe('ponawianie przy chwilowych błędach', () => {
     expect((error as Error).message).toContain('HTTP 503');
     expect(attempts()).toBe(3);
   });
+
+  test('różne powody prób – komunikat podaje każdą próbę', async () => {
+    const { fetch } = sequenceFetch(['throw', 503, 'throw'], searchText);
+    const error = await createMusicBrainzClient({ fetch, ...noWait() })
+      .searchReleases({ text: 'a' })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(NetworkError);
+    expect((error as Error).message).toBe(
+      'próba 1: Brak połączenia z internetem (unexpected end of stream); ' +
+        'próba 2: MusicBrainz jest chwilowo niedostępny (HTTP 503); ' +
+        'próba 3: Brak połączenia z internetem (unexpected end of stream)',
+    );
+  });
+
+  test('ten sam powód we wszystkich próbach – podany raz z liczbą prób', async () => {
+    const { fetch } = sequenceFetch(['throw'], searchText);
+    const error = await createMusicBrainzClient({ fetch, ...noWait() })
+      .searchReleases({ text: 'a' })
+      .catch((e: unknown) => e);
+    expect((error as Error).message).toBe('3 próby: Brak połączenia z internetem (unexpected end of stream)');
+  });
 });
