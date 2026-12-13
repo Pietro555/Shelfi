@@ -20,14 +20,19 @@ export interface BackupAlbum {
   discColor?: DiscColor | null;
   /** Zdjęcie płyty, od wersji 2. */
   disc?: { mime: 'image/jpeg'; base64: string } | null;
+  /** Od wersji 3 (brak = null, czyli nie sprawdzano). */
+  genres?: string[] | null;
+  spotifyUrl?: string | null;
+  youtubeUrl?: string | null;
   artists: { artist: BackupArtist; joinPhrase: string | null }[];
   tracks: TrackInput[];
 }
 
-/** Plik kopii zapasowej Shelfi: jeden JSON z danymi i obrazami w base64. Wersja 2 dodaje kolor i zdjęcie płyty. */
+/** Plik kopii zapasowej Shelfi: jeden JSON z danymi i obrazami w base64. Wersja 2 dodaje kolor i zdjęcie płyty,
+ * wersja 3 gatunki i linki do odsłuchu. */
 export interface Backup {
   app: 'shelfi';
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   exportedAt: string;
   albums: BackupAlbum[];
 }

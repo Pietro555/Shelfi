@@ -239,3 +239,19 @@ test('import odtwarza kolor i zdjęcie płyty; kopia bez tych pól (v1) daje nul
   expect(getAlbum(db, 'v')).toMatchObject({ discColor: 'green', discImagePath: 'file:///img/1-D.jpg' });
   expect(getAlbum(db, 'old')).toMatchObject({ discColor: null, discImagePath: null });
 });
+
+test('import odtwarza gatunki i linki; kopia bez tych pól (v1/v2) daje null', () => {
+  const db = createTestDb();
+  const { files } = fakeFiles();
+  importBackup(
+    db,
+    backup([
+      album({ id: 'g', title: 'G', genres: ['rock'], spotifyUrl: null, youtubeUrl: 'https://music.youtube.com/x' }),
+      album({ id: 'old', title: 'Stara' }),
+    ]),
+    'merge',
+    files,
+  );
+  expect(getAlbum(db, 'g')).toMatchObject({ genres: ['rock'], youtubeUrl: 'https://music.youtube.com/x' });
+  expect(getAlbum(db, 'old')).toMatchObject({ genres: null, spotifyUrl: null, youtubeUrl: null });
+});

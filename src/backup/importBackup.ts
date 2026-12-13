@@ -97,6 +97,9 @@ export function importBackup(db: ShelfDb, backup: Backup, mode: ImportMode, file
             coverPath: save(a.cover?.base64),
             discImagePath: save(a.disc?.base64),
             discColor: a.discColor ?? null,
+            genres: a.genres ?? null,
+            spotifyUrl: a.spotifyUrl ?? null,
+            youtubeUrl: a.youtubeUrl ?? null,
             artists: a.artists.map(({ artist: { image, ...artist }, joinPhrase }) => ({
               artist: { ...artist, imagePath: artistImage(artist.mbid, image) },
               joinPhrase,
