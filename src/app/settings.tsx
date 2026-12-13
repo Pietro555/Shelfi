@@ -1,9 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useMemo } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { COPYRIGHT, DATA_SOURCES } from '@/appInfo';
 import { APP_VERSION } from '@/appVersion';
+import { refreshBackupReminder, requestNotificationPermission } from '@/backupReminder/notifications';
+import { ReminderSettingsCard } from '@/backupReminder/ReminderSettingsCard';
+import { reminderStore } from '@/backupReminder/reminderStore';
+import { useDb } from '@/db/DbProvider';
 import { useTheme, useThemeChoice } from '@/theme/ThemeProvider';
 import { THEME_LABELS, THEMES, type Theme, type ThemeChoice } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
@@ -53,12 +58,14 @@ const makeStyles = (t: Theme) =>
 
 const CHOICES: ThemeChoice[] = ['auto', 'light', 'dark', 'pink'];
 
-/** Ustawienia: motyw, kopia zapasowa, statystyki, wersja aplikacji. */
+/** Ustawienia: motyw, kopia zapasowa, statystyki, przypomnienie o kopii, wersja aplikacji. */
 export default function SettingsScreen() {
   const theme = useTheme();
   const [choice, setChoice] = useThemeChoice();
   const styles = useThemedStyles(makeStyles);
   const bottomPadding = useBottomPadding(16);
+  const db = useDb();
+  const store = useMemo(() => (Platform.OS === 'web' ? null : reminderStore()), []);
 
   return (
     <ScrollView contentContainerStyle={[styles.content, bottomPadding]}>
@@ -106,6 +113,17 @@ export default function SettingsScreen() {
           <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} />
         </Pressable>
       </View>
+
+      {store ? (
+        <>
+          <Text style={styles.section}>Przypomnienie</Text>
+          <ReminderSettingsCard
+            store={store}
+            requestPermission={requestNotificationPermission}
+            onChange={() => void refreshBackupReminder(db, store)}
+          />
+        </>
+      ) : null}
 
       <Text style={styles.section}>O aplikacji</Text>
       <View style={[styles.card, styles.about]}>

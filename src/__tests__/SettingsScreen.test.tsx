@@ -12,6 +12,14 @@ jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
 }));
 
+jest.mock('@/db/DbProvider', () => ({ useDb: () => ({}) }));
+// Przypomnienie ma własne testy (ReminderSettingsCard); tu bez powiadomień i magazynu.
+jest.mock('@/backupReminder/notifications', () => ({
+  refreshBackupReminder: jest.fn(),
+  requestNotificationPermission: jest.fn(),
+}));
+jest.mock('@/backupReminder/reminderStore', () => ({ reminderStore: () => null }));
+
 function setup(initial?: string) {
   const data: Record<string, string> = initial ? { 'shelfi.theme': initial } : {};
   const store: KeyValueStore = { getItemSync: (k) => data[k] ?? null, setItemSync: (k, v) => void (data[k] = v) };

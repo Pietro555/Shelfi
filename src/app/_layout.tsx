@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useMemo } from 'react';
 
+import { useBackupReminder } from '@/backupReminder/useBackupReminder';
 import { DbProvider } from '@/db/DbProvider';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
@@ -19,6 +20,7 @@ export default function RootLayout() {
 function ThemedStack() {
   const theme = useTheme();
   const { colors } = theme;
+  useBackupReminder();
 
   // Tło pod ekranami (np. przy przejściach i klawiaturze) – bez białego błysku w ciemnym motywie.
   useEffect(() => {

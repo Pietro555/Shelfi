@@ -14,6 +14,9 @@ import { BackupFormatError, parseBackup } from '@/backup/parseBackup';
 import type { Backup } from '@/backup/types';
 import { deleteCoverFile, downloadImageFile } from '@/covers/coverFiles';
 import { discFillMessage, fillMissingDiscImages } from '@/disc/fillMissingDiscImages';
+import { refreshBackupReminder } from '@/backupReminder/notifications';
+import { recordBackup } from '@/backupReminder/reminderStorage';
+import { reminderStore } from '@/backupReminder/reminderStore';
 import { useDb } from '@/db/DbProvider';
 import { detailsFillMessage, fillMissingDetails } from '@/details/fillMissingDetails';
 import { listShelf } from '@/shelf/repository';
@@ -58,11 +61,20 @@ export default function BackupScreen() {
     }
   };
 
+  // Kopia zrobiona: przypomnienie liczy zmiany od teraz.
+  const backupDone = () => {
+    const store = reminderStore();
+    if (!store) return;
+    recordBackup(store, db);
+    void refreshBackupReminder(db, store);
+  };
+
   const exportCollection = () =>
     run('export', async () => {
       const backup = await exportBackup(db, readImageBase64);
       const file = writeBackupFile(JSON.stringify(backup), new Date());
       await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Zapisz kopię Shelfi' });
+      backupDone();
       return `Eksport gotowy. Płyty w kopii: ${backup.albums.length}.`;
     });
 
@@ -73,6 +85,7 @@ export default function BackupScreen() {
       if (!uri) {
         return null;
       }
+      backupDone();
       return `Kopia zapisana na telefonie (${decodeURIComponent(uri.split('/').pop() ?? '')}). Płyty w kopii: ${backup.albums.length}.`;
     });
 
