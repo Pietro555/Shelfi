@@ -6,6 +6,7 @@ import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { EmptyState } from '@/ui/EmptyState';
 import { Text } from '@/ui/Text';
+import { useBottomPadding } from '@/ui/useBottomPadding';
 
 const COLUMNS = 2;
 const GAP = 12;
@@ -30,13 +31,15 @@ export function ShelfGrid({
   const styles = useThemedStyles(makeStyles);
   const { width } = useWindowDimensions();
   const tile = (width - GAP * (COLUMNS + 1)) / COLUMNS;
+  const bottomPadding = useBottomPadding(GAP);
 
   return (
     <FlatList
       data={items}
       keyExtractor={(item) => item.id}
       numColumns={COLUMNS}
-      contentContainerStyle={styles.content}
+      testID="shelf-list"
+      contentContainerStyle={[styles.content, bottomPadding]}
       columnWrapperStyle={styles.row}
       ListEmptyComponent={<EmptyState text={emptyText} />}
       ListHeaderComponent={ListHeaderComponent ?? undefined}

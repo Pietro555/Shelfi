@@ -20,12 +20,14 @@ import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
+import { useBottomPadding } from '@/ui/useBottomPadding';
 
 type Busy = null | 'export' | 'save' | 'import' | 'images' | 'discs';
 
 /** Kopia zapasowa: eksport kolekcji do pliku, import (scal/zastąp) i uzupełnianie zdjęć artystów. */
 export default function BackupScreen() {
   const styles = useThemedStyles(makeStyles);
+  const bottomPadding = useBottomPadding(16);
   const db = useDb();
   const [busy, setBusy] = useState<Busy>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -131,7 +133,7 @@ export default function BackupScreen() {
     });
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView contentContainerStyle={[styles.content, bottomPadding]}>
       <Stack.Screen options={{ title: 'Kopia zapasowa' }} />
 
       <View style={styles.card}>

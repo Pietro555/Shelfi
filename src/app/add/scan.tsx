@@ -4,6 +4,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, AppState, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { createScanGate } from '@/barcode/scanGate';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
@@ -19,6 +21,8 @@ const zoomValue = (step: number) => (step === 1 ? 0 : step / ASSUMED_MAX_ZOOM);
 export default function ScanScreen() {
   const [permission, requestPermission, getPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
+  // Przyciski nad paskiem nawigacji systemu (Android edge-to-edge).
+  const insets = useSafeAreaInsets();
   const [zoomLevel, setZoomLevel] = useState(0);
   const isFocused = useIsFocused();
   const gate = useRef(createScanGate()).current;
@@ -97,7 +101,7 @@ export default function ScanScreen() {
         <View style={styles.frame} />
         <Text style={styles.hint}>Nakieruj aparat na kod kreskowy płyty</Text>
         <Text style={styles.subHint}>Nieostro? Odsuń płytę i przybliż.</Text>
-        <View style={styles.actions}>
+        <View style={[styles.actions, { bottom: 24 + insets.bottom }]}>
           <OverlayButton
             caption="Przybliż"
             label={`Przybliżenie ${ZOOM_STEPS[zoomLevel]}x`}
@@ -157,7 +161,6 @@ const styles = StyleSheet.create({
   subHint: { color: '#fff', fontSize: 14, textShadowColor: '#000', textShadowRadius: 4 },
   actions: {
     position: 'absolute',
-    bottom: 40,
     left: 12,
     right: 12,
     flexDirection: 'row',

@@ -7,6 +7,7 @@ import { useTheme, useThemeChoice } from '@/theme/ThemeProvider';
 import { THEME_LABELS, THEMES, type Theme, type ThemeChoice } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Text } from '@/ui/Text';
+import { useBottomPadding } from '@/ui/useBottomPadding';
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
@@ -54,9 +55,10 @@ export default function SettingsScreen() {
   const theme = useTheme();
   const [choice, setChoice] = useThemeChoice();
   const styles = useThemedStyles(makeStyles);
+  const bottomPadding = useBottomPadding(16);
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView contentContainerStyle={[styles.content, bottomPadding]}>
       <Text style={styles.section}>Wygląd</Text>
       <View style={styles.card} accessibilityRole="radiogroup">
         {CHOICES.map((c, i) => {

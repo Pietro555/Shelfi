@@ -5,6 +5,7 @@ import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
+import { useBottomPadding } from '@/ui/useBottomPadding';
 
 interface Props {
   results: ReleaseCandidate[];
@@ -21,6 +22,7 @@ export function candidateMeta(c: ReleaseCandidate): string {
 /** Lista wydań znalezionych w MusicBrainz. */
 export function SearchResults({ results, onSelect, onManual, manualLabel = 'Dodaj ręcznie' }: Props) {
   const styles = useThemedStyles(makeStyles);
+  const bottomPadding = useBottomPadding(16);
   if (results.length === 0) {
     return (
       <View style={styles.empty}>
@@ -33,6 +35,7 @@ export function SearchResults({ results, onSelect, onManual, manualLabel = 'Doda
     <FlatList
       data={results}
       keyExtractor={(c) => c.mbid}
+      contentContainerStyle={bottomPadding}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
       renderItem={({ item }) => (
         <Pressable style={styles.row} onPress={() => onSelect(item.mbid)} accessibilityRole="button">
