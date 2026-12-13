@@ -4,7 +4,7 @@ import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, View } from
 import { AlbumCover } from '@/shelf/components/AlbumCover';
 import type { AlbumDetails } from '@/shelf/types';
 
-import { DiscArt } from './DiscArt';
+import { DiscArt, discLabel } from './DiscArt';
 
 type DiscAlbum = Pick<AlbumDetails, 'title' | 'coverPath' | 'format' | 'discColor' | 'discImagePath'>;
 
@@ -64,7 +64,13 @@ export function CoverWithDisc({ album, size }: { album: DiscAlbum; size: number 
           { transform: [{ translateX }, { rotate }, { rotate: spinRotate }] },
         ]}
       >
-        <Pressable testID="disc" onPress={spinOnce} accessibilityRole="button" accessibilityHint="Obraca płytę">
+        <Pressable
+          testID="disc"
+          onPress={spinOnce}
+          accessibilityRole="button"
+          accessibilityLabel={discLabel(album.format, album.discColor, !!album.discImagePath)}
+          accessibilityHint="Obraca płytę"
+        >
           <DiscArt
             size={discSize}
             format={album.format}

@@ -19,12 +19,12 @@ export async function fillMissingDiscImages(db: ShelfDb, deps: Deps): Promise<Fi
 
   const report: FillReport = { missing: missing.length, filled: 0, noImage: 0, failed: 0, lastError: null };
   for (const album of missing) {
-    const url = await deps.findDiscImage(album.mbid!);
-    if (!url) {
-      report.noImage++;
-      continue;
-    }
     try {
+      const url = await deps.findDiscImage(album.mbid!);
+      if (!url) {
+        report.noImage++;
+        continue;
+      }
       const path = await deps.download(url);
       if (!path) {
         throw new Error('pusty wynik pobierania');

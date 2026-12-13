@@ -41,20 +41,26 @@ test('stuknięcie płyty ją obraca', async () => {
 
 test('winyl: nazwa koloru w opisie, domyślnie czarny', async () => {
   await renderWith(true, { discColor: 'clear' });
-  expect(screen.getByLabelText('Płyta winylowa, kolor: Przezroczysty')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Płyta winylowa, kolor: Przezroczysty' })).toBeTruthy();
 });
 
 test('winyl bez koloru → czarny', async () => {
   await renderWith(true);
-  expect(screen.getByLabelText('Płyta winylowa, kolor: Czarny')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Płyta winylowa, kolor: Czarny' })).toBeTruthy();
 });
 
 test('CD ignoruje kolor winylu', async () => {
   await renderWith(true, { format: 'CD', discColor: 'red' });
-  expect(screen.getByLabelText('Płyta CD')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Płyta CD' })).toBeTruthy();
 });
 
 test('zdjęcie płyty zamiast rysunku', async () => {
   await renderWith(true, { discImagePath: 'file:///disc.jpg' });
-  expect(screen.getByLabelText('Zdjęcie płyty').props.source).toEqual({ uri: 'file:///disc.jpg' });
+  expect(screen.getByRole('button', { name: 'Zdjęcie płyty' })).toBeTruthy();
+  expect(screen.getByTestId('disc-photo').props.source).toEqual({ uri: 'file:///disc.jpg' });
+});
+
+test('etykieta jest tylko na przycisku (bez zagnieżdżonych elementów dostępności)', async () => {
+  await renderWith(true, { discColor: 'red' });
+  expect(screen.getAllByLabelText('Płyta winylowa, kolor: Czerwony')).toHaveLength(1);
 });

@@ -31,14 +31,22 @@ describe('findDiscImageUrl', () => {
     expect(await findDiscImageUrl('r', async () => noThumb)).toBe('https://ia/m.jpg');
   });
 
-  test('tylko okładka, brak odpowiedzi (404) albo błąd sieci → null', async () => {
+  test('tylko okładka albo brak obrazów (404 → null) → null', async () => {
     expect(await findDiscImageUrl('r', async () => ({ images: [caa.images[0]] }))).toBeNull();
     expect(await findDiscImageUrl('r', async () => null)).toBeNull();
-    expect(
-      await findDiscImageUrl('r', async () => {
+  });
+
+  test('błąd sieci przechodzi dalej (raport pokaże przyczynę)', async () => {
+    await expect(
+      findDiscImageUrl('r', async () => {
         throw new Error('Network request failed');
       }),
-    ).toBeNull();
+    ).rejects.toThrow('Network request failed');
+  });
+
+  test('adres http z CAA zamieniany na https (APK blokuje ruch nieszyfrowany)', async () => {
+    const http = { images: [{ types: ['Medium'], thumbnails: { '500': 'http://coverartarchive.org/x-500.jpg' } }] };
+    expect(await findDiscImageUrl('r', async () => http)).toBe('https://coverartarchive.org/x-500.jpg');
   });
 });
 
@@ -77,6 +85,18 @@ describe('fillMissingDiscImages', () => {
     expect(discFillMessage(report)).toBe(
       'Uzupełnione zdjęcia płyt: 0. Bez zdjęcia w Cover Art Archive: 1. Nie udało się pobrać: 1 (HTTP 503).',
     );
+  });
+
+  test('błąd sieci przy szukaniu zdjęcia → failed z przyczyną, nie „brak zdjęcia”', async () => {
+    const db = createTestDb();
+    addAlbum(db, { source: 'MUSICBRAINZ', mbid: 'm1', title: '1', artists: [{ artist: { name: 'A' } }], tracks: [] });
+    const report = await fillMissingDiscImages(db, {
+      findDiscImage: async () => {
+        throw new Error('Network request failed');
+      },
+      download: async () => 'file:///x.jpg',
+    });
+    expect(report).toEqual({ missing: 1, filled: 0, noImage: 0, failed: 1, lastError: 'Network request failed' });
   });
 
   test('komunikat, gdy niczego nie brakuje', () => {

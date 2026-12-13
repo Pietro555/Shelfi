@@ -21,10 +21,26 @@ export function loadReleaseForShelf(mbid: string): Promise<NewAlbum> {
   });
 }
 
-/** JSON z adresu (Cover Art Archive) albo `null` przy 404/błędzie HTTP. */
+const CAA_TIMEOUT_MS = 8000;
+
+/** JSON z adresu (Cover Art Archive); 404 = brak obrazów → `null`, inny błąd HTTP, sieci albo limit czasu → wyjątek. */
 async function fetchJson(url: string): Promise<unknown | null> {
-  const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' } });
-  return res.ok ? res.json() : null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CAA_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, {
+      headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+      signal: controller.signal,
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`Cover Art Archive: HTTP ${res.status}`);
+    return await res.json();
+  } catch (e) {
+    if (controller.signal.aborted) throw new Error('Cover Art Archive nie odpowiada');
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export const findDiscImage = (mbid: string) => findDiscImageUrl(mbid, fetchJson);

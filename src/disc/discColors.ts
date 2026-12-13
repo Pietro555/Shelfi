@@ -17,32 +17,38 @@ export const DISC_COLORS: { id: DiscColor; label: string; fill: string }[] = [
 
 export const discColorInfo = (id: DiscColor | null) => DISC_COLORS.find((c) => c.id === (id ?? 'black'))!;
 
-const WORDS: [RegExp, DiscColor][] = [
-  [/\b(black)\b/, 'black'],
-  [/\b(white)\b/, 'white'],
-  [/\b(red)\b/, 'red'],
-  [/\b(blue)\b/, 'blue'],
-  [/\b(green)\b/, 'green'],
-  [/\b(yellow)\b/, 'yellow'],
-  [/\b(orange)\b/, 'orange'],
-  [/\b(purple|violet)\b/, 'purple'],
-  [/\b(pink)\b/, 'pink'],
+const COLOR_WORDS: [string, DiscColor][] = [
+  ['black', 'black'],
+  ['white', 'white'],
+  ['red', 'red'],
+  ['blue', 'blue'],
+  ['green', 'green'],
+  ['yellow', 'yellow'],
+  ['orange', 'orange'],
+  ['purple', 'purple'],
+  ['violet', 'purple'],
+  ['pink', 'pink'],
 ];
+const COLOR_RE = new RegExp(`^(${COLOR_WORDS.map(([w]) => w).join('|')})$`);
+const MEDIUM_RE = /^(vinyl|\d*lp|wax)$/;
+/** Ile słów może dzielić kolor od „vinyl”/„LP” („180g red vinyl”, „2LP, yellow”). */
+const MAX_GAP = 2;
 
 /**
- * Podpowiedź koloru winylu z opisu wydania MusicBrainz (np. „red vinyl”). Zwykłe słowo koloru liczy się tylko
- * razem z „vinyl”/„LP”/„wax”, żeby nazwy („Red Hot Chili Peppers”, „The Black Album”) nie dawały koloru.
+ * Podpowiedź koloru winylu z opisu wydania MusicBrainz (np. „red vinyl”). Słowo koloru liczy się tylko obok
+ * „vinyl”/„LP”/„wax”, żeby nazwy („Red Hot Chili Peppers”, „The Black Album”) i „white label” nie dawały koloru.
  */
 export function guessDiscColor(text: string | null | undefined): DiscColor | null {
-  const t = (text ?? '').toLowerCase();
+  const t = (text ?? '').toLowerCase().replace(/\bwhite[- ]label\b/g, ' ');
   if (/\b(clear|transparent|translucent)\b/.test(t)) return 'clear';
   if (/\b(marbled?|splatter|swirl)\b/.test(t)) return 'marbled';
-  if (!/\b(vinyl|\d*lp|wax)\b/.test(t)) return null;
-  // „transparent blue” wyżej daje clear; z kilku kolorów wygrywa pierwszy w tekście.
-  let best: { at: number; color: DiscColor } | null = null;
-  for (const [re, color] of WORDS) {
-    const m = re.exec(t);
-    if (m && (!best || m.index < best.at)) best = { at: m.index, color };
+  const words = t.split(/[^a-z0-9]+/).filter(Boolean);
+  for (let i = 0; i < words.length; i++) {
+    if (!COLOR_RE.test(words[i])) continue;
+    const near = words.slice(Math.max(0, i - MAX_GAP), i + MAX_GAP + 1);
+    if (near.some((w) => MEDIUM_RE.test(w))) {
+      return COLOR_WORDS.find(([w]) => w === words[i])![1];
+    }
   }
-  return best?.color ?? null;
+  return null;
 }

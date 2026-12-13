@@ -26,7 +26,9 @@ interface Props {
   labelImagePath: string | null;
 }
 
-export function discLabel(format: AlbumFormat, color: DiscColor | null): string {
+/** Opis płyty dla czytnika ekranu (etykietę nosi element, który zawiera płytę). */
+export function discLabel(format: AlbumFormat, color: DiscColor | null, hasPhoto = false): string {
+  if (hasPhoto) return 'Zdjęcie płyty';
   return format === 'CD' ? 'Płyta CD' : `Płyta winylowa, kolor: ${discColorInfo(color).label}`;
 }
 
@@ -38,7 +40,7 @@ export function DiscArt({ size, format, color, imagePath, labelImagePath }: Prop
   if (imagePath) {
     return (
       <Image
-        accessibilityLabel="Zdjęcie płyty"
+        testID="disc-photo"
         source={{ uri: imagePath }}
         style={{ width: size, height: size, borderRadius: size / 2 }}
       />
@@ -52,7 +54,7 @@ export function DiscArt({ size, format, color, imagePath, labelImagePath }: Prop
   const holeR = r * (isCd ? 0.07 : 0.04);
 
   return (
-    <View accessible accessibilityLabel={discLabel(format, color)} style={{ width: size, height: size }}>
+    <View style={{ width: size, height: size }}>
       <Svg width={size} height={size}>
         <Defs>
           <Mask id={id('hole')}>

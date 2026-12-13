@@ -108,3 +108,22 @@ test('prepareAlbum pobiera zdjęcie płyty, a jego błąd nie blokuje dodania', 
   });
   expect(failed.discImagePath).toBeNull();
 });
+
+test('okładka i zdjęcie płyty pobierają się równolegle (podgląd nie czeka dwa razy)', async () => {
+  let discStarted = false;
+  const album = await prepareAlbum('rel', {
+    mb: mb(),
+    fetchBio: async () => null,
+    downloadArtistImage: async () => null,
+    downloadCover: async () => {
+      await Promise.resolve();
+      return discStarted ? '/c.jpg' : 'po-kolei';
+    },
+    findDiscImage: async () => {
+      discStarted = true;
+      return null;
+    },
+    downloadDiscImage: async () => null,
+  });
+  expect(album.coverPath).toBe('/c.jpg');
+});

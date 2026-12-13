@@ -13,12 +13,19 @@ test.each([
   expect(guessDiscColor(text)).toBe(color);
 });
 
-test.each(['Red Hot Chili Peppers', 'The Black Album', 'remaster', 'Bluesbreakers vinyl', '', null, undefined])(
-  '„%s” → brak podpowiedzi',
-  (text) => {
-    expect(guessDiscColor(text)).toBeNull();
-  },
-);
+test.each([
+  'promo, white label LP',
+  'red sleeve edition, 2 discs, includes vinyl poster and more',
+  'Red Hot Chili Peppers',
+  'The Black Album',
+  'remaster',
+  'Bluesbreakers vinyl',
+  '',
+  null,
+  undefined,
+])('„%s” → brak podpowiedzi', (text) => {
+  expect(guessDiscColor(text)).toBeNull();
+});
 
 test('lista kolorów: 11 pozycji, czarny pierwszy, polskie nazwy', () => {
   expect(DISC_COLORS.map((c) => c.id)).toEqual([

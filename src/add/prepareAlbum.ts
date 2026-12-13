@@ -31,8 +31,10 @@ export async function prepareAlbum(mbid: string, deps: Deps): Promise<NewAlbum> 
     }
   }
 
-  album.coverPath = await deps.downloadCover(coverUrls(mbid, album.releaseGroupMbid ?? null));
-  album.discImagePath = await downloadDisc(mbid, deps);
+  [album.coverPath, album.discImagePath] = await Promise.all([
+    deps.downloadCover(coverUrls(mbid, album.releaseGroupMbid ?? null)),
+    downloadDisc(mbid, deps),
+  ]);
   return album;
 }
 
