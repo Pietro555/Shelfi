@@ -1,0 +1,153 @@
+import { Stack } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+
+import { downloadDiscImage, fetchBioForArtist, findDiscImage, musicBrainz } from '@/add/services';
+import { fillMissingArtistImages } from '@/artistBio/fillMissingImages';
+import { fillReportMessage } from '@/artistBio/fillReportMessage';
+import { downloadImageFile } from '@/covers/coverFiles';
+import { useDb } from '@/db/DbProvider';
+import { detailsFillMessage, fillMissingDetails } from '@/details/fillMissingDetails';
+import { discFillMessage, fillMissingDiscImages } from '@/disc/fillMissingDiscImages';
+import type { Theme } from '@/theme/themes';
+import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Button } from '@/ui/Button';
+import { Text } from '@/ui/Text';
+import { useBottomPadding } from '@/ui/useBottomPadding';
+
+type Busy = null | 'images' | 'discs' | 'details';
+
+/** Uzupełnianie danych płyt z internetu: zdjęcia artystów i płyt, gatunki i linki do odsłuchu. */
+export default function EnrichScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const bottomPadding = useBottomPadding(16);
+  const db = useDb();
+  const [busy, setBusy] = useState<Busy>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [detailsProgress, setDetailsProgress] = useState<string | null>(null);
+
+  const run = async (kind: Exclude<Busy, null>, job: () => Promise<string>) => {
+    setBusy(kind);
+    setMessage(null);
+    try {
+      setMessage(await job());
+    } catch (e) {
+      setMessage(`Coś poszło nie tak: ${e instanceof Error ? e.message : e}`);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const fillImages = () =>
+    run('images', async () => {
+      const report = await fillMissingArtistImages(db, {
+        fetchBio: fetchBioForArtist,
+        download: (url) => downloadImageFile(url, 'artist'),
+      });
+      return fillReportMessage(report);
+    });
+
+  const fillDiscImages = () =>
+    run('discs', async () => {
+      const report = await fillMissingDiscImages(db, { findDiscImage, download: downloadDiscImage });
+      return discFillMessage(report);
+    });
+
+  const fillDetails = () =>
+    run('details', async () => {
+      try {
+        const report = await fillMissingDetails(
+          db,
+          {
+            getReleaseDetails: musicBrainz.getReleaseDetails,
+            getReleaseGroupGenres: musicBrainz.getReleaseGroupGenres,
+          },
+          (done, total) => setDetailsProgress(total > 0 ? `Uzupełniam ${done} z ${total}…` : null),
+        );
+        return detailsFillMessage(report);
+      } finally {
+        setDetailsProgress(null);
+      }
+    });
+
+  return (
+    <ScrollView contentContainerStyle={[styles.content, bottomPadding]}>
+      <Stack.Screen options={{ title: 'Uzupełnij dane płyt' }} />
+      <Text style={styles.text}>
+        Dane pobierane z internetu dla płyt, które już są na półce. Nowe płyty dostają je przy dodawaniu.
+      </Text>
+
+      <View style={styles.card}>
+        <Text style={styles.section}>Zdjęcia artystów</Text>
+        <Text style={styles.text}>
+          Pobiera z Wikipedii zdjęcia artystów, którzy jeszcze ich nie mają (wymaga internetu).
+        </Text>
+        <Button
+          label="Pobierz brakujące zdjęcia"
+          icon="image-outline"
+          variant="secondary"
+          busy={busy === 'images'}
+          disabled={busy !== null}
+          onPress={fillImages}
+        />
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.section}>Zdjęcia płyt</Text>
+        <Text style={styles.text}>
+          Pobiera z Cover Art Archive zdjęcia samych płyt (CD lub winylu), jeśli ktoś je tam dodał (wymaga internetu).
+          Pozostałe płyty są rysowane.
+        </Text>
+        <Button
+          label="Pobierz brakujące zdjęcia płyt"
+          icon="disc-outline"
+          variant="secondary"
+          busy={busy === 'discs'}
+          disabled={busy !== null}
+          onPress={fillDiscImages}
+        />
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.section}>Gatunki i linki</Text>
+        <Text style={styles.text}>
+          Pobiera z MusicBrainz gatunki oraz linki do Spotify i YouTube dla płyt, które ich jeszcze nie mają (wymaga
+          internetu, ok. 2 s na płytę).
+        </Text>
+        <Button
+          label="Uzupełnij gatunki i linki"
+          icon="pricetags-outline"
+          variant="secondary"
+          busy={busy === 'details'}
+          disabled={busy !== null}
+          onPress={fillDetails}
+        />
+        {detailsProgress ? <Text style={styles.text}>{detailsProgress}</Text> : null}
+      </View>
+
+      {message ? <Text style={styles.message}>{message}</Text> : null}
+    </ScrollView>
+  );
+}
+
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    content: { padding: 16, gap: 12 },
+    card: {
+      backgroundColor: t.colors.surface,
+      borderRadius: t.radius.l,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      padding: 16,
+      gap: 10,
+    },
+    section: { fontSize: 17, fontWeight: '700' },
+    text: { color: t.colors.textMuted, lineHeight: 20 },
+    message: {
+      padding: 12,
+      borderRadius: t.radius.m,
+      backgroundColor: t.colors.surfaceAlt,
+      textAlign: 'center',
+      overflow: 'hidden',
+    },
+  });

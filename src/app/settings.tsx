@@ -104,6 +104,16 @@ export default function SettingsScreen() {
         </Pressable>
         <Pressable
           style={[styles.row, styles.divider]}
+          onPress={() => router.push('/enrich')}
+          accessibilityRole="button"
+          accessibilityLabel="Uzupełnij dane płyt"
+        >
+          <Ionicons name="cloud-download-outline" size={22} color={theme.colors.accent} />
+          <Text style={styles.label}>Uzupełnij dane płyt</Text>
+          <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} />
+        </Pressable>
+        <Pressable
+          style={[styles.row, styles.divider]}
           onPress={() => router.push('/stats')}
           accessibilityRole="button"
           accessibilityLabel="Statystyki"

@@ -59,6 +59,13 @@ test('przejście do kopii zapasowej i numer wersji', async () => {
   expect(screen.getByText(`Shelfi, wersja ${APP_VERSION}`)).toBeTruthy();
 });
 
+test('przejście do uzupełniania danych płyt (zdjęcia, gatunki, linki)', async () => {
+  const { ui } = setup();
+  await render(ui);
+  await fireEvent.press(screen.getByRole('button', { name: 'Uzupełnij dane płyt' }));
+  expect(router.push).toHaveBeenCalledWith('/enrich');
+});
+
 test('sekcja „O aplikacji”: prawa autorskie, wersja i źródła danych', async () => {
   const { ui } = setup();
   await render(ui);

@@ -4,21 +4,16 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
-import { downloadDiscImage, fetchBioForArtist, findDiscImage, musicBrainz } from '@/add/services';
-import { fillMissingArtistImages } from '@/artistBio/fillMissingImages';
-import { fillReportMessage } from '@/artistBio/fillReportMessage';
 import { readImageBase64, saveBackupToFolder, saveImageBase64, writeBackupFile } from '@/backup/backupFiles';
 import { exportBackup } from '@/backup/exportBackup';
 import { importBackup, type ImportMode } from '@/backup/importBackup';
 import { BackupFormatError, parseBackup } from '@/backup/parseBackup';
 import type { Backup } from '@/backup/types';
-import { deleteCoverFile, downloadImageFile } from '@/covers/coverFiles';
-import { discFillMessage, fillMissingDiscImages } from '@/disc/fillMissingDiscImages';
+import { deleteCoverFile } from '@/covers/coverFiles';
 import { refreshBackupReminder } from '@/backupReminder/notifications';
 import { recordBackup } from '@/backupReminder/reminderStorage';
 import { reminderStore } from '@/backupReminder/reminderStore';
 import { useDb } from '@/db/DbProvider';
-import { detailsFillMessage, fillMissingDetails } from '@/details/fillMissingDetails';
 import { listShelf } from '@/shelf/repository';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
@@ -26,16 +21,15 @@ import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { useBottomPadding } from '@/ui/useBottomPadding';
 
-type Busy = null | 'export' | 'save' | 'import' | 'images' | 'discs' | 'details';
+type Busy = null | 'export' | 'save' | 'import';
 
-/** Kopia zapasowa: eksport kolekcji do pliku, import (scal/zastąp) i uzupełnianie zdjęć artystów. */
+/** Kopia zapasowa: eksport kolekcji do pliku i import (scal/zastąp). */
 export default function BackupScreen() {
   const styles = useThemedStyles(makeStyles);
   const bottomPadding = useBottomPadding(16);
   const db = useDb();
   const [busy, setBusy] = useState<Busy>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [detailsProgress, setDetailsProgress] = useState<string | null>(null);
 
   if (Platform.OS === 'web') {
     return (
@@ -132,38 +126,6 @@ export default function BackupScreen() {
       return null;
     });
 
-  const fillImages = () =>
-    run('images', async () => {
-      const report = await fillMissingArtistImages(db, {
-        fetchBio: fetchBioForArtist,
-        download: (url) => downloadImageFile(url, 'artist'),
-      });
-      return fillReportMessage(report);
-    });
-
-  const fillDiscImages = () =>
-    run('discs', async () => {
-      const report = await fillMissingDiscImages(db, { findDiscImage, download: downloadDiscImage });
-      return discFillMessage(report);
-    });
-
-  const fillDetails = () =>
-    run('details', async () => {
-      try {
-        const report = await fillMissingDetails(
-          db,
-          {
-            getReleaseDetails: musicBrainz.getReleaseDetails,
-            getReleaseGroupGenres: musicBrainz.getReleaseGroupGenres,
-          },
-          (done, total) => setDetailsProgress(total > 0 ? `Uzupełniam ${done} z ${total}…` : null),
-        );
-        return detailsFillMessage(report);
-      } finally {
-        setDetailsProgress(null);
-      }
-    });
-
   return (
     <ScrollView contentContainerStyle={[styles.content, bottomPadding]}>
       <Stack.Screen options={{ title: 'Kopia zapasowa' }} />
@@ -204,54 +166,6 @@ export default function BackupScreen() {
           disabled={busy !== null}
           onPress={importCollection}
         />
-      </View>
-
-      <View style={styles.card}>
-        <Text style={styles.section}>Zdjęcia artystów</Text>
-        <Text style={styles.text}>
-          Pobiera z Wikipedii zdjęcia artystów, którzy jeszcze ich nie mają (wymaga internetu).
-        </Text>
-        <Button
-          label="Pobierz brakujące zdjęcia"
-          icon="image-outline"
-          variant="secondary"
-          busy={busy === 'images'}
-          disabled={busy !== null}
-          onPress={fillImages}
-        />
-      </View>
-
-      <View style={styles.card}>
-        <Text style={styles.section}>Zdjęcia płyt</Text>
-        <Text style={styles.text}>
-          Pobiera z Cover Art Archive zdjęcia samych płyt (CD lub winylu), jeśli ktoś je tam dodał (wymaga internetu).
-          Pozostałe płyty są rysowane.
-        </Text>
-        <Button
-          label="Pobierz brakujące zdjęcia płyt"
-          icon="disc-outline"
-          variant="secondary"
-          busy={busy === 'discs'}
-          disabled={busy !== null}
-          onPress={fillDiscImages}
-        />
-      </View>
-
-      <View style={styles.card}>
-        <Text style={styles.section}>Gatunki i linki</Text>
-        <Text style={styles.text}>
-          Pobiera z MusicBrainz gatunki oraz linki do Spotify i YouTube dla płyt, które ich jeszcze nie mają (wymaga
-          internetu, ok. 2 s na płytę).
-        </Text>
-        <Button
-          label="Uzupełnij gatunki i linki"
-          icon="pricetags-outline"
-          variant="secondary"
-          busy={busy === 'details'}
-          disabled={busy !== null}
-          onPress={fillDetails}
-        />
-        {detailsProgress ? <Text style={styles.text}>{detailsProgress}</Text> : null}
       </View>
 
       {message ? <Text style={styles.message}>{message}</Text> : null}

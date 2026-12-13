@@ -62,6 +62,7 @@ function ThemedStack() {
         <Stack.Screen name="add/scan" options={{ title: 'Skanuj kod' }} />
         <Stack.Screen name="settings" options={{ title: 'Ustawienia' }} />
         <Stack.Screen name="backup" options={{ title: 'Kopia zapasowa' }} />
+        <Stack.Screen name="enrich" options={{ title: 'Uzupełnij dane płyt' }} />
         <Stack.Screen name="random" options={{ title: 'Czego dziś posłuchać?' }} />
         <Stack.Screen name="stats" options={{ title: 'Statystyki' }} />
       </Stack>

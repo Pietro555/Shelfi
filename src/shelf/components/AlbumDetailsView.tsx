@@ -1,9 +1,10 @@
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { AlbumDetails } from '../types';
 import { ArtistAvatar } from './ArtistAvatar';
 import { CoverWithDisc } from '@/disc/CoverWithDisc';
+import { ListenButtons } from '@/listen/ListenButtons';
 import { listenLinks } from '@/listen/listenLinks';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
@@ -55,24 +56,7 @@ export function AlbumDetailsView({ album, onDelete, actions }: Props) {
 
       {actions}
 
-      <View style={styles.listen}>
-        <Button
-          label="Spotify"
-          icon="musical-notes-outline"
-          variant="secondary"
-          accessibilityLabel="Posłuchaj w Spotify"
-          onPress={() => Linking.openURL(links.spotify).catch(() => {})}
-          style={styles.listenButton}
-        />
-        <Button
-          label="YouTube"
-          icon="logo-youtube"
-          variant="secondary"
-          accessibilityLabel="Posłuchaj w YouTube"
-          onPress={() => Linking.openURL(links.youtube).catch(() => {})}
-          style={styles.listenButton}
-        />
-      </View>
+      <ListenButtons links={links} />
 
       <Text style={styles.section}>Utwory</Text>
       <View style={styles.card}>
@@ -129,8 +113,6 @@ const makeStyles = (t: Theme) =>
       paddingVertical: 3,
       overflow: 'hidden',
     },
-    listen: { flexDirection: 'row', gap: 8, marginTop: 8 },
-    listenButton: { flex: 1 },
     section: {
       color: t.colors.textMuted,
       fontSize: 13,
