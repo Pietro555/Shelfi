@@ -11,7 +11,7 @@ import { readImageBase64, saveBackupToFolder, saveImageBase64, writeBackupFile }
 import { exportBackup } from '@/backup/exportBackup';
 import { importBackup, type ImportMode } from '@/backup/importBackup';
 import { BackupFormatError, parseBackup } from '@/backup/parseBackup';
-import type { BackupV1 } from '@/backup/types';
+import type { Backup } from '@/backup/types';
 import { deleteCoverFile, downloadImageFile } from '@/covers/coverFiles';
 import { discFillMessage, fillMissingDiscImages } from '@/disc/fillMissingDiscImages';
 import { useDb } from '@/db/DbProvider';
@@ -72,7 +72,7 @@ export default function BackupScreen() {
       return `Kopia zapisana na telefonie (${decodeURIComponent(uri.split('/').pop() ?? '')}). Płyty w kopii: ${backup.albums.length}.`;
     });
 
-  const doImport = (backup: BackupV1, mode: ImportMode) =>
+  const doImport = (backup: Backup, mode: ImportMode) =>
     run('import', async () => {
       // Import jest synchroniczny i potrafi trwać kilka sekund: najpierw pozwól wyrenderować spinner.
       await new Promise((r) => setTimeout(r, 50));
@@ -88,7 +88,7 @@ export default function BackupScreen() {
         : `Półka zastąpiona. Płyty z kopii: ${result.added}.`;
     });
 
-  const confirmReplace = (backup: BackupV1) => {
+  const confirmReplace = (backup: Backup) => {
     const current = listShelf(db).length;
     Alert.alert(
       `Zastąpić całą półkę (płyty: ${current})?`,

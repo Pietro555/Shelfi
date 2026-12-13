@@ -1,4 +1,6 @@
-import type { BackupV1 } from './types';
+import { DISC_COLORS } from '@/disc/discColors';
+
+import type { Backup } from './types';
 
 export class BackupFormatError extends Error {
   constructor(message: string) {
@@ -18,8 +20,10 @@ const isTrack = (t: unknown) =>
   (t.discNo === undefined || typeof t.discNo === 'number') &&
   (t.lengthMs === undefined || t.lengthMs === null || typeof t.lengthMs === 'number');
 
+const isImage = (v: unknown) => v === null || (isObject(v) && typeof v.base64 === 'string');
+
 /** Odczyt i walidacja pliku kopii. Każda niezgodność to `BackupFormatError` – zanim cokolwiek trafi do bazy. */
-export function parseBackup(text: string): BackupV1 {
+export function parseBackup(text: string): Backup {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -32,7 +36,7 @@ export function parseBackup(text: string): BackupV1 {
   if (typeof data.version !== 'number' || !Number.isInteger(data.version) || data.version < 1) {
     throw new BackupFormatError(NOT_BACKUP);
   }
-  if (data.version > 1) {
+  if (data.version > 2) {
     throw new BackupFormatError('Ta kopia pochodzi z nowszej wersji Shelfi.');
   }
   data.albums.forEach((album, i) => {
@@ -43,7 +47,8 @@ export function parseBackup(text: string): BackupV1 {
       (album.source === 'MUSICBRAINZ' || album.source === 'MANUAL') &&
       (album.format === 'CD' || album.format === 'VINYL') &&
       typeof album.addedAt === 'number' &&
-      (album.cover === null || (isObject(album.cover) && typeof album.cover.base64 === 'string')) &&
+      isImage(album.cover) &&
+      (album.disc === undefined || isImage(album.disc)) &&
       Array.isArray(album.artists) &&
       album.artists.every((a) => isObject(a) && isObject(a.artist) && typeof a.artist.name === 'string') &&
       Array.isArray(album.tracks) &&
@@ -51,6 +56,10 @@ export function parseBackup(text: string): BackupV1 {
     if (!ok) {
       throw new BackupFormatError(`Uszkodzony plik kopii (płyta nr ${i + 1}).`);
     }
+    // Nieznany kolor (np. z nowszej wersji) nie psuje importu – płyta będzie czarna.
+    if (album.discColor !== undefined && !DISC_COLORS.some((c) => c.id === album.discColor)) {
+      album.discColor = null;
+    }
   });
-  return data as unknown as BackupV1;
+  return data as unknown as Backup;
 }

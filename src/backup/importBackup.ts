@@ -4,7 +4,7 @@ import { albums, artists } from '@/db/schema';
 import type { ShelfDb } from '@/db/types';
 import { addAlbum, deleteAlbum } from '@/shelf/repository';
 
-import type { BackupV1 } from './types';
+import type { Backup } from './types';
 
 export type ImportMode = 'merge' | 'replace';
 
@@ -25,7 +25,7 @@ export interface ImportResult {
  * Import kopii w jednej transakcji. `merge` pomija płyty już obecne (klucz: `mbid`, a bez niego `id`),
  * `replace` najpierw czyści półkę. Przy błędzie baza zostaje bez zmian, a zapisane już pliki są kasowane.
  */
-export function importBackup(db: ShelfDb, backup: BackupV1, mode: ImportMode, files: Files): ImportResult {
+export function importBackup(db: ShelfDb, backup: Backup, mode: ImportMode, files: Files): ImportResult {
   const written: string[] = [];
   const save = (base64: string | null | undefined) => {
     if (!base64) return null;
@@ -95,6 +95,8 @@ export function importBackup(db: ShelfDb, backup: BackupV1, mode: ImportMode, fi
             format: a.format,
             notes: a.notes,
             coverPath: save(a.cover?.base64),
+            discImagePath: save(a.disc?.base64),
+            discColor: a.discColor ?? null,
             artists: a.artists.map(({ artist: { image, ...artist }, joinPhrase }) => ({
               artist: { ...artist, imagePath: artistImage(artist.mbid, image) },
               joinPhrase,

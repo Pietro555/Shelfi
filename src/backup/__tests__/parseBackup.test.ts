@@ -1,7 +1,7 @@
 import { BackupFormatError, parseBackup } from '../parseBackup';
-import type { BackupV1 } from '../types';
+import type { Backup } from '../types';
 
-const valid: BackupV1 = {
+const valid: Backup = {
   app: 'shelfi',
   version: 1,
   exportedAt: '2026-12-12T10:00:00.000Z',
@@ -38,8 +38,8 @@ test.each([
   expect(() => parseBackup(text)).toThrow(new BackupFormatError('To nie jest plik kopii Shelfi.'));
 });
 
-test('wersja 2 → nowsza wersja', () => {
-  expect(() => parseBackup(JSON.stringify({ ...valid, version: 2 }))).toThrow(
+test('wersja 3 → nowsza wersja', () => {
+  expect(() => parseBackup(JSON.stringify({ ...valid, version: 3 }))).toThrow(
     'Ta kopia pochodzi z nowszej wersji Shelfi.',
   );
 });
@@ -64,4 +64,21 @@ test.each([
 
 test.each([0, 1.5, '1'])('wersja %p → to nie jest plik kopii', (version) => {
   expect(() => parseBackup(JSON.stringify({ ...valid, version }))).toThrow('To nie jest plik kopii Shelfi.');
+});
+
+describe('kopia v2 (kolor i zdjęcie płyty)', () => {
+  const v2 = (album: object) => JSON.stringify({ ...valid, version: 2, albums: [{ ...valid.albums[0], ...album }] });
+
+  test('przyjmuje kolor i zdjęcie płyty', () => {
+    const parsed = parseBackup(v2({ format: 'VINYL', discColor: 'red', disc: { mime: 'image/jpeg', base64: 'D' } }));
+    expect(parsed.albums[0]).toMatchObject({ discColor: 'red', disc: { base64: 'D' } });
+  });
+
+  test('nieznany kolor → null (płyta czarna), a nie błąd', () => {
+    expect(parseBackup(v2({ discColor: 'tęczowy' })).albums[0].discColor).toBeNull();
+  });
+
+  test('zepsute zdjęcie płyty → uszkodzony plik', () => {
+    expect(() => parseBackup(v2({ disc: 'x' }))).toThrow('Uszkodzony plik kopii (płyta nr 1).');
+  });
 });

@@ -39,7 +39,7 @@ function seed() {
 
 test('eksport zawiera wszystkie albumy z polami, artystami i utworami', async () => {
   const backup = await exportBackup(seed(), async () => 'QkFTRTY0', new Date('2026-12-12T10:00:00Z'));
-  expect(backup).toMatchObject({ app: 'shelfi', version: 1, exportedAt: '2026-12-12T10:00:00.000Z' });
+  expect(backup).toMatchObject({ app: 'shelfi', version: 2, exportedAt: '2026-12-12T10:00:00.000Z' });
   expect(backup.albums).toHaveLength(2);
   const abbey = backup.albums.find((a) => a.title === 'Abbey Road')!;
   expect(abbey).toMatchObject({
@@ -99,4 +99,19 @@ test('zdjęcie artysty trafia do kopii raz, przy jego pierwszej płycie', async 
     .map((a) => a.artist.image);
   expect(images.filter((i) => i !== null)).toEqual(['B64:file:///covers/b.jpg']);
   expect(read.mock.calls.filter(([p]) => p === 'file:///covers/b.jpg')).toHaveLength(1);
+});
+
+test('kolor i zdjęcie płyty trafiają do kopii', async () => {
+  const db = createTestDb();
+  addAlbum(db, {
+    source: 'MANUAL',
+    title: 'Kolor',
+    format: 'VINYL',
+    discColor: 'blue',
+    discImagePath: 'file:///covers/disc.jpg',
+    artists: [{ artist: { name: 'A' } }],
+    tracks: [],
+  });
+  const backup = await exportBackup(db, async (p) => (p === 'file:///covers/disc.jpg' ? 'DISC' : null));
+  expect(backup.albums[0]).toMatchObject({ discColor: 'blue', disc: { mime: 'image/jpeg', base64: 'DISC' } });
 });

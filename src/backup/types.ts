@@ -1,4 +1,4 @@
-import type { AlbumFormat, AlbumSource, ArtistInput, TrackInput } from '@/shelf/types';
+import type { AlbumFormat, AlbumSource, ArtistInput, DiscColor, TrackInput } from '@/shelf/types';
 
 /** Artysta w kopii: dane jak w bazie, a zdjęcie jako base64 zamiast ścieżki do pliku. */
 export type BackupArtist = Omit<ArtistInput, 'imagePath'> & { image: string | null };
@@ -16,14 +16,18 @@ export interface BackupAlbum {
   addedAt: number;
   notes: string | null;
   cover: { mime: 'image/jpeg'; base64: string } | null;
+  /** Od wersji 2; w kopii v1 brak (= null). */
+  discColor?: DiscColor | null;
+  /** Zdjęcie płyty, od wersji 2. */
+  disc?: { mime: 'image/jpeg'; base64: string } | null;
   artists: { artist: BackupArtist; joinPhrase: string | null }[];
   tracks: TrackInput[];
 }
 
-/** Plik kopii zapasowej Shelfi, wersja 1: jeden JSON z danymi i obrazami w base64. */
-export interface BackupV1 {
+/** Plik kopii zapasowej Shelfi: jeden JSON z danymi i obrazami w base64. Wersja 2 dodaje kolor i zdjęcie płyty. */
+export interface Backup {
   app: 'shelfi';
-  version: 1;
+  version: 1 | 2;
   exportedAt: string;
   albums: BackupAlbum[];
 }

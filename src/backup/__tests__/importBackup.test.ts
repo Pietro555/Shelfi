@@ -2,7 +2,7 @@ import { createTestDb } from '@/db/testing/testDb';
 import { addAlbum, getAlbum, listShelf } from '@/shelf/repository';
 
 import { importBackup } from '../importBackup';
-import type { BackupAlbum, BackupV1 } from '../types';
+import type { BackupAlbum, Backup } from '../types';
 
 function album(over: Partial<BackupAlbum>): BackupAlbum {
   return {
@@ -24,7 +24,7 @@ function album(over: Partial<BackupAlbum>): BackupAlbum {
   };
 }
 
-const backup = (albums: BackupAlbum[]): BackupV1 => ({ app: 'shelfi', version: 1, exportedAt: '', albums });
+const backup = (albums: BackupAlbum[]): Backup => ({ app: 'shelfi', version: 1, exportedAt: '', albums });
 
 function fakeFiles(failOn?: number) {
   const saved: string[] = [];
@@ -216,4 +216,26 @@ test('replace zwraca też ścieżkę zdjęcia płyty', () => {
   const { files } = fakeFiles();
   const result = importBackup(db, backup([]), 'replace', files);
   expect(result.removedImagePaths).toEqual(['file:///old/disc.jpg']);
+});
+
+test('import odtwarza kolor i zdjęcie płyty; kopia bez tych pól (v1) daje null', () => {
+  const db = createTestDb();
+  const { files } = fakeFiles();
+  importBackup(
+    db,
+    backup([
+      album({
+        id: 'v',
+        title: 'Winyl',
+        format: 'VINYL',
+        discColor: 'green',
+        disc: { mime: 'image/jpeg', base64: 'D' },
+      }),
+      album({ id: 'old', title: 'Stara' }),
+    ]),
+    'merge',
+    files,
+  );
+  expect(getAlbum(db, 'v')).toMatchObject({ discColor: 'green', discImagePath: 'file:///img/1-D.jpg' });
+  expect(getAlbum(db, 'old')).toMatchObject({ discColor: null, discImagePath: null });
 });
