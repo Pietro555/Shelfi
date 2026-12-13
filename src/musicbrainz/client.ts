@@ -11,7 +11,13 @@ export type Fetch = typeof fetch;
 
 /** Brak sieci, przekroczony czas albo błąd serwera (HTTP ≥ 500) – warto spróbować później. */
 export class NetworkError extends Error {
-  constructor(message = 'Brak połączenia z internetem') {
+  constructor(
+    message = 'Brak połączenia z internetem',
+    /** Serwer przeciążony (503/429) – ponawiamy dłużej i rzadziej. */
+    readonly busy = false,
+    /** Ile czekać według nagłówka Retry-After (ms). */
+    readonly retryAfterMs: number | null = null,
+  ) {
     super(message);
     this.name = 'NetworkError';
   }
@@ -23,6 +29,10 @@ const MIN_INTERVAL_MS = 1100;
 const TIMEOUT_MS = 15000;
 const MAX_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 1000;
+/** Przeciążenie MusicBrainz („server is busy”, HTTP 503) zwykle mija po kilku-kilkunastu sekundach. */
+const MAX_BUSY_ATTEMPTS = 5;
+const BUSY_DELAY_MS = 2000;
+const MAX_BUSY_DELAY_MS = 10000;
 
 interface Options {
   fetch?: Fetch;
@@ -66,7 +76,14 @@ export function createMusicBrainzClient(opts: Options = {}) {
         clearTimeout(timer);
       }
       if (response.status >= 500 || response.status === 429) {
-        throw new NetworkError(`MusicBrainz jest chwilowo niedostępny (HTTP ${response.status})`);
+        const busy = response.status === 503 || response.status === 429;
+        throw new NetworkError(
+          busy
+            ? `MusicBrainz jest przeciążony (HTTP ${response.status})`
+            : `MusicBrainz jest chwilowo niedostępny (HTTP ${response.status})`,
+          busy,
+          retryAfterMs(response.headers.get('Retry-After')),
+        );
       }
       if (!response.ok) {
         throw new Error(`MusicBrainz: HTTP ${response.status}`);
@@ -78,9 +95,16 @@ export function createMusicBrainzClient(opts: Options = {}) {
     return result;
   }
 
-  // Chwilowe błędy (zerwane połączenie keep-alive, 503/429 z limitu MusicBrainz) ponawiamy.
-  async function getJson(path: string, params: Record<string, string>): Promise<unknown> {
-    const url = `${BASE_URL}${path}?${new URLSearchParams({ ...params, fmt: 'json' }).toString()}`;
+  // Chwilowe błędy ponawiamy: zerwane połączenie krótko (3 próby), przeciążenie serwera dłużej (5 prób, rosnące
+  // przerwy albo Retry-After). Od drugiej próby po przeciążeniu idą lżejsze parametry (`lighter`), jeśli podano.
+  async function getJson(
+    path: string,
+    params: Record<string, string>,
+    lighter?: Record<string, string>,
+  ): Promise<unknown> {
+    const toUrl = (p: Record<string, string>) =>
+      `${BASE_URL}${path}?${new URLSearchParams({ ...p, fmt: 'json' }).toString()}`;
+    let url = toUrl(params);
     const reasons: string[] = [];
     for (let i = 1; ; i++) {
       try {
@@ -90,43 +114,45 @@ export function createMusicBrainzClient(opts: Options = {}) {
           throw e;
         }
         reasons.push(e.message);
-        if (i >= MAX_ATTEMPTS) {
-          throw new NetworkError(attemptsSummary(reasons));
+        if (i >= (e.busy ? MAX_BUSY_ATTEMPTS : MAX_ATTEMPTS)) {
+          throw new NetworkError(attemptsSummary(reasons), e.busy);
         }
-        await sleep(RETRY_DELAY_MS * i);
+        if (e.busy) {
+          if (lighter) url = toUrl({ ...params, ...lighter });
+          await sleep(Math.min(e.retryAfterMs ?? BUSY_DELAY_MS * i, MAX_BUSY_DELAY_MS));
+        } else {
+          await sleep(RETRY_DELAY_MS * i);
+        }
       }
     }
   }
 
   return {
     async searchReleases(query: { text?: string; barcode?: string }): Promise<ReleaseCandidate[]> {
-      const search = async (lucene: string, limit: number) => {
-        const json = (await getJson('release', { query: lucene, limit: String(limit) })) as {
-          releases?: MbRelease[];
-        };
-        return (json.releases ?? []).map(mapCandidate);
-      };
+      let lucene: string;
+      let limit: number;
       if (query.barcode !== undefined) {
         const candidates = normalizeBarcode(query.barcode);
         if (!candidates) {
           return [];
         }
-        return search(candidates.map((c) => `barcode:${c}`).join(' OR '), 25);
+        lucene = candidates.map((c) => `barcode:${c}`).join(' OR ');
+        limit = 25;
+      } else {
+        // Małe litery: wpisane „AND”/„OR” to słowa, nie operatory Lucene.
+        const terms = (query.text ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean).map(escapeLucene).join(' ');
+        if (!terms) {
+          return [];
+        }
+        // Dowolne ze słów w tytule albo u artysty (zapytanie z AND dla każdego słowa przeciążało MusicBrainz).
+        // Kolejność trafności ustala potem `rankCandidates`, dlatego bierzemy więcej wyników niż przy kodzie.
+        lucene = `release:(${terms}) OR artist:(${terms})`;
+        limit = 50;
       }
-      // Małe litery: wpisane „AND”/„OR” to słowa, nie operatory Lucene.
-      const terms = (query.text ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean).map(escapeLucene);
-      if (terms.length === 0) {
-        return [];
-      }
-      // Każde słowo w tytule albo u artysty: „Ed Sheeran Play” to płyty Eda Sheerana o tytule z „Play”.
-      // Kolejność trafności ustala potem `rankCandidates`, dlatego pobieramy maksimum (100).
-      const all = await search(terms.map((t) => `(release:${t} OR artist:${t})`).join(' AND '), 100);
-      if (all.length > 0) {
-        return all;
-      }
-      // Literówka albo słowo spoza tytułu i artysty: wystarczy dowolne ze słów.
-      const joined = terms.join(' ');
-      return search(`release:(${joined}) OR artist:(${joined})`, 100);
+      const json = (await getJson('release', { query: lucene, limit: String(limit) }, { limit: '25' })) as {
+        releases?: MbRelease[];
+      };
+      return (json.releases ?? []).map(mapCandidate);
     },
 
     async getRelease(mbid: string): Promise<NewAlbum> {
@@ -180,10 +206,17 @@ export function createMusicBrainzClient(opts: Options = {}) {
   };
 }
 
+/** Nagłówek Retry-After w sekundach → ms (data HTTP i błędne wartości pomijamy). */
+function retryAfterMs(header: string | null): number | null {
+  const seconds = Number(header);
+  return header && Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : null;
+}
+
 /** Powody wszystkich nieudanych prób (do diagnozy na telefonie); ten sam powód podany raz. */
 function attemptsSummary(reasons: string[]): string {
   if (reasons.every((r) => r === reasons[0])) {
-    return `${reasons.length} próby: ${reasons[0]}`;
+    const n = reasons.length;
+    return `${n} ${n >= 2 && n <= 4 ? 'próby' : 'prób'}: ${reasons[0]}`;
   }
   return reasons.map((r, i) => `próba ${i + 1}: ${r}`).join('; ');
 }

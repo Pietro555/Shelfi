@@ -102,7 +102,9 @@ export default function AddScreen() {
         status: 'error',
         offline,
         message: offline
-          ? `Nie udało się połączyć z MusicBrainz. Możesz dodać płytę ręcznie.\n(${detail})`
+          ? e.busy
+            ? `MusicBrainz jest teraz przeciążony. Spróbuj ponownie za chwilę albo dodaj płytę ręcznie.\n(${detail})`
+            : `Nie udało się połączyć z MusicBrainz. Możesz dodać płytę ręcznie.\n(${detail})`
           : `Wyszukiwanie nie powiodło się: ${detail}`,
       });
     }
