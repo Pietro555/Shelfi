@@ -11,6 +11,7 @@ import {
   type AlbumDetails,
   type AlbumEdit,
   type ArtistInput,
+  type DiscColor,
   type NewAlbum,
   type ShelfItem,
 } from './types';
@@ -40,6 +41,8 @@ export function addAlbum(db: ShelfDb, album: NewAlbum, now: number = Date.now())
         barcode: album.barcode ?? null,
         format: album.format ?? 'CD',
         coverPath: album.coverPath ?? null,
+        discImagePath: album.discImagePath ?? null,
+        discColor: album.discColor ?? null,
         addedAt: now,
         notes: album.notes ?? null,
       })
@@ -197,6 +200,8 @@ export function getAlbum(db: ShelfDb, id: string): AlbumDetails | null {
     format: row.format,
     source: row.source,
     coverPath: row.coverPath,
+    discImagePath: row.discImagePath,
+    discColor: row.discColor as DiscColor | null,
     notes: row.notes,
     addedAt: row.addedAt,
     artistImagePath: row.albumArtists[0]?.artist.imagePath ?? null,
@@ -234,6 +239,7 @@ export function updateAlbum(db: ShelfDb, id: string, edit: AlbumEdit): void {
         notes: edit.notes,
         format: edit.format,
         ...(edit.coverPath !== undefined ? { coverPath: edit.coverPath } : {}),
+        ...(edit.discColor !== undefined ? { discColor: edit.discColor } : {}),
       })
       .where(eq(albums.id, id))
       .run();

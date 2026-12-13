@@ -30,6 +30,10 @@ export const albums = sqliteTable('albums', {
     .notNull()
     .default('CD'),
   coverPath: text('cover_path'),
+  /** Lokalny plik zdjęcia płyty (Cover Art Archive, typ „Medium”) albo null. */
+  discImagePath: text('disc_image_path'),
+  /** Kolor winylu (`DiscColor`); null = domyślny (czarny). */
+  discColor: text('disc_color'),
   addedAt: integer('added_at').notNull(),
   notes: text('notes'),
 });

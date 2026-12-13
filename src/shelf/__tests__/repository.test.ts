@@ -318,3 +318,30 @@ describe('zdjęcia artystów', () => {
     expect(getAlbum(db, id)?.artists[0].imagePath).toBe('/a/b.jpg');
   });
 });
+
+describe('płyta: kolor i zdjęcie', () => {
+  const edit = { title: 'Abbey Road', year: 1969, label: null, notes: null, format: 'VINYL' as const };
+
+  test('addAlbum zapisuje kolor i zdjęcie płyty, getAlbum je zwraca', () => {
+    const id = addAlbum(db, sampleAlbum({ format: 'VINYL', discColor: 'red', discImagePath: 'file:///d.jpg' }));
+    const album = getAlbum(db, id)!;
+    expect(album.discColor).toBe('red');
+    expect(album.discImagePath).toBe('file:///d.jpg');
+  });
+
+  test('album bez tych pól ma null', () => {
+    const album = getAlbum(db, addAlbum(db, sampleAlbum()))!;
+    expect(album.discColor).toBeNull();
+    expect(album.discImagePath).toBeNull();
+  });
+
+  test('updateAlbum zmienia kolor, a pominięty kolor zostawia', () => {
+    const id = addAlbum(db, sampleAlbum({ format: 'VINYL', discColor: 'red' }));
+    updateAlbum(db, id, { ...edit, discColor: 'clear' });
+    expect(getAlbum(db, id)!.discColor).toBe('clear');
+    updateAlbum(db, id, edit);
+    expect(getAlbum(db, id)!.discColor).toBe('clear');
+    updateAlbum(db, id, { ...edit, discColor: null });
+    expect(getAlbum(db, id)!.discColor).toBeNull();
+  });
+});

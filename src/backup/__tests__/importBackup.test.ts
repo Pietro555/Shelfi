@@ -203,3 +203,17 @@ test('merge: zdjęcie artysty z pominiętej płyty trafia do artysty z półki, 
   expect(saved).toEqual(['file:///img/1-FACE.jpg']);
   expect(getAlbum(db, 'a2')!.artists[0].imagePath).toBe('file:///img/1-FACE.jpg');
 });
+
+test('replace zwraca też ścieżkę zdjęcia płyty', () => {
+  const db = createTestDb();
+  addAlbum(db, {
+    source: 'MANUAL',
+    title: 'Stara',
+    discImagePath: 'file:///old/disc.jpg',
+    artists: [{ artist: { name: 'Stary' } }],
+    tracks: [],
+  });
+  const { files } = fakeFiles();
+  const result = importBackup(db, backup([]), 'replace', files);
+  expect(result.removedImagePaths).toEqual(['file:///old/disc.jpg']);
+});

@@ -60,6 +60,8 @@ test('AlbumDetailsView bez onDelete nie pokazuje Usuń', async () => {
         format: 'CD',
         source: 'MUSICBRAINZ',
         coverPath: null,
+        discImagePath: null,
+        discColor: null,
         notes: null,
         addedAt: 0,
         artistImagePath: null,

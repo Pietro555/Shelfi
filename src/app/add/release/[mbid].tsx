@@ -113,6 +113,8 @@ function previewDetails(a: NewAlbum): AlbumDetails {
     format: a.format ?? 'CD',
     source: a.source,
     coverPath: a.coverPath ?? null,
+    discImagePath: a.discImagePath ?? null,
+    discColor: a.discColor ?? null,
     notes: a.notes ?? null,
     addedAt: 0,
     artistImagePath: a.artists[0]?.artist.imagePath ?? null,

@@ -15,6 +15,8 @@ function album(overrides: Partial<AlbumDetails> = {}): AlbumDetails {
     format: 'CD',
     source: 'MUSICBRAINZ',
     coverPath: null,
+    discImagePath: null,
+    discColor: null,
     notes: null,
     addedAt: 0,
     artistImagePath: null,

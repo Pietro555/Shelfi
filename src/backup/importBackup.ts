@@ -38,8 +38,12 @@ export function importBackup(db: ShelfDb, backup: BackupV1, mode: ImportMode, fi
     return db.transaction((tx) => {
       const removedImagePaths: string[] = [];
       if (mode === 'replace') {
-        for (const row of tx.select({ id: albums.id, coverPath: albums.coverPath }).from(albums).all()) {
+        for (const row of tx
+          .select({ id: albums.id, coverPath: albums.coverPath, discImagePath: albums.discImagePath })
+          .from(albums)
+          .all()) {
           if (row.coverPath) removedImagePaths.push(row.coverPath);
+          if (row.discImagePath) removedImagePaths.push(row.discImagePath);
           removedImagePaths.push(...deleteAlbum(tx, row.id));
         }
       }

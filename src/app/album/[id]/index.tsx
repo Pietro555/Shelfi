@@ -41,6 +41,7 @@ export default function AlbumScreen() {
         onPress: () => {
           const artistImages = deleteAlbum(db, album.id);
           deleteCoverFile(album.coverPath);
+          deleteCoverFile(album.discImagePath);
           artistImages.forEach(deleteCoverFile);
           if (router.canGoBack()) router.back();
           else router.replace('/');

@@ -51,6 +51,8 @@ test('albumToForm odtwarza wartości formularza', () => {
     format: 'CD',
     source: 'MANUAL',
     coverPath: null,
+    discImagePath: null,
+    discColor: null,
     notes: null,
     addedAt: 0,
     artistImagePath: null,
