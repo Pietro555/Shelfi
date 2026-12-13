@@ -48,19 +48,36 @@ test('nieprawidłowy kod zwraca [] bez zapytania', async () => {
   expect(calls).toHaveLength(0);
 });
 
-test('zapytanie tekstowe szuka słów w tytule lub artyście, nie dokładnej frazy', async () => {
+test('zapytanie tekstowe wymaga każdego słowa w tytule lub u artyście i pobiera 100 wyników', async () => {
   const { fetch, calls } = fakeFetch(searchText);
-  await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ text: '  Pink Floyd   The Wall ' });
-  expect(new URL(calls[0].url).searchParams.get('query')).toBe(
-    'release:(Pink Floyd The Wall) OR artist:(Pink Floyd The Wall)',
+  await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ text: '  Ed Sheeran   Play ' });
+  const params = new URL(calls[0].url).searchParams;
+  expect(params.get('query')).toBe(
+    '(release:ed OR artist:ed) AND (release:sheeran OR artist:sheeran) AND (release:play OR artist:play)',
   );
+  expect(params.get('limit')).toBe('100');
+  expect(calls).toHaveLength(1);
 });
 
-test('znaki specjalne Lucene w zapytaniu są escapowane', async () => {
+test('bez wyników dla wszystkich słów pyta drugi raz o dowolne ze słów', async () => {
+  const calls: string[] = [];
+  const fetch = (async (url: string) => {
+    calls.push(String(url));
+    const body = calls.length === 1 ? { releases: [] } : searchText;
+    return new Response(JSON.stringify(body), { status: 200 });
+  }) as unknown as Fetch;
+  const results = await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ text: 'Pink Floid' });
+  expect(calls).toHaveLength(2);
+  expect(new URL(calls[1]).searchParams.get('query')).toBe('release:(pink floid) OR artist:(pink floid)');
+  expect(results).toHaveLength(1);
+});
+
+test('znaki specjalne i słowa-operatory Lucene w zapytaniu są neutralizowane', async () => {
   const { fetch, calls } = fakeFetch(searchText);
-  await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ text: 'AC/DC: "Back" (in) Black!' });
+  await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ text: 'AC/DC: "Back" AND (in)' });
   expect(new URL(calls[0].url).searchParams.get('query')).toBe(
-    'release:(AC\\/DC\\: \\"Back\\" \\(in\\) Black\\!) OR artist:(AC\\/DC\\: \\"Back\\" \\(in\\) Black\\!)',
+    '(release:ac\\/dc\\: OR artist:ac\\/dc\\:) AND (release:\\"back\\" OR artist:\\"back\\") AND ' +
+      '(release:and OR artist:and) AND (release:\\(in\\) OR artist:\\(in\\))',
   );
 });
 

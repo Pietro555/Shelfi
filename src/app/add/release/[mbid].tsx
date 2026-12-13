@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { loadExtras } from '@/add/releaseExtras';
+import { withScannedBarcode } from '@/add/scannedBarcode';
 import { extrasDeps, loadRelease } from '@/add/services';
 import { useReleasePreview } from '@/add/useReleasePreview';
 import { deleteCoverFile } from '@/covers/coverFiles';
@@ -19,7 +20,8 @@ import { Text } from '@/ui/Text';
 /** Podgląd wydania z MusicBrainz przed dodaniem na półkę. Okładka, płyta i opisy artystów doładowują się w tle. */
 export default function ReleasePreviewScreen() {
   const styles = useThemedStyles(makeStyles);
-  const { mbid } = useLocalSearchParams<{ mbid: string }>();
+  // `barcode` – zeskanowany kod spoza MusicBrainz, zapisywany przy wydaniu bez własnego kodu.
+  const { mbid, barcode } = useLocalSearchParams<{ mbid: string; barcode?: string }>();
   const db = useDb();
   const deps = useMemo(() => {
     const extras = extrasDeps(db);
@@ -63,7 +65,7 @@ export default function ReleasePreviewScreen() {
     const complete = await waitForExtras();
     if (!complete) return; // ekran zamknięty w międzyczasie
     try {
-      addAlbum(db, complete);
+      addAlbum(db, withScannedBarcode(complete, barcode));
       markAdded();
       router.dismissTo('/');
     } catch (e) {
@@ -107,7 +109,7 @@ export default function ReleasePreviewScreen() {
   return (
     <>
       <Stack.Screen options={{ title: album.title }} />
-      <AlbumDetailsView album={previewDetails(album)} actions={actions} />
+      <AlbumDetailsView album={previewDetails(withScannedBarcode(album, barcode))} actions={actions} />
     </>
   );
 }

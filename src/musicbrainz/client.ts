@@ -100,26 +100,33 @@ export function createMusicBrainzClient(opts: Options = {}) {
 
   return {
     async searchReleases(query: { text?: string; barcode?: string }): Promise<ReleaseCandidate[]> {
-      let lucene: string;
+      const search = async (lucene: string, limit: number) => {
+        const json = (await getJson('release', { query: lucene, limit: String(limit) })) as {
+          releases?: MbRelease[];
+        };
+        return (json.releases ?? []).map(mapCandidate);
+      };
       if (query.barcode !== undefined) {
         const candidates = normalizeBarcode(query.barcode);
         if (!candidates) {
           return [];
         }
-        lucene = candidates.map((c) => `barcode:${c}`).join(' OR ');
-      } else {
-        const terms = (query.text ?? '').trim().split(/\s+/).filter(Boolean).map(escapeLucene).join(' ');
-        if (!terms) {
-          return [];
-        }
-        // Słowa (nie dokładna fraza) w tytule albo u artysty: „Pink Floyd The Wall” trafia w oba pola.
-        lucene = `release:(${terms}) OR artist:(${terms})`;
+        return search(candidates.map((c) => `barcode:${c}`).join(' OR '), 25);
       }
-      const json = (await getJson('release', {
-        query: lucene,
-        limit: '25',
-      })) as { releases?: MbRelease[] };
-      return (json.releases ?? []).map(mapCandidate);
+      // Małe litery: wpisane „AND”/„OR” to słowa, nie operatory Lucene.
+      const terms = (query.text ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean).map(escapeLucene);
+      if (terms.length === 0) {
+        return [];
+      }
+      // Każde słowo w tytule albo u artysty: „Ed Sheeran Play” to płyty Eda Sheerana o tytule z „Play”.
+      // Kolejność trafności ustala potem `rankCandidates`, dlatego pobieramy maksimum (100).
+      const all = await search(terms.map((t) => `(release:${t} OR artist:${t})`).join(' AND '), 100);
+      if (all.length > 0) {
+        return all;
+      }
+      // Literówka albo słowo spoza tytułu i artysty: wystarczy dowolne ze słów.
+      const joined = terms.join(' ');
+      return search(`release:(${joined}) OR artist:(${joined})`, 100);
     },
 
     async getRelease(mbid: string): Promise<NewAlbum> {

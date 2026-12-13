@@ -4,12 +4,14 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { barcodeOutcome } from '@/add/barcodeOutcome';
 import { SearchResults } from '@/add/components/SearchResults';
+import { candidateKind, filterByKind, rankCandidates, type KindFilter } from '@/add/searchRanking';
 import { musicBrainz } from '@/add/services';
 import { normalizeBarcode } from '@/barcode/normalize';
 import { NetworkError, sortCandidates } from '@/musicbrainz/client';
 import { useDb } from '@/db/DbProvider';
 import type { ReleaseCandidate } from '@/musicbrainz/types';
 import { findAlbumByBarcode } from '@/shelf/repository';
+import { Chips } from '@/shelf/components/ShelfToolbar';
 import type { ShelfItem } from '@/shelf/types';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
@@ -36,10 +38,17 @@ export default function AddScreen() {
   const [searchedCode, setSearchedCode] = useState<string | null>(null);
   // Numer ostatniego wyszukiwania: odpowiedź starszego (np. Enter + „Szukaj”) nie nadpisze nowszej.
   const requestId = useRef(0);
+  // Kod, którego nie ma w MusicBrainz (częste przy edycjach specjalnych): dopisywany do wydania znalezionego po tytule.
+  const [unmatchedCode, setUnmatchedCode] = useState<string | null>(null);
+  const [kind, setKind] = useState<KindFilter>('ALL');
+  const manualCode = searchedCode ?? unmatchedCode;
   const goManual = () =>
-    searchedCode
-      ? router.push({ pathname: '/add/manual', params: { barcode: searchedCode } })
-      : router.push('/add/manual');
+    manualCode ? router.push({ pathname: '/add/manual', params: { barcode: manualCode } }) : router.push('/add/manual');
+  const openRelease = (mbid: string) =>
+    router.push({
+      pathname: '/add/release/[mbid]',
+      params: !searchedCode && unmatchedCode ? { mbid, barcode: unmatchedCode } : { mbid },
+    });
 
   const search = async (codeOverride?: string) => {
     if (state.status === 'loading') {
@@ -63,15 +72,21 @@ export default function AddScreen() {
     }
     const id = ++requestId.current;
     const shelfHit = code ? findAlbumByBarcode(db, code) : null;
+    // Kod bez spacji i myślników – w takiej postaci trafia na półkę.
+    const cleanCode = code ? (normalizeBarcode(code)?.[0] ?? code) : null;
     setOnShelf(shelfHit);
-    setSearchedCode(code || null);
+    setSearchedCode(cleanCode);
     setState({ status: 'loading' });
     try {
-      const results = sortCandidates(await musicBrainz.searchReleases(code ? { barcode: code } : { text }));
+      const found = await musicBrainz.searchReleases(code ? { barcode: code } : { text });
       if (id !== requestId.current) {
         return;
       }
+      const results = code ? sortCandidates(found) : rankCandidates(text, found);
       setState({ status: 'done', results });
+      if (code) {
+        setUnmatchedCode(results.length === 0 ? cleanCode : null);
+      }
       const outcome = code ? barcodeOutcome(results) : null;
       // Jedno wydanie to nie wybór: prosto do podglądu. Chyba że płyta już jest na półce – wtedy zostaje komunikat.
       if (outcome?.kind === 'single' && !shelfHit) {
@@ -177,16 +192,42 @@ export default function AddScreen() {
           <Text style={styles.messageText}>{state.message}</Text>
         </View>
       ) : null}
+      {unmatchedCode && state.status !== 'loading' ? (
+        <Text style={styles.hint}>
+          Tego kodu nie ma w MusicBrainz (częste przy edycjach specjalnych i limitowanych winylach). Wyszukaj płytę po
+          tytule: kod {unmatchedCode} zostanie zapisany przy wybranym wydaniu, jeśli nie ma ono własnego.
+        </Text>
+      ) : null}
       {state.status === 'done' ? (
-        <SearchResults
-          results={state.results}
-          onSelect={(mbid) => router.push({ pathname: '/add/release/[mbid]', params: { mbid } })}
-          onManual={goManual}
-          manualLabel={searchedCode ? 'Dodaj ręcznie z tym kodem' : 'Dodaj ręcznie'}
-        />
+        <>
+          {state.results.length > 0 ? (
+            <View style={styles.kinds}>
+              <Chips options={kindOptions(state.results)} selected={kind} onSelect={setKind} />
+            </View>
+          ) : null}
+          <SearchResults
+            results={filterByKind(state.results, kind)}
+            onSelect={openRelease}
+            onManual={goManual}
+            manualLabel={manualCode ? 'Dodaj ręcznie z tym kodem' : 'Dodaj ręcznie'}
+            emptyText={state.results.length > 0 && kind !== 'ALL' ? EMPTY_KIND[kind] : undefined}
+          />
+        </>
       ) : null}
     </View>
   );
+}
+
+const EMPTY_KIND = { CD: 'Brak płyt CD wśród wyników', VINYL: 'Brak winyli wśród wyników' } as const;
+
+/** Filtr nośnika z liczbą wyników przy każdej opcji. */
+function kindOptions(results: ReleaseCandidate[]): { value: KindFilter; label: string }[] {
+  const count = (k: 'CD' | 'VINYL') => results.filter((c) => candidateKind(c) === k).length;
+  return [
+    { value: 'ALL', label: `Wszystkie (${results.length})` },
+    { value: 'CD', label: `CD (${count('CD')})` },
+    { value: 'VINYL', label: `Winyle (${count('VINYL')})` },
+  ];
 }
 
 const makeStyles = (t: Theme) =>
@@ -228,6 +269,8 @@ const makeStyles = (t: Theme) =>
     onShelfText: { textAlign: 'center', fontWeight: '600', color: t.colors.warningText },
     or: { textAlign: 'center', color: t.colors.textMuted, fontSize: 13, marginVertical: 4 },
     spinner: { marginTop: 24 },
+    kinds: { paddingHorizontal: 12, paddingBottom: 8 },
+    hint: { marginHorizontal: 12, marginBottom: 8, color: t.colors.textMuted, fontSize: 13 },
     message: { padding: 16 },
     messageText: { textAlign: 'center', color: t.colors.textMuted },
   });

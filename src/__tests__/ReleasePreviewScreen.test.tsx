@@ -10,8 +10,10 @@ import type { NewAlbum } from '@/shelf/types';
 jest.mock('expo-router', () => ({
   router: { dismissTo: jest.fn(), push: jest.fn() },
   Stack: { Screen: () => null },
-  useLocalSearchParams: () => ({ mbid: 'rel' }),
+  useLocalSearchParams: () => mockParams,
 }));
+
+let mockParams: { mbid: string; barcode?: string } = { mbid: 'rel' };
 
 jest.mock('@/db/DbProvider', () => {
   const { createTestDb } = jest.requireActual('@/db/testing/testDb');
@@ -45,6 +47,7 @@ jest.mock('@/add/services', () => ({
 
 // Wspólna baza atrapy useDb – każdy test zaczyna z pustą półką.
 beforeEach(() => {
+  mockParams = { mbid: 'rel' };
   const db = useDb();
   for (const a of listShelf(db)) deleteAlbum(db, a.id);
 });
@@ -91,4 +94,17 @@ test('dwa szybkie stuknięcia w „Dodaj” dodają płytę raz, bez komunikatu 
   await flush();
   expect(router.dismissTo).toHaveBeenCalledTimes(1);
   expect(screen.queryByText('Ta płyta jest już na półce.')).toBeNull();
+});
+
+test('zeskanowany kod spoza MusicBrainz trafia do płyty bez własnego kodu', async () => {
+  mockParams = { mbid: 'rel', barcode: '5021732758316' };
+  await render(<ReleasePreviewScreen />);
+  await flush();
+  mockCover(null);
+  await flush();
+  await fireEvent.press(screen.getByText('Dodaj na półkę'));
+  await flush();
+  const db = useDb();
+  const added = listShelf(db).find((a) => a.title === 'Bridge Over Troubled Water');
+  expect(getAlbum(db, added!.id)?.barcode).toBe('5021732758316');
 });
