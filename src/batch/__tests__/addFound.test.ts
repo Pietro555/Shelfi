@@ -117,3 +117,17 @@ describe('addFoundItems', () => {
     expect(store.getSnapshot()).toHaveLength(0);
   });
 });
+
+describe('addFoundItems – stan pozycji', () => {
+  it('pomija pozycję, której stan zmienił się po starcie (np. dodaje ją już inna pętla)', async () => {
+    const { store, deps, added } = setup(['1', '2']);
+    const second = store.getSnapshot()[1].id;
+    const load = deps.loadRelease;
+    deps.loadRelease = async (mbid) => {
+      if (mbid === 'm1') store.update(second, { status: 'adding' });
+      return load(mbid);
+    };
+    await addFoundItems(store, deps, () => {});
+    expect(added.map((a) => a.mbid)).toEqual(['m1']);
+  });
+});

@@ -1,9 +1,9 @@
 import { router, Stack } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { candidateMeta } from '@/add/components/SearchResults';
-import { addFoundItems } from '@/batch/addFound';
+import { addAllRunner, useAddAllProgress } from '@/batch/addAllRunner';
 import { batchStore, useBatchItems, type BatchItem } from '@/batch/batchStore';
 import { searchItem } from '@/batch/resolveItem';
 import { addFoundDeps, resolveDeps } from '@/batch/services';
@@ -24,28 +24,11 @@ export default function BatchScreen() {
   const addDeps = useMemo(() => addFoundDeps(db), [db]);
   const items = useBatchItems();
   const summary = batchSummary(items);
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  // Dodawanie trwa też po wyjściu z ekranu; ponowne otwarcie pokazuje postęp. Druga pętla się nie uruchomi.
+  const progress = useAddAllProgress();
   const [openId, setOpenId] = useState<string | null>(null);
-  // Wyjście z ekranu przerywa dodawanie przed kolejną płytą (reszta zostaje na liście jako „Znaleziono”).
-  const left = useRef(false);
-  useEffect(
-    () => () => {
-      left.current = true;
-    },
-    [],
-  );
 
-  const addAll = async () => {
-    if (progress) return;
-    setProgress({ done: 0, total: summary.found });
-    await addFoundItems(
-      batchStore,
-      addDeps,
-      (done, total) => setProgress({ done, total }),
-      () => left.current,
-    );
-    setProgress(null);
-  };
+  const addAll = () => void addAllRunner.start(batchStore, addDeps);
   const finish = () => {
     batchStore.clear();
     router.dismissTo('/');

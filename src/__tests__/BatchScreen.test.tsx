@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 // jest.mock jest wynoszony nad importy przez babel-jest, więc atrapy działają.
 import { router as mockRouter } from 'expo-router';
 import BatchScreen from '@/app/add/batch';
+import { addAllRunner } from '@/batch/addAllRunner';
 import { batchStore } from '@/batch/batchStore';
 import type { ReleaseCandidate } from '@/musicbrainz/types';
 
@@ -41,6 +42,17 @@ const put = (code: string, state: Parameters<typeof batchStore.set>[1]) => {
   return item.id;
 };
 
+/** Czeka (w act) na trwające dodawanie: `start` w trakcie zwraca obietnicę bieżącej pętli. */
+const finishAdding = () =>
+  act(async () => {
+    if (addAllRunner.getSnapshot()) await addAllRunner.start(batchStore, undefined as never);
+  });
+
+// Dodawanie żyje poza ekranem – następny test zaczyna, gdy poprzednie się skończy.
+afterEach(async () => {
+  await waitFor(() => expect(addAllRunner.getSnapshot()).toBeNull());
+});
+
 beforeEach(() => {
   jest.clearAllMocks();
   batchStore.clear();
@@ -52,7 +64,8 @@ test('„Dodaj wszystkie” dodaje znalezione, a kilka wydań czeka na wybór', 
   put('2', { status: 'many', candidates: [cand('b'), cand('c')] });
   await render(<BatchScreen />);
   await fireEvent.press(screen.getByText('Dodaj wszystkie (1)'));
-  await waitFor(() => expect(screen.getByText('Dodano')).toBeTruthy());
+  await finishAdding();
+  expect(screen.getByText('Dodano')).toBeTruthy();
   expect(mockAddAlbum).toHaveBeenCalledTimes(1);
   expect(screen.getByText('Kilka wydań (2)')).toBeTruthy();
 });
@@ -93,4 +106,14 @@ test('„Zakończ” czyści listę i wraca na półkę', async () => {
   await fireEvent.press(screen.getByText('Zakończ'));
   expect(batchStore.getSnapshot()).toHaveLength(0);
   expect(mockRouter.dismissTo).toHaveBeenCalledWith('/');
+});
+
+test('wyjście z ekranu nie przerywa dodawania', async () => {
+  put('1', { status: 'found', candidate: cand('a') });
+  put('2', { status: 'found', candidate: cand('b') });
+  const view = await render(<BatchScreen />);
+  await fireEvent.press(screen.getByText('Dodaj wszystkie (2)'));
+  await view.unmount();
+  await waitFor(() => expect(batchStore.getSnapshot().every((i) => i.status === 'added')).toBe(true));
+  expect(mockAddAlbum).toHaveBeenCalledTimes(2);
 });

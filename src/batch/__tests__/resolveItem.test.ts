@@ -78,3 +78,13 @@ test('ponowienie: pozycja wraca do „szukam”, potem wynik', async () => {
   await searchItem(store, store.getSnapshot()[0], { findOnShelf: noShelf, search: async () => [] });
   expect(statuses).toEqual(['searching', 'none']);
 });
+
+test('błąd odczytu półki – stan „błąd”, nie wyjątek', async () => {
+  const r = await resolveBarcode('1', {
+    findOnShelf: () => {
+      throw new Error('baza');
+    },
+    search: async () => [],
+  });
+  expect(r).toEqual({ status: 'error', error: 'baza' });
+});

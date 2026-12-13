@@ -11,11 +11,11 @@ export interface ResolveDeps {
 
 /** Co z kodem: już na półce (offline), jedno wydanie, kilka do wyboru, nic albo błąd. Nie rzuca wyjątków. */
 export async function resolveBarcode(barcode: string, deps: ResolveDeps): Promise<BatchState> {
-  const onShelf = deps.findOnShelf(barcode);
-  if (onShelf) {
-    return { status: 'onShelf', albumId: onShelf.id, title: onShelf.title, artistCredit: onShelf.artistCredit };
-  }
   try {
+    const onShelf = deps.findOnShelf(barcode);
+    if (onShelf) {
+      return { status: 'onShelf', albumId: onShelf.id, title: onShelf.title, artistCredit: onShelf.artistCredit };
+    }
     const results = sortCandidates(await deps.search({ barcode }));
     const outcome = barcodeOutcome(results);
     if (outcome.kind === 'single') return { status: 'found', candidate: results[0] };

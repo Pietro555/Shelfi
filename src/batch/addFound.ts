@@ -32,7 +32,13 @@ export async function addFoundItems(
   onProgress(0, queue.length);
   for (const [index, item] of queue.entries()) {
     if (isCancelled()) return;
-    const candidate = item.candidate!;
+    // Stan mógł się zmienić od startu (pominięta, wybrane inne wydanie, dodaje ją inna pętla).
+    const current = store.getSnapshot().find((i) => i.id === item.id);
+    if (current?.status !== 'found' || !current.candidate) {
+      onProgress(index + 1, queue.length);
+      continue;
+    }
+    const candidate = current.candidate;
     store.update(item.id, { status: 'adding', error: undefined });
     const files: string[] = [];
     try {

@@ -61,6 +61,7 @@ export default function ScanScreen() {
     const item = batchStore.add(code);
     if (item) void searchItem(batchStore, item, deps);
     setNotice(item ? `Dodano do listy: ${code}` : 'Ten kod jest już na liście');
+    if (pauseTimer.current) clearTimeout(pauseTimer.current);
     pauseTimer.current = setTimeout(() => {
       setNotice(null);
       gate.reset();
