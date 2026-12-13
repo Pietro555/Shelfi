@@ -1,5 +1,6 @@
 import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { artistYear } from '../albumMeta';
 import type { ShelfItem } from '../types';
 import { AlbumCover } from './AlbumCover';
 import type { Theme } from '@/theme/themes';
@@ -58,7 +59,7 @@ export function ShelfGrid({
               {item.title}
             </Text>
             <Text style={styles.artist} numberOfLines={1}>
-              {item.artistCredit}
+              {artistYear(item)}
             </Text>
           </View>
         </Pressable>
