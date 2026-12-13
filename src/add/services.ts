@@ -27,6 +27,7 @@ export function extrasDeps(db: ShelfDb): ExtrasDeps {
     downloadCover: (urls) => downloadCover(urls, { download: downloadCoverFile }),
     findDiscImage,
     downloadDiscImage,
+    fetchReleaseGroupGenres: musicBrainz.getReleaseGroupGenres,
   };
 }
 

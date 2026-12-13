@@ -1,6 +1,8 @@
 import { guessDiscColor } from '@/disc/discColors';
 import type { NewAlbum } from '@/shelf/types';
 
+import { topGenres } from './genres';
+import { streamingLinks } from './streamingLinks';
 import type { MbArtistCredit, MbRelease, ReleaseCandidate } from './types';
 
 export function yearFromDate(date: string | undefined): number | null {
@@ -37,11 +39,12 @@ export function mapCandidate(release: MbRelease): ReleaseCandidate {
   };
 }
 
-/** Szczegóły wydania (lookup z inc=recordings+artist-credits+labels+release-groups) → album do zapisu. */
+/** Szczegóły wydania (lookup z inc=recordings+artist-credits+labels+release-groups+genres+url-rels) → album. */
 export function mapRelease(json: unknown): NewAlbum {
   const release = json as MbRelease;
   const media = release.media ?? [];
   const isVinyl = media.some((m) => /vinyl/i.test(m.format ?? ''));
+  const releaseGenres = topGenres(release.genres);
 
   return {
     mbid: release.id,
@@ -53,6 +56,9 @@ export function mapRelease(json: unknown): NewAlbum {
     barcode: release.barcode || null,
     format: isVinyl ? 'VINYL' : 'CD',
     discColor: isVinyl ? guessDiscColor(release.disambiguation) : null,
+    // Bez gatunków wydania: null (nie sprawdzano) – podgląd i uzupełnianie dociągają gatunki grupy wydań.
+    genres: releaseGenres.length ? releaseGenres : null,
+    ...streamingLinks(release.relations),
     artists: (release['artist-credit'] ?? []).map((credit, i, all) => ({
       artist: {
         mbid: credit.artist?.id ?? null,

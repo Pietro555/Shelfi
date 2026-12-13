@@ -41,6 +41,7 @@ function deps(overrides: Partial<ExtrasDeps> = {}): ExtrasDeps {
     downloadCover: async () => null,
     findDiscImage: async () => null,
     downloadDiscImage: async () => null,
+    fetchReleaseGroupGenres: async () => [],
     ...overrides,
   };
 }
@@ -239,6 +240,57 @@ test('błąd odczytu znanego artysty z bazy – nie przerywa doładowania, artys
   const { patches } = await done;
   expect(patches).toContainEqual({ kind: 'cover', path: '/f/c.jpg' });
   expect(patches).toContainEqual(expect.objectContaining({ kind: 'artist', mbid: 'a1', bio: 'Opis' }));
+});
+
+describe('gatunki grupy wydań', () => {
+  test('gatunki grupy wydań zastępują gatunki wydania', async () => {
+    const calls: string[] = [];
+    const { patches } = await run(
+      { ...release, genres: ['pop'] },
+      deps({
+        fetchReleaseGroupGenres: async (rg) => {
+          calls.push(rg);
+          return [
+            { name: 'folk rock', count: 4 },
+            { name: 'folk', count: 7 },
+          ];
+        },
+      }),
+    );
+    expect(calls).toEqual(['rg']);
+    expect(patches).toContainEqual({ kind: 'genres', genres: ['folk', 'folk rock'] });
+  });
+
+  test('grupa bez gatunków – zostają gatunki wydania, a bez nich pusta lista (sprawdzono)', async () => {
+    expect((await run({ ...release, genres: ['pop'] }, deps())).patches).toContainEqual({
+      kind: 'genres',
+      genres: ['pop'],
+    });
+    expect((await run({ ...release, genres: null }, deps())).patches).toContainEqual({ kind: 'genres', genres: [] });
+  });
+
+  test('błąd zapytania – bez łatki (gatunki do uzupełnienia później)', async () => {
+    const { patches } = await run(
+      release,
+      deps({
+        fetchReleaseGroupGenres: async () => {
+          throw new Error('MB');
+        },
+      }),
+    );
+    expect(patches.filter((p) => p.kind === 'genres')).toEqual([]);
+  });
+
+  test('bez grupy wydań – bez zapytania i bez łatki', async () => {
+    const fetchReleaseGroupGenres = jest.fn();
+    const { patches } = await run({ ...release, releaseGroupMbid: null }, deps({ fetchReleaseGroupGenres }));
+    expect(fetchReleaseGroupGenres).not.toHaveBeenCalled();
+    expect(patches.filter((p) => p.kind === 'genres')).toEqual([]);
+  });
+
+  test('applyExtrasPatch ustawia gatunki', () => {
+    expect(applyExtrasPatch(release, { kind: 'genres', genres: ['rock'] }).genres).toEqual(['rock']);
+  });
 });
 
 describe('applyExtrasPatch', () => {

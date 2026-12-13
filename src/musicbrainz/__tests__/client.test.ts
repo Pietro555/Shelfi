@@ -139,7 +139,7 @@ test('getRelease prosi o utwory, artystów, wytwórnie i grupę wydań', async (
   await createMusicBrainzClient({ fetch, ...noWait() }).getRelease('x');
   const url = new URL(calls[0].url);
   expect(url.pathname).toBe('/ws/2/release/x');
-  expect(url.searchParams.get('inc')).toBe('recordings artist-credits labels release-groups media');
+  expect(url.searchParams.get('inc')).toBe('recordings artist-credits labels release-groups media genres url-rels');
 });
 
 describe('ponawianie przy chwilowych błędach', () => {
@@ -200,4 +200,13 @@ describe('ponawianie przy chwilowych błędach', () => {
       .catch((e: unknown) => e);
     expect((error as Error).message).toBe('3 próby: Brak połączenia z internetem (unexpected end of stream)');
   });
+});
+
+test('getReleaseGroupGenres pyta o gatunki grupy wydań', async () => {
+  const { fetch, calls } = fakeFetch({ id: 'rg', genres: [{ name: 'rock', count: 3 }] });
+  const genres = await createMusicBrainzClient({ fetch, ...noWait() }).getReleaseGroupGenres('rg');
+  const url = new URL(calls[0].url);
+  expect(url.pathname).toBe('/ws/2/release-group/rg');
+  expect(url.searchParams.get('inc')).toBe('genres');
+  expect(genres).toEqual([{ name: 'rock', count: 3 }]);
 });

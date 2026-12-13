@@ -6,8 +6,9 @@ po gatunkach = później, po scaleniu etapu 10.
 
 ## 1. Gatunki
 
-- Źródło: MusicBrainz, gatunki grupy wydań (`release-group/<id>?inc=genres`) połączone z gatunkami wydania
-  (`inc=genres` w obecnym zapytaniu o wydanie). Liczby głosów sumowane, sortowanie malejąco, maks. **3**.
+- Źródło: MusicBrainz, gatunki grupy wydań (`release-group/<id>?inc=genres`); gdy grupa ich nie ma – gatunki
+  wydania (`inc=genres` w obecnym zapytaniu o wydanie). Sortowanie wg głosów malejąco, maks. **3**.
+  (Decyzja przy wykonaniu: zamiast sumowania – grupa wydań ma pierwszeństwo, bo to tam głosuje społeczność.)
   Nazwy w oryginale (angielskie, małe litery, jak w MusicBrainz).
 - Zapis: kolumna `albums.genres` (JSON – tablica nazw). `null` = nie sprawdzano; `[]` = sprawdzono, brak.
 - Pokazywane w szczegółach płyty jako „chipsy” pod rokiem/wytwórnią. Brak gatunków = nic.

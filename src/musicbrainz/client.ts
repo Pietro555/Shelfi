@@ -3,7 +3,7 @@ import { normalizeBarcode } from '@/barcode/normalize';
 import type { NewAlbum } from '@/shelf/types';
 
 import { mapCandidate, mapRelease } from './mapRelease';
-import type { MbRelease, ReleaseCandidate } from './types';
+import type { MbGenre, MbRelease, ReleaseCandidate } from './types';
 
 export type Fetch = typeof fetch;
 
@@ -122,9 +122,17 @@ export function createMusicBrainzClient(opts: Options = {}) {
 
     async getRelease(mbid: string): Promise<NewAlbum> {
       const json = await getJson(`release/${encodeURIComponent(mbid)}`, {
-        inc: 'recordings artist-credits labels release-groups media', // spacja = „+” w URL
+        inc: 'recordings artist-credits labels release-groups media genres url-rels', // spacja = „+” w URL
       });
       return mapRelease(json);
+    },
+
+    /** Gatunki grupy wydań (zwykle pełniejsze niż gatunki pojedynczego wydania). */
+    async getReleaseGroupGenres(mbid: string): Promise<MbGenre[]> {
+      const json = (await getJson(`release-group/${encodeURIComponent(mbid)}`, { inc: 'genres' })) as {
+        genres?: MbGenre[];
+      };
+      return json.genres ?? [];
     },
 
     getArtistUrlRels(mbid: string): Promise<unknown> {
