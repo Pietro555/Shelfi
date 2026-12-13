@@ -52,7 +52,7 @@ Produkt końcowy to plik APK do instalacji na dowolnym Androidzie. Instrukcja dl
   PR zmieniający budowanie → APK testowy (klucz debug) jako artefakt.
 - Podpis dopisuje plugin `plugins/withReleaseSigning.js` (zmienne `SHELFI_KEYSTORE_*`); `android/` nie commitujemy.
 - Dane w Expo Go i w zainstalowanym APK są oddzielne. Kolekcję (także na inny telefon) przenosi się przez
-  półka → „Kopia” → „Zapisz na telefonie” (wybór folderu) lub „Udostępnij kopię”, a na docelowym urządzeniu „Importuj z pliku” (jeden plik JSON z okładkami).
+  półka → Ustawienia (koło zębate) → „Kopia zapasowa” → „Zapisz na telefonie” (wybór folderu) lub „Udostępnij kopię”, a na docelowym urządzeniu „Importuj z pliku” (jeden plik JSON z okładkami).
 - `eas.json` zostaje jako alternatywa (EAS Build wymaga konta Expo).
 
 ## Zasady

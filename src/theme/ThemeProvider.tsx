@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import { Appearance, useColorScheme } from 'react-native';
 
 import { resolveTheme } from './resolveTheme';
 import { loadThemeChoice, loadThemeChoiceAsync, saveThemeChoice, type KeyValueStore } from './themeStorage';
@@ -55,6 +55,13 @@ export function ThemeProvider({ children, store }: { children: ReactNode; store?
     },
     [kv],
   );
+
+  // Tryb aplikacji dla systemu (Android: kolor ikon paska nawigacji przy edge-to-edge, klawiatura, okna Alert).
+  // `auto` zdejmuje wymuszenie, więc useColorScheme znów zwraca motyw systemu. Na web tej funkcji nie ma.
+  useEffect(() => {
+    if (typeof Appearance.setColorScheme !== 'function') return;
+    Appearance.setColorScheme(choice === 'auto' ? 'auto' : THEMES[choice].dark ? 'dark' : 'light');
+  }, [choice]);
 
   const value = useMemo(
     () => ({ theme: resolveTheme(choice, system), choice, setChoice }),
