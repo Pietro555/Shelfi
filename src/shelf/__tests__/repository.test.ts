@@ -345,3 +345,40 @@ describe('płyta: kolor i zdjęcie', () => {
     expect(getAlbum(db, id)!.discColor).toBeNull();
   });
 });
+
+describe('gatunki, linki do odsłuchu i znacznik zmian', () => {
+  test('addAlbum zapisuje gatunki i linki, getAlbum je zwraca', () => {
+    const id = addAlbum(
+      db,
+      sampleAlbum({
+        genres: ['rock', 'pop'],
+        spotifyUrl: 'https://open.spotify.com/album/x',
+        youtubeUrl: 'https://music.youtube.com/playlist?list=y',
+      }),
+    );
+    expect(getAlbum(db, id)).toMatchObject({
+      genres: ['rock', 'pop'],
+      spotifyUrl: 'https://open.spotify.com/album/x',
+      youtubeUrl: 'https://music.youtube.com/playlist?list=y',
+    });
+  });
+
+  test('bez gatunków i linków – null (nie sprawdzano)', () => {
+    const id = addAlbum(db, sampleAlbum());
+    expect(getAlbum(db, id)).toMatchObject({ genres: null, spotifyUrl: null, youtubeUrl: null });
+  });
+
+  test('pusta lista gatunków zostaje pusta (sprawdzono, brak)', () => {
+    const id = addAlbum(db, sampleAlbum({ genres: [] }));
+    expect(getAlbum(db, id)?.genres).toEqual([]);
+  });
+
+  test('updateAlbum zmienia gatunki, gdy podane, i ustawia znacznik zmiany', () => {
+    const id = addAlbum(db, sampleAlbum({ genres: ['rock'] }), 1000);
+    expect(getAlbum(db, id)?.updatedAt).toBeNull();
+    updateAlbum(db, id, { title: 'X', year: null, label: null, notes: null, format: 'CD' }, 5000);
+    expect(getAlbum(db, id)).toMatchObject({ genres: ['rock'], updatedAt: 5000 });
+    updateAlbum(db, id, { title: 'X', year: null, label: null, notes: null, format: 'CD', genres: [] }, 6000);
+    expect(getAlbum(db, id)?.genres).toEqual([]);
+  });
+});

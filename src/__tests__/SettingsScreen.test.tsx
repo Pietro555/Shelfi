@@ -12,6 +12,14 @@ jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
 }));
 
+jest.mock('@/db/DbProvider', () => ({ useDb: () => ({}) }));
+// Przypomnienie ma własne testy (ReminderSettingsCard); tu bez powiadomień i magazynu.
+jest.mock('@/backupReminder/notifications', () => ({
+  refreshBackupReminder: jest.fn(),
+  requestNotificationPermission: jest.fn(),
+}));
+jest.mock('@/backupReminder/reminderStore', () => ({ reminderStore: () => null }));
+
 function setup(initial?: string) {
   const data: Record<string, string> = initial ? { 'shelfi.theme': initial } : {};
   const store: KeyValueStore = { getItemSync: (k) => data[k] ?? null, setItemSync: (k, v) => void (data[k] = v) };
@@ -49,6 +57,13 @@ test('przejście do kopii zapasowej i numer wersji', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Kopia zapasowa' }));
   expect(router.push).toHaveBeenCalledWith('/backup');
   expect(screen.getByText(`Shelfi, wersja ${APP_VERSION}`)).toBeTruthy();
+});
+
+test('przejście do uzupełniania danych płyt (zdjęcia, gatunki, linki)', async () => {
+  const { ui } = setup();
+  await render(ui);
+  await fireEvent.press(screen.getByRole('button', { name: 'Uzupełnij dane płyt' }));
+  expect(router.push).toHaveBeenCalledWith('/enrich');
 });
 
 test('sekcja „O aplikacji”: prawa autorskie, wersja i źródła danych', async () => {

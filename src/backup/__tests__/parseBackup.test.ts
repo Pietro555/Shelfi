@@ -38,8 +38,8 @@ test.each([
   expect(() => parseBackup(text)).toThrow(new BackupFormatError('To nie jest plik kopii Shelfi.'));
 });
 
-test('wersja 3 → nowsza wersja', () => {
-  expect(() => parseBackup(JSON.stringify({ ...valid, version: 3 }))).toThrow(
+test('wersja 4 → nowsza wersja', () => {
+  expect(() => parseBackup(JSON.stringify({ ...valid, version: 4 }))).toThrow(
     'Ta kopia pochodzi z nowszej wersji Shelfi.',
   );
 });
@@ -81,4 +81,20 @@ describe('kopia v2 (kolor i zdjęcie płyty)', () => {
   test('zepsute zdjęcie płyty → uszkodzony plik', () => {
     expect(() => parseBackup(v2({ disc: 'x' }))).toThrow('Uszkodzony plik kopii (płyta nr 1).');
   });
+});
+
+describe('kopia v3 (gatunki i linki)', () => {
+  const v3 = (album: object) => JSON.stringify({ ...valid, version: 3, albums: [{ ...valid.albums[0], ...album }] });
+
+  test('przyjmuje gatunki i linki', () => {
+    const parsed = parseBackup(v3({ genres: ['rock'], spotifyUrl: 'https://open.spotify.com/album/x', youtubeUrl: null }));
+    expect(parsed.albums[0]).toMatchObject({ genres: ['rock'], spotifyUrl: 'https://open.spotify.com/album/x' });
+  });
+
+  test.each([{ genres: 'rock' }, { genres: [1] }, { spotifyUrl: 5 }, { youtubeUrl: 'javascript:alert(1)' }])(
+    'zepsute pole %p → uszkodzony plik',
+    (album) => {
+      expect(() => parseBackup(v3(album))).toThrow('Uszkodzony plik kopii (płyta nr 1).');
+    },
+  );
 });

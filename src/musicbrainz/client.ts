@@ -2,8 +2,10 @@ import { APP_VERSION } from '@/appVersion';
 import { normalizeBarcode } from '@/barcode/normalize';
 import type { NewAlbum } from '@/shelf/types';
 
+import { topGenres } from './genres';
 import { mapCandidate, mapRelease } from './mapRelease';
-import type { MbRelease, ReleaseCandidate } from './types';
+import { streamingLinks } from './streamingLinks';
+import type { MbGenre, MbRelease, ReleaseCandidate } from './types';
 
 export type Fetch = typeof fetch;
 
@@ -122,9 +124,42 @@ export function createMusicBrainzClient(opts: Options = {}) {
 
     async getRelease(mbid: string): Promise<NewAlbum> {
       const json = await getJson(`release/${encodeURIComponent(mbid)}`, {
-        inc: 'recordings artist-credits labels release-groups media', // spacja = „+” w URL
+        inc: 'recordings artist-credits labels release-groups media genres url-rels', // spacja = „+” w URL
       });
       return mapRelease(json);
+    },
+
+    /** Tylko gatunki, linki do odsłuchu i grupa wydań (do uzupełniania płyt z półki). */
+    async getReleaseDetails(mbid: string) {
+      const release = (await getJson(`release/${encodeURIComponent(mbid)}`, {
+        inc: 'genres url-rels release-groups',
+      })) as MbRelease;
+      return {
+        genres: topGenres(release.genres),
+        ...streamingLinks(release.relations),
+        releaseGroupMbid: release['release-group']?.id ?? null,
+      };
+    },
+
+    /**
+     * Linki do odsłuchu z wszystkich wydań grupy. Linki Spotify/YouTube są zwykle przy wydaniu cyfrowym,
+     * a nie przy CD czy winylu, więc samo wydanie z półki często ich nie ma.
+     */
+    async getReleaseGroupLinks(releaseGroupMbid: string) {
+      const json = (await getJson('release', {
+        'release-group': releaseGroupMbid,
+        inc: 'url-rels',
+        limit: '100',
+      })) as { releases?: MbRelease[] };
+      return streamingLinks((json.releases ?? []).flatMap((r) => r.relations ?? []));
+    },
+
+    /** Gatunki grupy wydań (zwykle pełniejsze niż gatunki pojedynczego wydania). */
+    async getReleaseGroupGenres(mbid: string): Promise<MbGenre[]> {
+      const json = (await getJson(`release-group/${encodeURIComponent(mbid)}`, { inc: 'genres' })) as {
+        genres?: MbGenre[];
+      };
+      return json.genres ?? [];
     },
 
     getArtistUrlRels(mbid: string): Promise<unknown> {
