@@ -50,7 +50,10 @@ test('clearImages(covers) zeruje tylko okładki płyt z MusicBrainz i nie zmieni
   const db = seed();
   const removed = clearImages(db, 'covers');
   expect(removed).toEqual(['file:///covers/cover-1.jpg']);
-  const rows = db.select({ title: albums.title, coverPath: albums.coverPath, updatedAt: albums.updatedAt }).from(albums).all();
+  const rows = db
+    .select({ title: albums.title, coverPath: albums.coverPath, updatedAt: albums.updatedAt })
+    .from(albums)
+    .all();
   expect(Object.fromEntries(rows.map((r) => [r.title, r.coverPath]))).toEqual({
     MB: null,
     Ręczna: 'file:///covers/cover-2.jpg',

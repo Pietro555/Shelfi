@@ -29,7 +29,10 @@ test('pobiera okładki tylko płytom z MusicBrainz bez okładki i nie zmienia da
     ['https://coverartarchive.org/release/r1/front-500', 'https://coverartarchive.org/release-group/g1/front-500'],
     ['https://coverartarchive.org/release/r2/front-500'],
   ]);
-  const rows = db.select({ title: albums.title, coverPath: albums.coverPath, updatedAt: albums.updatedAt }).from(albums).all();
+  const rows = db
+    .select({ title: albums.title, coverPath: albums.coverPath, updatedAt: albums.updatedAt })
+    .from(albums)
+    .all();
   expect(Object.fromEntries(rows.map((r) => [r.title, r.coverPath]))).toEqual({
     'Bez okładki': 'file:///nowa.jpg',
     'Brak w CAA': null,

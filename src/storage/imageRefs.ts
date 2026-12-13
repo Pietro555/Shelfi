@@ -42,10 +42,15 @@ export function listImageRefs(db: ShelfDb): Record<ImageKind, ImageRef[]> {
  */
 export function clearImages(db: ShelfDb, kind: ImageKind): string[] {
   const cleared = db.transaction((tx) => {
-    const before = listImageRefs(tx as unknown as ShelfDb)[kind].filter((r) => r.clearable).map((r) => r.path);
+    const before = listImageRefs(tx as unknown as ShelfDb)
+      [kind].filter((r) => r.clearable)
+      .map((r) => r.path);
     switch (kind) {
       case 'covers':
-        tx.update(albums).set({ coverPath: null }).where(and(isNotNull(albums.mbid), isNotNull(albums.coverPath))).run();
+        tx.update(albums)
+          .set({ coverPath: null })
+          .where(and(isNotNull(albums.mbid), isNotNull(albums.coverPath)))
+          .run();
         break;
       case 'discImages':
         tx.update(albums)

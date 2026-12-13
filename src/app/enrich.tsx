@@ -91,8 +91,8 @@ export default function EnrichScreen() {
       <View style={styles.card}>
         <Text style={styles.section}>Okładki</Text>
         <Text style={styles.text}>
-          Pobiera z Cover Art Archive okładki płyt z MusicBrainz, które ich nie mają, np. po zwolnieniu pamięci
-          (wymaga internetu).
+          Pobiera z Cover Art Archive okładki płyt z MusicBrainz, które ich nie mają, np. po zwolnieniu pamięci (wymaga
+          internetu).
         </Text>
         <Button
           label="Pobierz brakujące okładki"

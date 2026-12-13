@@ -81,3 +81,10 @@ test('wiersz „Statystyki” otwiera ekran statystyk', async () => {
   await fireEvent.press(screen.getByLabelText('Statystyki'));
   expect(router.push).toHaveBeenCalledWith('/stats');
 });
+
+test('wiersz „Pamięć” otwiera ekran pamięci', async () => {
+  const { ui } = setup();
+  await render(ui);
+  await fireEvent.press(screen.getByLabelText('Pamięć'));
+  expect(router.push).toHaveBeenCalledWith('/storage');
+});
