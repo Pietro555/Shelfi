@@ -1,0 +1,96 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+// jest.mock jest wynoszony nad importy przez babel-jest, więc atrapy działają.
+import { router as mockRouter } from 'expo-router';
+import BatchScreen from '@/app/add/batch';
+import { batchStore } from '@/batch/batchStore';
+import type { ReleaseCandidate } from '@/musicbrainz/types';
+
+jest.mock('expo-router', () => ({
+  router: { dismissTo: jest.fn(), back: jest.fn(), push: jest.fn() },
+  Stack: { Screen: () => null },
+}));
+jest.mock('@/db/DbProvider', () => ({ useDb: () => ({}) }));
+const mockAddAlbum = jest.fn();
+jest.mock('@/batch/services', () => ({
+  resolveDeps: () => ({ findOnShelf: () => null, search: async () => [] }),
+  addFoundDeps: () => ({
+    loadRelease: async (mbid: string) => ({ mbid, title: `T-${mbid}`, source: 'musicbrainz', artists: [], tracks: [] }),
+    loadExtras: async () => {},
+    addAlbum: (a: { mbid: string }) => mockAddAlbum(a),
+    deleteFile: () => {},
+  }),
+}));
+
+const cand = (mbid: string, title = `T-${mbid}`): ReleaseCandidate => ({
+  mbid,
+  releaseGroupMbid: null,
+  title,
+  artistCredit: 'Artysta',
+  year: 1999,
+  country: 'PL',
+  label: null,
+  barcode: null,
+  formats: ['CD'],
+  trackCount: 10,
+  thumbnailUrl: '',
+});
+
+const put = (code: string, state: Parameters<typeof batchStore.set>[1]) => {
+  const item = batchStore.add(code)!;
+  batchStore.set(item.id, state);
+  return item.id;
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  batchStore.clear();
+  mockAddAlbum.mockImplementation((a: { mbid: string }) => `id-${a.mbid}`);
+});
+
+test('„Dodaj wszystkie” dodaje znalezione, a kilka wydań czeka na wybór', async () => {
+  put('1', { status: 'found', candidate: cand('a', 'Abbey Road') });
+  put('2', { status: 'many', candidates: [cand('b'), cand('c')] });
+  await render(<BatchScreen />);
+  await fireEvent.press(screen.getByText('Dodaj wszystkie (1)'));
+  await waitFor(() => expect(screen.getByText('Dodano')).toBeTruthy());
+  expect(mockAddAlbum).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('Kilka wydań (2)')).toBeTruthy();
+});
+
+test('wybór wydania z listy zmienia pozycję na „Znaleziono”', async () => {
+  put('2', { status: 'many', candidates: [cand('b', 'Wersja B'), cand('c', 'Wersja C')] });
+  await render(<BatchScreen />);
+  await fireEvent.press(screen.getByText('Wybierz wydanie'));
+  await fireEvent.press(screen.getByText('Wersja C'));
+  expect(batchStore.getSnapshot()[0]).toMatchObject({ status: 'found', candidate: { mbid: 'c' } });
+  expect(screen.getByText('Dodaj wszystkie (1)')).toBeTruthy();
+});
+
+test('nie znaleziono: ręczne dodanie z kodem i pozycją listy albo pominięcie', async () => {
+  const id = put('5901234123457', { status: 'none' });
+  await render(<BatchScreen />);
+  await fireEvent.press(screen.getByText('Dodaj ręcznie'));
+  expect(mockRouter.push).toHaveBeenCalledWith({
+    pathname: '/add/manual',
+    params: { barcode: '5901234123457', batchItem: id },
+  });
+  await fireEvent.press(screen.getByText('Pomiń'));
+  expect(batchStore.getSnapshot()).toHaveLength(0);
+});
+
+test('błąd dodawania: komunikat i ponowna próba wraca do „Znaleziono”', async () => {
+  put('1', { status: 'error', error: 'dysk pełny', candidate: cand('a') });
+  await render(<BatchScreen />);
+  expect(screen.getByText('dysk pełny')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Spróbuj ponownie'));
+  expect(batchStore.getSnapshot()[0].status).toBe('found');
+});
+
+test('„Zakończ” czyści listę i wraca na półkę', async () => {
+  put('1', { status: 'onShelf', albumId: 'x', title: 'Stara', artistCredit: 'A' });
+  await render(<BatchScreen />);
+  expect(screen.getByText('Już na półce')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Zakończ'));
+  expect(batchStore.getSnapshot()).toHaveLength(0);
+  expect(mockRouter.dismissTo).toHaveBeenCalledWith('/');
+});

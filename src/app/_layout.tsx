@@ -60,6 +60,7 @@ function ThemedStack() {
         <Stack.Screen name="add/release/[mbid]" options={{ title: 'Płyta' }} />
         <Stack.Screen name="add/manual" options={{ title: 'Dodaj ręcznie' }} />
         <Stack.Screen name="add/scan" options={{ title: 'Skanuj kod' }} />
+        <Stack.Screen name="add/batch" options={{ title: 'Lista skanów' }} />
         <Stack.Screen name="settings" options={{ title: 'Ustawienia' }} />
         <Stack.Screen name="backup" options={{ title: 'Kopia zapasowa' }} />
         <Stack.Screen name="enrich" options={{ title: 'Uzupełnij dane płyt' }} />

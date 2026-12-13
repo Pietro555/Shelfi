@@ -95,7 +95,12 @@ describe('addFoundItems', () => {
       cancel = true;
       return addOk(a);
     };
-    await addFoundItems(store, deps, () => {}, () => cancel);
+    await addFoundItems(
+      store,
+      deps,
+      () => {},
+      () => cancel,
+    );
     expect(added).toHaveLength(1);
     expect(store.getSnapshot()[1].status).toBe('found');
   });

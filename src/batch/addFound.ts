@@ -45,7 +45,7 @@ export async function addFoundItems(
         discard: (path) => deps.deleteFile(path),
       });
       const albumId = deps.addAlbum(album);
-      store.set(item.id, { status: 'added', albumId, title: album.title, artistCredit: album.artistCredit });
+      store.set(item.id, { status: 'added', albumId, title: album.title, artistCredit: candidate.artistCredit });
     } catch (e) {
       for (const path of files) deps.deleteFile(path);
       if (e instanceof DuplicateAlbumError) {

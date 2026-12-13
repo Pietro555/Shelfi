@@ -37,7 +37,7 @@ test('jeden wynik – znaleziona; kilka – lista (CD najpierw); brak – nie zn
     search: async () => [cand('v', ['12" Vinyl']), cand('c')],
   });
   expect(many).toMatchObject({ status: 'many' });
-  expect(many.status === 'many' && many.candidates.map((c) => c.mbid)).toEqual(['c', 'v']);
+  expect(many.status === 'many' && many.candidates!.map((c) => c.mbid)).toEqual(['c', 'v']);
   expect(await resolveBarcode('1', { findOnShelf: noShelf, search: async () => [] })).toEqual({ status: 'none' });
 });
 

@@ -1,0 +1,55 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+// jest.mock jest wynoszony nad importy przez babel-jest, więc atrapy działają.
+import { router as mockRouter } from 'expo-router';
+import ManualAddScreen from '@/app/add/manual';
+import { batchStore } from '@/batch/batchStore';
+import { useDb } from '@/db/DbProvider';
+import { listShelf } from '@/shelf/repository';
+
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({
+  router: { dismissTo: jest.fn(), back: jest.fn() },
+  Stack: { Screen: () => null },
+  useLocalSearchParams: () => mockParams,
+}));
+jest.mock('@/db/DbProvider', () => {
+  const { createTestDb } = jest.requireActual('@/db/testing/testDb');
+  const db = createTestDb();
+  return { useDb: () => db };
+});
+
+const fillAndSave = async () => {
+  await fireEvent.changeText(screen.getByLabelText('Tytuł'), 'Demo');
+  await fireEvent.changeText(screen.getByLabelText('Artysta'), 'Zespół');
+  await fireEvent.press(screen.getByText('Dodaj na półkę'));
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  batchStore.clear();
+});
+
+test('z listy skanów: płyta z kodem na półce, pozycja „Dodano”, powrót do listy', async () => {
+  const item = batchStore.add('5901234123457')!;
+  batchStore.set(item.id, { status: 'none' });
+  mockParams = { barcode: '5901234123457', batchItem: item.id };
+  await render(<ManualAddScreen />);
+  await fillAndSave();
+  const saved = listShelf(useDb()).find((a) => a.title === 'Demo');
+  expect(saved).toBeTruthy();
+  expect(batchStore.getSnapshot()[0]).toMatchObject({
+    status: 'added',
+    albumId: saved!.id,
+    title: 'Demo',
+    artistCredit: 'Zespół',
+  });
+  expect(mockRouter.back).toHaveBeenCalled();
+  expect(mockRouter.dismissTo).not.toHaveBeenCalled();
+});
+
+test('bez listy skanów: powrót na półkę', async () => {
+  mockParams = {};
+  await render(<ManualAddScreen />);
+  await fillAndSave();
+  expect(mockRouter.dismissTo).toHaveBeenCalledWith('/');
+});
