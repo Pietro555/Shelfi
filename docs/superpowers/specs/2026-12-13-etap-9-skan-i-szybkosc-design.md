@@ -64,7 +64,8 @@ Nowe zasady:
 
 ## Decyzje Claude (do sprawdzenia przy czytaniu)
 
-- Logika doładowania jako funkcje w `src/add/` (testowalne bez ekranu) + hook ekranu; `prepareAlbum` zostaje
+- Logika doładowania jako funkcje w `src/add/` (testowalne bez ekranu) + hook ekranu; odczyt znanego artysty
+  z bazy też w `src/add/` (nie w `src/shelf/repository.ts`, równolegle trwa etap 10); `prepareAlbum` zostaje
   rozbite na „wydanie” i „dodatki”.
 - Znany artysta = jest w bazie po `mbid` i ma niepusty `bio`. Artysta w bazie bez opisu jest pobierany jak nowy.
 - Zdjęcie znanego artysty bez pliku (`imagePath` puste) nie jest dociągane w podglądzie (od tego jest
