@@ -21,6 +21,8 @@ export interface AlbumFormValues {
   coverUri: string | null;
   /** Kolor winylu; null = czarny. Zapisywany tylko dla winyli. */
   discColor: DiscColor | null;
+  /** Gatunki oddzielone przecinkami; null = płyta bez sprawdzonych gatunków i pole nietknięte. */
+  genres: string | null;
 }
 
 interface Props {
@@ -44,6 +46,7 @@ const EMPTY: AlbumFormValues = {
   notes: '',
   coverUri: null,
   discColor: null,
+  genres: '',
 };
 
 async function pickFromLibrary(): Promise<string | null> {
@@ -140,6 +143,11 @@ export function AlbumForm({
         keyboardType="number-pad"
       />
       <Field label="Wytwórnia" value={values.label} onChange={(t) => set('label', t)} />
+      <Field
+        label="Gatunki (oddziel przecinkami, maks. 3)"
+        value={values.genres ?? ''}
+        onChange={(t) => set('genres', t)}
+      />
 
       <Text style={styles.label}>Format</Text>
       <View style={styles.formatRow}>

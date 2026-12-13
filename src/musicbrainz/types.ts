@@ -24,6 +24,16 @@ export interface MbMedium {
   tracks?: MbTrack[];
 }
 
+export interface MbGenre {
+  name?: string;
+  count?: number;
+}
+
+export interface MbRelation {
+  type?: string;
+  url?: { resource?: string };
+}
+
 export interface MbRelease {
   id: string;
   score?: number;
@@ -38,6 +48,8 @@ export interface MbRelease {
   'label-info'?: { label?: { name?: string } | null }[];
   media?: MbMedium[];
   'track-count'?: number;
+  genres?: MbGenre[];
+  relations?: MbRelation[];
 }
 
 export interface ReleaseCandidate {

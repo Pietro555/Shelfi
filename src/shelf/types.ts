@@ -51,6 +51,10 @@ export interface NewAlbum {
   discImagePath?: string | null;
   discColor?: DiscColor | null;
   notes?: string | null;
+  /** Gatunki (maks. 3); null/brak = nie sprawdzano, [] = brak gatunków. */
+  genres?: string[] | null;
+  spotifyUrl?: string | null;
+  youtubeUrl?: string | null;
   /** Kolejność w tablicy = kolejność w opisie albumu. */
   artists: { artist: ArtistInput; joinPhrase?: string | null }[];
   tracks: TrackInput[];
@@ -76,6 +80,10 @@ export interface AlbumDetails extends ShelfItem {
   barcode: string | null;
   source: AlbumSource;
   notes: string | null;
+  genres: string[] | null;
+  spotifyUrl: string | null;
+  youtubeUrl: string | null;
+  updatedAt: number | null;
   artists: {
     id: string;
     mbid: string | null;
@@ -106,6 +114,8 @@ export interface AlbumEdit {
   coverPath?: string | null;
   /** Podane (także `null`) – zastępuje kolor płyty; pominięte – bez zmian. */
   discColor?: DiscColor | null;
+  /** Podane (także `[]`) – zastępuje gatunki; pominięte – bez zmian. */
+  genres?: string[];
   /** Podane – zastępuje wszystkie utwory; pominięte – bez zmian. */
   tracks?: TrackInput[];
 }

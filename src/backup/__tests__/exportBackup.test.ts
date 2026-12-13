@@ -39,7 +39,7 @@ function seed() {
 
 test('eksport zawiera wszystkie albumy z polami, artystami i utworami', async () => {
   const backup = await exportBackup(seed(), async () => 'QkFTRTY0', new Date('2026-12-12T10:00:00Z'));
-  expect(backup).toMatchObject({ app: 'shelfi', version: 2, exportedAt: '2026-12-12T10:00:00.000Z' });
+  expect(backup).toMatchObject({ app: 'shelfi', version: 3, exportedAt: '2026-12-12T10:00:00.000Z' });
   expect(backup.albums).toHaveLength(2);
   const abbey = backup.albums.find((a) => a.title === 'Abbey Road')!;
   expect(abbey).toMatchObject({
@@ -114,4 +114,22 @@ test('kolor i zdjęcie płyty trafiają do kopii', async () => {
   });
   const backup = await exportBackup(db, async (p) => (p === 'file:///covers/disc.jpg' ? 'DISC' : null));
   expect(backup.albums[0]).toMatchObject({ discColor: 'blue', disc: { mime: 'image/jpeg', base64: 'DISC' } });
+});
+
+test('gatunki i linki do odsłuchu trafiają do kopii (v3)', async () => {
+  const db = createTestDb();
+  addAlbum(db, {
+    source: 'MANUAL',
+    title: 'G',
+    genres: ['jazz'],
+    spotifyUrl: 'https://open.spotify.com/album/s',
+    youtubeUrl: null,
+    artists: [{ artist: { name: 'A' } }],
+    tracks: [],
+  });
+  addAlbum(db, { source: 'MANUAL', title: 'Bez', artists: [{ artist: { name: 'B' } }], tracks: [] });
+  const backup = await exportBackup(db, async () => null);
+  const byTitle = Object.fromEntries(backup.albums.map((a) => [a.title, a]));
+  expect(byTitle.G).toMatchObject({ genres: ['jazz'], spotifyUrl: 'https://open.spotify.com/album/s', youtubeUrl: null });
+  expect(byTitle.Bez).toMatchObject({ genres: null, spotifyUrl: null, youtubeUrl: null });
 });

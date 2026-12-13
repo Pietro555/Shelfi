@@ -11,6 +11,7 @@ const values: AlbumFormValues = {
   notes: ' ',
   coverUri: '/c.jpg',
   discColor: 'red',
+  genres: 'rock, pop',
 };
 
 test('formToNewAlbum tworzy album MANUAL bez mbid', () => {
@@ -25,6 +26,7 @@ test('formToNewAlbum tworzy album MANUAL bez mbid', () => {
     format: 'VINYL',
     discColor: 'red',
     coverPath: '/saved.jpg',
+    genres: ['rock', 'pop'],
     artists: [{ artist: { name: 'Zespół' } }],
     tracks: [
       { position: 1, title: 'A', lengthMs: 60000 },
@@ -56,6 +58,10 @@ test('albumToForm odtwarza wartości formularza', () => {
     discImagePath: null,
     discColor: null,
     notes: null,
+    genres: null,
+    spotifyUrl: null,
+    youtubeUrl: null,
+    updatedAt: null,
     addedAt: 0,
     artistImagePath: null,
     artists: [],
@@ -71,6 +77,7 @@ test('albumToForm odtwarza wartości formularza', () => {
     notes: '',
     coverUri: null,
     discColor: null,
+    genres: null,
   });
 });
 
@@ -82,4 +89,17 @@ test('kolor płyty: zapis dla winylu, dla CD zawsze null', () => {
   expect(formToEdit(values, null).discColor).toBe('red');
   expect(formToEdit({ ...values, format: 'CD' }, null).discColor).toBeNull();
   expect(formToNewAlbum({ ...values, format: 'CD' }, null).discColor).toBeNull();
+});
+
+describe('gatunki w formularzu', () => {
+  test('nowa płyta: gatunki z tekstu, pusty tekst = null', () => {
+    expect(formToNewAlbum(values, null).genres).toEqual(['rock', 'pop']);
+    expect(formToNewAlbum({ ...values, genres: '' }, null).genres).toBeNull();
+  });
+
+  test('edycja: tekst zmienia gatunki (pusty = brak), null = bez zmian', () => {
+    expect(formToEdit(values, null).genres).toEqual(['rock', 'pop']);
+    expect(formToEdit({ ...values, genres: '' }, null).genres).toEqual([]);
+    expect(formToEdit({ ...values, genres: null }, null)).not.toHaveProperty('genres');
+  });
 });

@@ -36,7 +36,7 @@ export function parseBackup(text: string): Backup {
   if (typeof data.version !== 'number' || !Number.isInteger(data.version) || data.version < 1) {
     throw new BackupFormatError(NOT_BACKUP);
   }
-  if (data.version > 2) {
+  if (data.version > 3) {
     throw new BackupFormatError('Ta kopia pochodzi z nowszej wersji Shelfi.');
   }
   data.albums.forEach((album, i) => {
@@ -49,6 +49,9 @@ export function parseBackup(text: string): Backup {
       typeof album.addedAt === 'number' &&
       isImage(album.cover) &&
       (album.disc === undefined || isImage(album.disc)) &&
+      (album.genres == null || (Array.isArray(album.genres) && album.genres.every((g) => typeof g === 'string'))) &&
+      isOptionalHttpsUrl(album.spotifyUrl) &&
+      isOptionalHttpsUrl(album.youtubeUrl) &&
       Array.isArray(album.artists) &&
       album.artists.every((a) => isObject(a) && isObject(a.artist) && typeof a.artist.name === 'string') &&
       Array.isArray(album.tracks) &&
@@ -62,4 +65,9 @@ export function parseBackup(text: string): Backup {
     }
   });
   return data as unknown as Backup;
+}
+
+/** Brak albo adres https (link otwierany przyciskiem – nic innego nie przechodzi). */
+function isOptionalHttpsUrl(value: unknown): boolean {
+  return value == null || (typeof value === 'string' && value.startsWith('https://'));
 }

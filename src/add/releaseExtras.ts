@@ -1,5 +1,8 @@
 import type { ArtistBio } from '@/artistBio/artistBio';
 import { coverUrls } from '@/covers/covers';
+import { topGenres } from '@/musicbrainz/genres';
+import type { StreamingLinks } from '@/musicbrainz/streamingLinks';
+import type { MbGenre } from '@/musicbrainz/types';
 import type { NewAlbum } from '@/shelf/types';
 
 import type { KnownArtist } from './knownArtist';
@@ -8,6 +11,9 @@ import type { KnownArtist } from './knownArtist';
 export type ExtrasPatch =
   | { kind: 'cover'; path: string | null }
   | { kind: 'disc'; path: string | null }
+  | { kind: 'genres'; genres: string[] }
+  /** Linki z innych wydań grupy – uzupełniają tylko brakujące. */
+  | { kind: 'links'; spotifyUrl: string | null; youtubeUrl: string | null }
   | {
       kind: 'artist';
       mbid: string;
@@ -27,6 +33,10 @@ export interface ExtrasDeps {
   /** Adres zdjęcia płyty (Cover Art Archive) albo `null`. */
   findDiscImage: (mbid: string) => Promise<string | null>;
   downloadDiscImage: (url: string) => Promise<string | null>;
+  /** Gatunki grupy wydań (MusicBrainz). */
+  fetchReleaseGroupGenres: (releaseGroupMbid: string) => Promise<MbGenre[]>;
+  /** Linki do odsłuchu z wszystkich wydań grupy (MusicBrainz). */
+  fetchReleaseGroupLinks: (releaseGroupMbid: string) => Promise<StreamingLinks>;
   /** Limit czasu jednego dodatku (pobieranie plików samo go nie ma); domyślnie 20 s. */
   timeoutMs?: number;
 }
@@ -100,6 +110,28 @@ export async function loadExtras(album: NewAlbum, deps: ExtrasDeps, on: Handlers
     on.patch({ kind: 'disc', path: keep(path) });
   })();
 
+  // Gatunki grupy wydań zastępują gatunki wydania; błąd = bez łatki (zostaje „nie sprawdzano”, do uzupełnienia).
+  const rgMbid = album.releaseGroupMbid ?? null;
+  const genres = (async () => {
+    if (!rgMbid) return;
+    try {
+      const top = topGenres(await deps.fetchReleaseGroupGenres(rgMbid));
+      on.patch({ kind: 'genres', genres: top.length ? top : (album.genres ?? []) });
+    } catch {
+      // bez łatki
+    }
+  })();
+
+  // Linki Spotify/YouTube są zwykle przy wydaniu cyfrowym, a nie przy CD/winylu – szukamy w całej grupie.
+  const links = (async () => {
+    if (!rgMbid || (album.spotifyUrl && album.youtubeUrl)) return;
+    try {
+      on.patch({ kind: 'links', ...(await deps.fetchReleaseGroupLinks(rgMbid)) });
+    } catch {
+      // bez łatki – zostaje wyszukiwanie
+    }
+  })();
+
   // Każdy artysta raz, nawet gdy występuje w opisie kilka razy („X feat. X”).
   const artistMbids = [...new Set(album.artists.map((c) => c.artist.mbid).filter((m): m is string => !!m))];
   const bios = artistMbids.map(async (artistMbid) => {
@@ -120,7 +152,7 @@ export async function loadExtras(album: NewAlbum, deps: ExtrasDeps, on: Handlers
     on.patch({ kind: 'artist', mbid: artistMbid, ...text, imagePath: keep(imagePath) });
   });
 
-  await Promise.all([cover, disc, ...bios]);
+  await Promise.all([cover, disc, genres, links, ...bios]);
 }
 
 /** Album z zastosowanym wynikiem dodatku (bez mutowania wejścia). */
@@ -130,6 +162,14 @@ export function applyExtrasPatch(album: NewAlbum, p: ExtrasPatch): NewAlbum {
       return { ...album, coverPath: p.path };
     case 'disc':
       return { ...album, discImagePath: p.path };
+    case 'genres':
+      return { ...album, genres: p.genres };
+    case 'links':
+      return {
+        ...album,
+        spotifyUrl: album.spotifyUrl ?? p.spotifyUrl,
+        youtubeUrl: album.youtubeUrl ?? p.youtubeUrl,
+      };
     case 'artist': {
       const { kind: _kind, mbid, ...fields } = p;
       return {

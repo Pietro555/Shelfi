@@ -139,7 +139,7 @@ test('getRelease prosi o utwory, artystów, wytwórnie i grupę wydań', async (
   await createMusicBrainzClient({ fetch, ...noWait() }).getRelease('x');
   const url = new URL(calls[0].url);
   expect(url.pathname).toBe('/ws/2/release/x');
-  expect(url.searchParams.get('inc')).toBe('recordings artist-credits labels release-groups media');
+  expect(url.searchParams.get('inc')).toBe('recordings artist-credits labels release-groups media genres url-rels');
 });
 
 describe('ponawianie przy chwilowych błędach', () => {
@@ -199,5 +199,51 @@ describe('ponawianie przy chwilowych błędach', () => {
       .searchReleases({ text: 'a' })
       .catch((e: unknown) => e);
     expect((error as Error).message).toBe('3 próby: Brak połączenia z internetem (unexpected end of stream)');
+  });
+});
+
+test('getReleaseGroupGenres pyta o gatunki grupy wydań', async () => {
+  const { fetch, calls } = fakeFetch({ id: 'rg', genres: [{ name: 'rock', count: 3 }] });
+  const genres = await createMusicBrainzClient({ fetch, ...noWait() }).getReleaseGroupGenres('rg');
+  const url = new URL(calls[0].url);
+  expect(url.pathname).toBe('/ws/2/release-group/rg');
+  expect(url.searchParams.get('inc')).toBe('genres');
+  expect(genres).toEqual([{ name: 'rock', count: 3 }]);
+});
+
+test('getReleaseDetails: lekkie zapytanie o gatunki, linki i grupę wydań', async () => {
+  const { fetch, calls } = fakeFetch({
+    id: 'r',
+    genres: [{ name: 'jazz', count: 1 }],
+    relations: [{ type: 'streaming', url: { resource: 'https://open.spotify.com/album/s' } }],
+    'release-group': { id: 'rg' },
+  });
+  const details = await createMusicBrainzClient({ fetch, ...noWait() }).getReleaseDetails('r');
+  expect(new URL(calls[0].url).searchParams.get('inc')).toBe('genres url-rels release-groups');
+  expect(details).toEqual({
+    genres: ['jazz'],
+    spotifyUrl: 'https://open.spotify.com/album/s',
+    youtubeUrl: null,
+    releaseGroupMbid: 'rg',
+  });
+});
+
+test('getReleaseGroupLinks: linki z wszystkich wydań grupy (np. cyfrowego, gdy CD ich nie ma)', async () => {
+  const { fetch, calls } = fakeFetch({
+    releases: [
+      { id: 'cd', relations: [] },
+      { id: 'digital', relations: [{ type: 'free streaming', url: { resource: 'https://open.spotify.com/album/s' } }] },
+      { id: 'yt', relations: [{ type: 'free streaming', url: { resource: 'https://music.youtube.com/playlist?list=y' } }] },
+    ],
+  });
+  const links = await createMusicBrainzClient({ fetch, ...noWait() }).getReleaseGroupLinks('rg');
+  const url = new URL(calls[0].url);
+  expect(url.pathname).toBe('/ws/2/release');
+  expect(url.searchParams.get('release-group')).toBe('rg');
+  expect(url.searchParams.get('inc')).toBe('url-rels');
+  expect(url.searchParams.get('limit')).toBe('100');
+  expect(links).toEqual({
+    spotifyUrl: 'https://open.spotify.com/album/s',
+    youtubeUrl: 'https://music.youtube.com/playlist?list=y',
   });
 });

@@ -1,5 +1,6 @@
 import type { ShelfDb } from '@/db/types';
 import type { DiscColor } from '@/shelf/types';
+import { parseGenresColumn } from '@/shelf/repository';
 
 import type { BackupAlbum, Backup } from './types';
 
@@ -71,10 +72,13 @@ export async function exportBackup(
       cover: cover ? { mime: 'image/jpeg', base64: cover } : null,
       discColor: (row.discColor as DiscColor | null) ?? null,
       disc: disc ? { mime: 'image/jpeg', base64: disc } : null,
+      genres: parseGenresColumn(row.genres),
+      spotifyUrl: row.spotifyUrl,
+      youtubeUrl: row.youtubeUrl,
       artists,
       tracks: row.tracks.map((t) => ({ discNo: t.discNo, position: t.position, title: t.title, lengthMs: t.lengthMs })),
     });
   }
 
-  return { app: 'shelfi', version: 2, exportedAt: now.toISOString(), albums };
+  return { app: 'shelfi', version: 3, exportedAt: now.toISOString(), albums };
 }

@@ -130,6 +130,10 @@ function previewDetails(a: NewAlbum): AlbumDetails {
     discImagePath: a.discImagePath ?? null,
     discColor: a.discColor ?? null,
     notes: a.notes ?? null,
+    genres: a.genres ?? null,
+    spotifyUrl: a.spotifyUrl ?? null,
+    youtubeUrl: a.youtubeUrl ?? null,
+    updatedAt: null,
     addedAt: 0,
     artistImagePath: a.artists[0]?.artist.imagePath ?? null,
     artists: a.artists.map((c, i) => ({

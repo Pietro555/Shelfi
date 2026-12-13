@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 
 import { AlbumDetailsView } from '@/shelf/components/AlbumDetailsView';
 import type { AlbumDetails } from '@/shelf/types';
@@ -18,6 +19,10 @@ function album(overrides: Partial<AlbumDetails> = {}): AlbumDetails {
     discImagePath: null,
     discColor: null,
     notes: null,
+    genres: null,
+    spotifyUrl: null,
+    youtubeUrl: null,
+    updatedAt: null,
     addedAt: 0,
     artistImagePath: null,
     artists: [
@@ -92,4 +97,24 @@ test('sekcja O artyście pokazuje zdjęcie artysty, gdy jest', async () => {
   a.artists[0] = { ...a.artists[0], bio: 'Opis', imagePath: 'file:///x/artist.jpg' };
   await render(<AlbumDetailsView album={a} />);
   expect(screen.getByLabelText('Zdjęcie: The Beatles')).toBeTruthy();
+});
+
+describe('gatunki i odsłuch', () => {
+  test('pokazuje gatunki; bez gatunków nic', async () => {
+    const { rerender } = await render(<AlbumDetailsView album={album({ genres: ['rock', 'pop'] })} />);
+    expect(screen.getByText('rock')).toBeOnTheScreen();
+    expect(screen.getByText('pop')).toBeOnTheScreen();
+    await rerender(<AlbumDetailsView album={album({ genres: [] })} />);
+    expect(screen.queryByText('rock')).toBeNull();
+  });
+
+  test('przyciski Spotify i YouTube otwierają link bezpośredni albo wyszukiwanie', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await render(<AlbumDetailsView album={album({ spotifyUrl: 'https://open.spotify.com/album/a' })} />);
+    await fireEvent.press(screen.getByLabelText('Posłuchaj w Spotify'));
+    expect(open).toHaveBeenLastCalledWith('https://open.spotify.com/album/a');
+    await fireEvent.press(screen.getByLabelText('Posłuchaj w YouTube'));
+    expect(open).toHaveBeenLastCalledWith('https://music.youtube.com/search?q=The%20Beatles%20Abbey%20Road');
+    open.mockRestore();
+  });
 });
