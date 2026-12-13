@@ -296,7 +296,6 @@ export function updateAlbum(db: ShelfDb, id: string, edit: AlbumEdit, now: numbe
   });
 }
 
-/** Usuwa album (utwory i powiązania kaskadowo) oraz artystów, którzy nie mają już albumów. */
 /** Usuwa album i osieroconych artystów. Zwraca ścieżki zdjęć usuniętych artystów (pliki kasuje wywołujący). */
 export function deleteAlbum(db: ShelfDb, id: string): string[] {
   return db.transaction((tx) => {

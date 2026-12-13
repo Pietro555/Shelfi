@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import ReleasePreviewScreen from '@/app/add/release/[mbid]';
 import { useDb } from '@/db/DbProvider';
+import * as repository from '@/shelf/repository';
 import { deleteAlbum, getAlbum, listShelf } from '@/shelf/repository';
 import type { NewAlbum } from '@/shelf/types';
 
@@ -107,4 +108,19 @@ test('zeskanowany kod spoza MusicBrainz trafia do płyty bez własnego kodu', as
   const db = useDb();
   const added = listShelf(db).find((a) => a.title === 'Bridge Over Troubled Water');
   expect(getAlbum(db, added!.id)?.barcode).toBe('5021732758316');
+});
+
+test('inny błąd zapisu pokazuje komunikat i pozwala spróbować ponownie', async () => {
+  const spy = jest.spyOn(repository, 'addAlbum').mockImplementationOnce(() => {
+    throw new Error('disk full');
+  });
+  await render(<ReleasePreviewScreen />);
+  await flush();
+  mockCover(null);
+  await flush();
+  await fireEvent.press(screen.getByText('Dodaj na półkę'));
+  await flush();
+  expect(screen.getByText('Nie udało się dodać płyty: disk full')).toBeOnTheScreen();
+  expect(screen.getByText('Dodaj na półkę')).toBeOnTheScreen();
+  spy.mockRestore();
 });
