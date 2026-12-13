@@ -202,6 +202,19 @@ describe('ponawianie przy chwilowych błędach', () => {
   });
 });
 
+test('browseReleaseGroups pyta o albumy i EP-ki artysty stronami po 100', async () => {
+  const { fetch, calls } = fakeFetch({ 'release-groups': [] });
+  await createMusicBrainzClient({ fetch, ...noWait() }).browseReleaseGroups('abc-123', 200);
+  const url = new URL(calls[0].url);
+  expect(url.origin + url.pathname).toBe('https://musicbrainz.org/ws/2/release-group');
+  expect(url.searchParams.get('artist')).toBe('abc-123');
+  expect(url.searchParams.get('type')).toBe('album|ep');
+  expect(url.searchParams.get('limit')).toBe('100');
+  expect(url.searchParams.get('offset')).toBe('200');
+  expect(url.searchParams.get('fmt')).toBe('json');
+  expect(calls[0].headers['User-Agent']).toBe(USER_AGENT);
+});
+
 test('getReleaseGroupGenres pyta o gatunki grupy wydań', async () => {
   const { fetch, calls } = fakeFetch({ id: 'rg', genres: [{ name: 'rock', count: 3 }] });
   const genres = await createMusicBrainzClient({ fetch, ...noWait() }).getReleaseGroupGenres('rg');
@@ -233,7 +246,10 @@ test('getReleaseGroupLinks: linki z wszystkich wydań grupy (np. cyfrowego, gdy 
     releases: [
       { id: 'cd', relations: [] },
       { id: 'digital', relations: [{ type: 'free streaming', url: { resource: 'https://open.spotify.com/album/s' } }] },
-      { id: 'yt', relations: [{ type: 'free streaming', url: { resource: 'https://music.youtube.com/playlist?list=y' } }] },
+      {
+        id: 'yt',
+        relations: [{ type: 'free streaming', url: { resource: 'https://music.youtube.com/playlist?list=y' } }],
+      },
     ],
   });
   const links = await createMusicBrainzClient({ fetch, ...noWait() }).getReleaseGroupLinks('rg');

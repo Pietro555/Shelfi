@@ -1,9 +1,11 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { FORMAT_LABEL } from '../albumMeta';
 import type { ArtistGroup } from '../groupByArtist';
 import { AlbumCover } from './AlbumCover';
 import { ArtistAvatar } from './ArtistAvatar';
+import { useTheme } from '@/theme/ThemeProvider';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { EmptyState } from '@/ui/EmptyState';
@@ -13,6 +15,8 @@ import { useBottomPadding } from '@/ui/useBottomPadding';
 interface Props {
   groups: ArtistGroup[];
   onPress: (id: string) => void;
+  /** Stuknięcie w zdjęcie lub nazwę artysty (ekran artysty). */
+  onArtistPress?: (artist: string) => void;
   ListHeaderComponent?: React.JSX.Element | null;
   emptyText?: string;
 }
@@ -27,8 +31,15 @@ export function albumCountLabel(n: number): string {
 }
 
 /** Półka pogrupowana po artyście: karta z miniaturami dla kilku płyt, wiersz dla jednej. */
-export function ShelfByArtist({ groups, onPress, ListHeaderComponent, emptyText = 'Twoja półka jest pusta' }: Props) {
+export function ShelfByArtist({
+  groups,
+  onPress,
+  onArtistPress,
+  ListHeaderComponent,
+  emptyText = 'Twoja półka jest pusta',
+}: Props) {
   const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const bottomPadding = useBottomPadding(12);
   return (
     <FlatList
@@ -42,7 +53,13 @@ export function ShelfByArtist({ groups, onPress, ListHeaderComponent, emptyText 
       renderItem={({ item: group }) =>
         group.items.length > 1 ? (
           <View style={styles.card}>
-            <View style={styles.cardHeader}>
+            <Pressable
+              style={styles.cardHeader}
+              onPress={onArtistPress ? () => onArtistPress(group.artist) : undefined}
+              disabled={!onArtistPress}
+              accessibilityRole="button"
+              accessibilityLabel={`Artysta: ${group.artist}`}
+            >
               <ArtistAvatar name={group.artist} imagePath={group.items[0].artistImagePath} size={56} />
               <View style={styles.texts}>
                 <Text style={styles.artist} numberOfLines={1}>
@@ -50,7 +67,8 @@ export function ShelfByArtist({ groups, onPress, ListHeaderComponent, emptyText 
                 </Text>
                 <Text style={styles.meta}>{albumCountLabel(group.items.length)}</Text>
               </View>
-            </View>
+              {onArtistPress ? <Ionicons name="chevron-forward" size={20} color={colors.textMuted} /> : null}
+            </Pressable>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
               {group.items.map((album) => (
                 <Pressable
@@ -81,6 +99,16 @@ export function ShelfByArtist({ groups, onPress, ListHeaderComponent, emptyText 
                 {[group.items[0].year, FORMAT_LABEL[group.items[0].format]].filter(Boolean).join(' · ')}
               </Text>
             </View>
+            {onArtistPress ? (
+              <Pressable
+                onPress={() => onArtistPress(group.artist)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={`Artysta: ${group.artist}`}
+              >
+                <Ionicons name="person-circle-outline" size={28} color={colors.accent} />
+              </Pressable>
+            ) : null}
           </Pressable>
         )
       }
