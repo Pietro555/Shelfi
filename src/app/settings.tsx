@@ -1,0 +1,116 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { APP_VERSION } from '@/appVersion';
+import { useTheme, useThemeChoice } from '@/theme/ThemeProvider';
+import { THEME_LABELS, THEMES, type Theme, type ThemeChoice } from '@/theme/themes';
+import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Text } from '@/ui/Text';
+
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    content: { padding: t.space(4), gap: t.space(2) },
+    section: {
+      color: t.colors.textMuted,
+      fontSize: 13,
+      fontWeight: '600',
+      textTransform: 'uppercase',
+      letterSpacing: 0.6,
+      marginTop: t.space(4),
+      marginLeft: t.space(1),
+    },
+    card: {
+      backgroundColor: t.colors.surface,
+      borderRadius: t.radius.l,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      overflow: 'hidden',
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: t.space(3),
+      paddingHorizontal: t.space(4),
+      minHeight: 52,
+    },
+    divider: { borderTopWidth: 1, borderTopColor: t.colors.border },
+    label: { flex: 1, color: t.colors.text, fontSize: 16 },
+    swatch: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      overflow: 'hidden',
+    },
+    version: { color: t.colors.textMuted, textAlign: 'center', marginTop: t.space(6) },
+  });
+
+const CHOICES: ThemeChoice[] = ['auto', 'light', 'dark', 'pink'];
+
+/** Ustawienia: motyw, kopia zapasowa, wersja aplikacji. */
+export default function SettingsScreen() {
+  const theme = useTheme();
+  const [choice, setChoice] = useThemeChoice();
+  const styles = useThemedStyles(makeStyles);
+
+  return (
+    <ScrollView contentContainerStyle={styles.content}>
+      <Text style={styles.section}>Wygląd</Text>
+      <View style={styles.card} accessibilityRole="radiogroup">
+        {CHOICES.map((c, i) => {
+          const selected = c === choice;
+          return (
+            <Pressable
+              key={c}
+              style={[styles.row, i > 0 && styles.divider]}
+              onPress={() => setChoice(c)}
+              accessibilityRole="radio"
+              accessibilityLabel={THEME_LABELS[c]}
+              accessibilityState={{ checked: selected }}
+            >
+              <Swatch choice={c} style={styles.swatch} />
+              <Text style={styles.label}>{THEME_LABELS[c]}</Text>
+              {selected ? <Ionicons name="checkmark" size={22} color={theme.colors.accent} /> : null}
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <Text style={styles.section}>Dane</Text>
+      <View style={styles.card}>
+        <Pressable
+          style={styles.row}
+          onPress={() => router.push('/backup')}
+          accessibilityRole="button"
+          accessibilityLabel="Kopia zapasowa"
+        >
+          <Ionicons name="cloud-upload-outline" size={22} color={theme.colors.accent} />
+          <Text style={styles.label}>Kopia zapasowa</Text>
+          <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} />
+        </Pressable>
+      </View>
+
+      <Text style={styles.version}>Wersja {APP_VERSION}</Text>
+    </ScrollView>
+  );
+}
+
+/** Podgląd motywu: tło z kropką koloru głównego; „Automatyczny” to połówki jasnego i ciemnego. */
+function Swatch({ choice, style }: { choice: ThemeChoice; style: object }) {
+  if (choice === 'auto') {
+    return (
+      <View style={[style, { flexDirection: 'row' }]}>
+        <View style={{ flex: 1, backgroundColor: THEMES.light.colors.background }} />
+        <View style={{ flex: 1, backgroundColor: THEMES.dark.colors.background }} />
+      </View>
+    );
+  }
+  const c = THEMES[choice].colors;
+  return (
+    <View style={[style, { backgroundColor: c.background, alignItems: 'center', justifyContent: 'center' }]}>
+      <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.primary }} />
+    </View>
+  );
+}

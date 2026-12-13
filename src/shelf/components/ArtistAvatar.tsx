@@ -1,4 +1,8 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+
+import type { Theme } from '@/theme/themes';
+import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Text } from '@/ui/Text';
 
 interface Props {
   name: string;
@@ -17,6 +21,7 @@ export function initials(name: string): string {
 
 /** Okrągłe zdjęcie artysty, a bez zdjęcia kółko z inicjałami. */
 export function ArtistAvatar({ name, imagePath, size }: Props) {
+  const styles = useThemedStyles(makeStyles);
   const round = { width: size, height: size, borderRadius: size / 2 };
   if (imagePath) {
     return <Image source={{ uri: imagePath }} style={round} accessibilityLabel={`Zdjęcie: ${name}`} />;
@@ -28,7 +33,8 @@ export function ArtistAvatar({ name, imagePath, size }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  placeholder: { backgroundColor: '#2f3b4c', alignItems: 'center', justifyContent: 'center' },
-  initials: { color: '#fff', fontWeight: '700' },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    placeholder: { backgroundColor: t.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
+    initials: { color: t.colors.accent, fontWeight: '700' },
+  });

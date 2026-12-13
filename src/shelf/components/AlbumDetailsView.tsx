@@ -1,9 +1,13 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { AlbumDetails } from '../types';
 import { AlbumCover } from './AlbumCover';
 import { ArtistAvatar } from './ArtistAvatar';
+import type { Theme } from '@/theme/themes';
+import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Button } from '@/ui/Button';
+import { Text } from '@/ui/Text';
 
 interface Props {
   album: AlbumDetails;
@@ -22,6 +26,7 @@ export function formatDuration(ms: number): string {
 }
 
 export function AlbumDetailsView({ album, onDelete, actions }: Props) {
+  const styles = useThemedStyles(makeStyles);
   const multiDisc = new Set(album.tracks.map((t) => t.discNo)).size > 1;
   const meta = [album.year, album.label, FORMAT_LABEL[album.format]].filter(Boolean).join(' · ');
   const bios = album.artists.filter((a) => a.bio);
@@ -40,68 +45,76 @@ export function AlbumDetailsView({ album, onDelete, actions }: Props) {
       {actions}
 
       <Text style={styles.section}>Utwory</Text>
-      {album.tracks.map((t, i) => (
-        <View key={`${t.discNo}-${t.position}`}>
-          {multiDisc && (i === 0 || album.tracks[i - 1].discNo !== t.discNo) ? (
-            <Text style={styles.disc}>Płyta {t.discNo}</Text>
-          ) : null}
-          <View style={styles.track}>
-            <Text style={styles.trackTitle}>{`${t.position}. ${t.title}`}</Text>
-            {t.lengthMs != null ? <Text style={styles.trackLength}>{formatDuration(t.lengthMs)}</Text> : null}
+      <View style={styles.card}>
+        {album.tracks.map((t, i) => (
+          <View key={`${t.discNo}-${t.position}`}>
+            {multiDisc && (i === 0 || album.tracks[i - 1].discNo !== t.discNo) ? (
+              <Text style={[styles.disc, i > 0 && styles.divider]}>Płyta {t.discNo}</Text>
+            ) : null}
+            <View style={[styles.track, i > 0 && styles.divider]}>
+              <Text style={styles.trackNo}>{t.position}</Text>
+              <Text style={styles.trackTitle}>{t.title}</Text>
+              {t.lengthMs != null ? <Text style={styles.trackLength}>{formatDuration(t.lengthMs)}</Text> : null}
+            </View>
           </View>
-        </View>
-      ))}
+        ))}
+      </View>
 
       {bios.length > 0 ? (
         <>
           <Text style={styles.section}>O artyście</Text>
           {bios.map((a) => (
-            <View key={a.id} style={styles.bio}>
+            <View key={a.id} style={[styles.card, styles.bio]}>
               <View style={styles.bioHeader}>
                 <ArtistAvatar name={a.name} imagePath={a.imagePath} size={56} />
                 <Text style={styles.bioName}>{a.name}</Text>
               </View>
-              <Text>{a.bio}</Text>
+              <Text style={styles.bioText}>{a.bio}</Text>
             </View>
           ))}
         </>
       ) : null}
 
       {onDelete ? (
-        <Pressable style={styles.delete} onPress={onDelete} accessibilityRole="button">
-          <Text style={styles.deleteText}>Usuń z półki</Text>
-        </Pressable>
+        <Button label="Usuń z półki" variant="danger" icon="trash-outline" onPress={onDelete} style={styles.delete} />
       ) : null}
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  content: { padding: 16, gap: 4 },
-  header: { alignItems: 'center', gap: 4, marginBottom: 8 },
-  title: { fontSize: 22, fontWeight: '700', textAlign: 'center', marginTop: 8 },
-  artist: { fontSize: 16, textAlign: 'center' },
-  meta: { color: '#666' },
-  section: { fontSize: 18, fontWeight: '600', marginTop: 16, marginBottom: 4 },
-  disc: { fontWeight: '600', color: '#666', marginTop: 8 },
-  track: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 4,
-    gap: 8,
-  },
-  trackTitle: { flex: 1 },
-  trackLength: { color: '#666', fontVariant: ['tabular-nums'] },
-  bio: { gap: 2, marginBottom: 8 },
-  bioHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
-  bioName: { fontWeight: '600', fontSize: 16 },
-  delete: {
-    marginTop: 24,
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#c0392b',
-    alignItems: 'center',
-  },
-  deleteText: { color: '#c0392b', fontWeight: '600' },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    content: { padding: 16, gap: 4 },
+    header: { alignItems: 'center', gap: 4, marginBottom: 12 },
+    title: { fontSize: 22, fontWeight: '700', textAlign: 'center', marginTop: 12 },
+    artist: { fontSize: 16, textAlign: 'center', color: t.colors.accent, fontWeight: '600' },
+    meta: { color: t.colors.textMuted },
+    section: {
+      color: t.colors.textMuted,
+      fontSize: 13,
+      fontWeight: '600',
+      textTransform: 'uppercase',
+      letterSpacing: 0.6,
+      marginTop: 20,
+      marginBottom: 6,
+      marginLeft: 4,
+    },
+    card: {
+      backgroundColor: t.colors.surface,
+      borderRadius: t.radius.l,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      paddingHorizontal: 14,
+    },
+    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.colors.border },
+    disc: { fontWeight: '600', color: t.colors.textMuted, paddingVertical: 8 },
+    track: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 10 },
+    trackNo: { width: 22, color: t.colors.textMuted, fontVariant: ['tabular-nums'], textAlign: 'right' },
+    trackTitle: { flex: 1 },
+    trackLength: { color: t.colors.textMuted, fontVariant: ['tabular-nums'] },
+    bio: { paddingVertical: 14, gap: 8, marginBottom: 8 },
+    bioHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    bioName: { fontWeight: '700', fontSize: 16, flex: 1 },
+    bioText: { lineHeight: 21 },
+    delete: { marginTop: 24 },
+  });

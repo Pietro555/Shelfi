@@ -40,9 +40,10 @@ function album(overrides: Partial<AlbumDetails> = {}): AlbumDetails {
 
 test('AlbumDetailsView pokazuje utwory z czasem m:ss', async () => {
   await render(<AlbumDetailsView album={album()} onDelete={jest.fn()} />);
-  expect(screen.getByText('1. Come Together')).toBeOnTheScreen();
+  expect(screen.getByText('Come Together')).toBeOnTheScreen();
   expect(screen.getByText('3:05')).toBeOnTheScreen();
-  expect(screen.getByText('2. Something')).toBeOnTheScreen();
+  expect(screen.getByText('Something')).toBeOnTheScreen();
+  expect(screen.getByText('2')).toBeOnTheScreen();
   expect(screen.getAllByText(/^\d+:\d\d$/)).toHaveLength(1);
 });
 

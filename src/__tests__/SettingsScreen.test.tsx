@@ -1,0 +1,52 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+// jest.mock jest wynoszony nad importy przez babel-jest, więc atrapy działają.
+import { router } from 'expo-router';
+import SettingsScreen from '@/app/settings';
+import { APP_VERSION } from '@/appVersion';
+import { ThemeProvider } from '@/theme/ThemeProvider';
+import type { KeyValueStore } from '@/theme/themeStorage';
+
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn() },
+  Stack: { Screen: () => null },
+}));
+
+function setup(initial?: string) {
+  const data: Record<string, string> = initial ? { 'shelfi.theme': initial } : {};
+  const store: KeyValueStore = { getItemSync: (k) => data[k] ?? null, setItemSync: (k, v) => void (data[k] = v) };
+  return {
+    data,
+    ui: (
+      <ThemeProvider store={store}>
+        <SettingsScreen />
+      </ThemeProvider>
+    ),
+  };
+}
+
+test('pokazuje 4 motywy z zaznaczonym bieżącym', async () => {
+  const { ui } = setup('pink');
+  await render(ui);
+  for (const label of ['Automatyczny', 'Jasny', 'Ciemny', 'Różowy']) {
+    expect(screen.getByRole('radio', { name: label })).toBeTruthy();
+  }
+  expect(screen.getByRole('radio', { name: 'Różowy' }).props.accessibilityState).toMatchObject({ checked: true });
+  expect(screen.getByRole('radio', { name: 'Jasny' }).props.accessibilityState).toMatchObject({ checked: false });
+});
+
+test('wybór „Ciemny” zapisuje motyw', async () => {
+  const { ui, data } = setup();
+  await render(ui);
+  await fireEvent.press(screen.getByRole('radio', { name: 'Ciemny' }));
+  expect(data['shelfi.theme']).toBe('dark');
+  expect(screen.getByRole('radio', { name: 'Ciemny' }).props.accessibilityState).toMatchObject({ checked: true });
+});
+
+test('przejście do kopii zapasowej i numer wersji', async () => {
+  const { ui } = setup();
+  await render(ui);
+  await fireEvent.press(screen.getByRole('button', { name: 'Kopia zapasowa' }));
+  expect(router.push).toHaveBeenCalledWith('/backup');
+  expect(screen.getByText(`Wersja ${APP_VERSION}`)).toBeTruthy();
+});

@@ -1,9 +1,12 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, Stack, useIsFocused } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, AppState, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { createScanGate } from '@/barcode/scanGate';
+import { Button } from '@/ui/Button';
+import { Text } from '@/ui/Text';
 
 // Zoom expo-camera to ułamek 0–1 maksymalnego przybliżenia aparatu (Android: ułamek × maks. zoom), a maksimum
 // nie jest dostępne w JS. Przyjmujemy typowe 8x, więc 2x/3x są przybliżone. Kod z bliska bywa nieostry
@@ -39,9 +42,7 @@ export default function ScanScreen() {
       <View style={styles.center}>
         {title}
         <Text style={styles.info}>Skanowanie działa w aplikacji na telefonie.</Text>
-        <Pressable style={styles.secondary} onPress={typeCode} accessibilityRole="button">
-          <Text>Wpisz kod ręcznie</Text>
-        </Pressable>
+        <Button label="Wpisz kod ręcznie" variant="secondary" icon="keypad-outline" onPress={typeCode} />
       </View>
     );
   }
@@ -61,17 +62,15 @@ export default function ScanScreen() {
         {title}
         <Text style={styles.info}>Shelfi potrzebuje aparatu, aby odczytać kod kreskowy.</Text>
         {permission.canAskAgain ? (
-          <Pressable style={styles.primary} onPress={requestPermission} accessibilityRole="button">
-            <Text style={styles.primaryText}>Zezwól</Text>
-          </Pressable>
+          <Button label="Zezwól" icon="camera-outline" onPress={requestPermission} />
         ) : (
-          <Pressable style={styles.primary} onPress={() => Linking.openSettings()} accessibilityRole="button">
-            <Text style={styles.primaryText}>Otwórz ustawienia</Text>
-          </Pressable>
+          <Button
+            label="Otwórz ustawienia"
+            icon="settings-outline"
+            onPress={() => Linking.openSettings().catch(() => {})}
+          />
         )}
-        <Pressable style={styles.secondary} onPress={typeCode} accessibilityRole="button">
-          <Text>Wpisz kod ręcznie</Text>
-        </Pressable>
+        <Button label="Wpisz kod ręcznie" variant="secondary" icon="keypad-outline" onPress={typeCode} />
       </View>
     );
   }
@@ -99,63 +98,85 @@ export default function ScanScreen() {
         <Text style={styles.hint}>Nakieruj aparat na kod kreskowy płyty</Text>
         <Text style={styles.subHint}>Nieostro? Odsuń płytę i przybliż.</Text>
         <View style={styles.actions}>
-          <Pressable
-            style={[styles.overlayButton, styles.zoomButton]}
+          <OverlayButton
+            caption="Przybliż"
+            label={`Przybliżenie ${ZOOM_STEPS[zoomLevel]}x`}
             onPress={() => setZoomLevel((z) => (z + 1) % ZOOM_STEPS.length)}
-            accessibilityRole="button"
           >
-            <Text style={styles.overlayButtonText}>{ZOOM_STEPS[zoomLevel]}x</Text>
-          </Pressable>
-          <Pressable
-            style={[styles.overlayButton, styles.torchButton, torch && styles.torchOn]}
-            onPress={() => setTorch((t) => !t)}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: torch }}
-          >
-            <Text style={[styles.overlayButtonText, torch && styles.torchOnText]}>Latarka</Text>
-          </Pressable>
-          <Pressable style={[styles.overlayButton, styles.manualButton]} onPress={typeCode} accessibilityRole="button">
-            <Text style={styles.overlayButtonText}>Wpisz kod ręcznie</Text>
-          </Pressable>
+            <Text style={styles.zoomText}>{ZOOM_STEPS[zoomLevel]}x</Text>
+          </OverlayButton>
+          <OverlayButton caption="Latarka" label="Latarka" checked={torch} onPress={() => setTorch((t) => !t)}>
+            <Ionicons name={torch ? 'flashlight' : 'flashlight-outline'} size={24} color={torch ? '#000' : '#fff'} />
+          </OverlayButton>
+          <OverlayButton caption="Wpisz kod" label="Wpisz kod ręcznie" onPress={typeCode}>
+            <Ionicons name="keypad-outline" size={24} color="#fff" />
+          </OverlayButton>
         </View>
       </View>
     </View>
   );
 }
 
+/** Okrągły przycisk na podglądzie aparatu z krótkim podpisem; `checked` = przełącznik (latarka). */
+function OverlayButton({
+  caption,
+  label,
+  checked,
+  onPress,
+  children,
+}: {
+  caption: string;
+  label: string;
+  checked?: boolean;
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  const isSwitch = checked !== undefined;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole={isSwitch ? 'switch' : 'button'}
+      accessibilityLabel={label}
+      accessibilityState={isSwitch ? { checked } : undefined}
+      style={({ pressed }) => [styles.overlayItem, pressed && styles.pressed]}
+    >
+      <View style={[styles.circle, checked && styles.circleOn]}>{children}</View>
+      <Text style={styles.caption}>{caption}</Text>
+    </Pressable>
+  );
+}
+
+// Podgląd aparatu: ciemna nakładka niezależnie od motywu.
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#000' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
   info: { textAlign: 'center', fontSize: 16 },
-  primary: { paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8, backgroundColor: '#2f3b4c' },
-  primaryText: { color: '#fff', fontWeight: '700' },
-  secondary: { paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8, borderWidth: 1, borderColor: '#2f3b4c' },
   overlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 16 },
   frame: { width: '80%', height: 160, borderWidth: 3, borderColor: '#fff', borderRadius: 12 },
   hint: { color: '#fff', fontSize: 16, textShadowColor: '#000', textShadowRadius: 4 },
   subHint: { color: '#fff', fontSize: 14, textShadowColor: '#000', textShadowRadius: 4 },
   actions: {
     position: 'absolute',
-    bottom: 48,
+    bottom: 40,
     left: 12,
     right: 12,
     flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 12,
+    justifyContent: 'space-evenly',
   },
-  // Stałe szerokości: zmiana napisu albo stanu nie przesuwa przycisków.
-  overlayButton: {
-    paddingVertical: 10,
-    borderRadius: 8,
+  // Stała szerokość: zmiana stanu nie przesuwa przycisków.
+  overlayItem: { width: 84, alignItems: 'center', gap: 6 },
+  pressed: { opacity: 0.7 },
+  circle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.55)',
     borderWidth: 1,
-    borderColor: 'transparent',
+    borderColor: 'rgba(255,255,255,0.35)',
   },
-  zoomButton: { width: 56 },
-  torchButton: { width: 88 },
-  manualButton: { width: 150 },
-  torchOn: { backgroundColor: '#ffd54f', borderColor: '#ffd54f' },
-  torchOnText: { color: '#000' },
-  overlayButtonText: { color: '#fff', fontWeight: '600' },
+  circleOn: { backgroundColor: '#ffd54f', borderColor: '#ffd54f' },
+  zoomText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  caption: { color: '#fff', fontSize: 13, textShadowColor: '#000', textShadowRadius: 4 },
 });

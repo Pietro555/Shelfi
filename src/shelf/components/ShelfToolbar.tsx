@@ -1,6 +1,11 @@
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { ShelfFilter, ShelfSort, ShelfView } from '../filterShelf';
+import { useTheme } from '@/theme/ThemeProvider';
+import type { Theme } from '@/theme/themes';
+import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Text, TextInput } from '@/ui/Text';
 
 interface Props {
   value: ShelfFilter;
@@ -31,8 +36,11 @@ const SORTS: { value: ShelfSort; label: string }[] = [
  * a pole w nagłówku byłoby wtedy tworzone od nowa i zamykałoby klawiaturę.
  */
 export function ShelfSearch({ query, onChange }: { query: string; onChange: (query: string) => void }) {
+  const styles = useThemedStyles(makeStyles);
+  const theme = useTheme();
   return (
     <View style={styles.search}>
+      <Ionicons name="search" size={18} color={theme.colors.textMuted} style={styles.searchIcon} />
       <TextInput
         accessibilityLabel="Szukaj na półce"
         placeholder="Szukaj na półce"
@@ -47,6 +55,7 @@ export function ShelfSearch({ query, onChange }: { query: string; onChange: (que
 
 /** Widok, filtr formatu i sortowanie półki. Zaznaczenie zmienia tylko kolor, więc nic nie skacze. */
 export function ShelfToolbar({ value, onChange, count }: Props) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.container}>
       <Chips options={VIEWS} selected={value.view} onSelect={(view) => onChange({ ...value, view })} />
@@ -66,6 +75,7 @@ function Chips<T extends string>({
   selected: T;
   onSelect: (v: T) => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.chips}>
       {options.map((o) => {
@@ -86,27 +96,23 @@ function Chips<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
-  container: { gap: 8, paddingBottom: 4 },
-  search: { paddingHorizontal: 12, paddingTop: 12 },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    backgroundColor: '#fff',
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#2f3b4c',
-  },
-  chipActive: { backgroundColor: '#2f3b4c' },
-  chipText: { color: '#2f3b4c' },
-  chipTextActive: { color: '#fff' },
-  count: { color: '#666' },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    container: { gap: t.space(2), paddingBottom: t.space(1) },
+    search: { paddingHorizontal: 12, paddingTop: 12, justifyContent: 'center' },
+    searchIcon: { position: 'absolute', left: 24, zIndex: 1 },
+    input: { paddingLeft: 38, borderRadius: t.radius.l },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+    chip: {
+      paddingVertical: 6,
+      paddingHorizontal: 12,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      backgroundColor: t.colors.surface,
+    },
+    chipActive: { backgroundColor: t.colors.primary, borderColor: t.colors.primary },
+    chipText: { color: t.colors.text, fontSize: 14 },
+    chipTextActive: { color: t.colors.onPrimary, fontWeight: '600' },
+    count: { color: t.colors.textMuted, fontSize: 13 },
+  });

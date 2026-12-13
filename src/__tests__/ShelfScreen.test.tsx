@@ -24,3 +24,8 @@ test('przełączenie widoku nie przebudowuje pola wyszukiwania (klawiatura zosta
   await fireEvent.press(screen.getByText('Artyści'));
   expect(screen.getByLabelText('Szukaj na półce')).toBe(input);
 });
+
+test('na półce nie ma przycisku „Dodaj przykładowe płyty” (także w Expo Go)', async () => {
+  await render(<ShelfScreen />);
+  expect(screen.queryByText('Dodaj przykładowe płyty')).toBeNull();
+});

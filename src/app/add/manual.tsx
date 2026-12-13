@@ -1,14 +1,18 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { AlbumForm } from '@/add/components/AlbumForm';
 import { formToNewAlbum } from '@/add/formMapping';
 import { saveCoverFromDevice } from '@/covers/coverFiles';
 import { useDb } from '@/db/DbProvider';
 import { addAlbum } from '@/shelf/repository';
+import type { Theme } from '@/theme/themes';
+import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Text } from '@/ui/Text';
 
 /** Ręczne dodanie płyty; `?barcode=…` gdy przyszliśmy z wyszukiwania po kodzie bez wyników. */
 export default function ManualAddScreen() {
+  const styles = useThemedStyles(makeStyles);
   const db = useDb();
   const { barcode } = useLocalSearchParams<{ barcode?: string }>();
   return (
@@ -27,6 +31,7 @@ export default function ManualAddScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  barcode: { paddingHorizontal: 16, paddingTop: 12, color: '#666' },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    barcode: { paddingHorizontal: 16, paddingTop: 12, color: t.colors.textMuted },
+  });

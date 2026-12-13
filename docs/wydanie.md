@@ -6,7 +6,7 @@ APK buduje GitHub Actions (workflow „Android APK”). Wydanie = tag `vX.Y.Z` �
 ## 1. Klucz podpisu (jednorazowo)
 
 Android instaluje aktualizację tylko wtedy, gdy jest podpisana **tym samym kluczem** co zainstalowana wersja.
-Zgubiony klucz = kolejne wersje trzeba instalować od nowa (odinstalowanie kasuje dane, ratuje je kopia z ekranu „Kopia”).
+Zgubiony klucz = kolejne wersje trzeba instalować od nowa (odinstalowanie kasuje dane, ratuje je kopia: Ustawienia → „Kopia zapasowa”).
 
 Utwórz plik klucza `shelfi-release.p12` (format PKCS12) jednym z dwóch sposobów. Wymyśl mocne hasło i zapisz je
 w menedżerze haseł.
@@ -63,8 +63,8 @@ Log kroku „Podpis APK” pokazuje odcisk SHA-256 certyfikatu – przy każdym 
 2. Otwórz pobrany plik. Android zapyta o zgodę na instalację z tego źródła (przeglądarka / Moje pliki) – zezwól.
 3. Aktualizacja: pobierz nowszy APK i zainstaluj go na istniejącą aplikację – dane zostają.
 
-Dane w Expo Go i w zainstalowanej aplikacji są oddzielne. Żeby przenieść kolekcję: w Expo Go „Kopia” →
-„Zapisz na telefonie”, potem w aplikacji „Kopia” → „Importuj z pliku”.
+Dane w Expo Go i w zainstalowanej aplikacji są oddzielne. Żeby przenieść kolekcję: w Expo Go Ustawienia (koło zębate) → „Kopia zapasowa” →
+„Zapisz na telefonie”, potem w aplikacji Ustawienia → „Kopia zapasowa” → „Importuj z pliku”.
 
 ## Sprawdzenie budowania bez wydania
 

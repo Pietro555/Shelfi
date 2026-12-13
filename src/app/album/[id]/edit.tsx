@@ -1,14 +1,18 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AlbumForm } from '@/add/components/AlbumForm';
 import { albumToForm, formToEdit } from '@/add/formMapping';
 import { deleteCoverFile, saveCoverFromDevice } from '@/covers/coverFiles';
 import { useDb } from '@/db/DbProvider';
 import { getAlbum, updateAlbum } from '@/shelf/repository';
+import type { Theme } from '@/theme/themes';
+import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Text } from '@/ui/Text';
 
 export default function EditAlbumScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useDb();
   const album = useMemo(() => getAlbum(db, id), [db, id]);
@@ -48,6 +52,7 @@ export default function EditAlbumScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  });

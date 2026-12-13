@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { loadReleaseForShelf } from '@/add/services';
 import { usePreviewCoverCleanup } from '@/add/usePreviewCoverCleanup';
@@ -10,9 +10,14 @@ import { NetworkError } from '@/musicbrainz/client';
 import { AlbumDetailsView } from '@/shelf/components/AlbumDetailsView';
 import { addAlbum } from '@/shelf/repository';
 import { DuplicateAlbumError, type AlbumDetails, type NewAlbum } from '@/shelf/types';
+import type { Theme } from '@/theme/themes';
+import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Button } from '@/ui/Button';
+import { Text } from '@/ui/Text';
 
 /** Podgląd wydania z MusicBrainz przed dodaniem na półkę. */
 export default function ReleasePreviewScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { mbid } = useLocalSearchParams<{ mbid: string }>();
   const db = useDb();
   const [album, setAlbum] = useState<NewAlbum | null>(null);
@@ -74,19 +79,15 @@ export default function ReleasePreviewScreen() {
 
   const actions = duplicateId ? (
     <View style={styles.duplicate}>
-      <Text>Ta płyta jest już na półce.</Text>
-      <Pressable
-        style={styles.secondary}
-        accessibilityRole="button"
+      <Text style={styles.duplicateText}>Ta płyta jest już na półce.</Text>
+      <Button
+        label="Pokaż"
+        variant="secondary"
         onPress={() => router.push({ pathname: '/album/[id]', params: { id: duplicateId } })}
-      >
-        <Text>Pokaż</Text>
-      </Pressable>
+      />
     </View>
   ) : (
-    <Pressable style={styles.primary} onPress={add} accessibilityRole="button">
-      <Text style={styles.primaryText}>Dodaj na półkę</Text>
-    </Pressable>
+    <Button label="Dodaj na półkę" icon="add-circle-outline" onPress={add} style={styles.addButton} />
   );
 
   return (
@@ -134,29 +135,24 @@ function previewDetails(a: NewAlbum): AlbumDetails {
   };
 }
 
-const styles = StyleSheet.create({
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    padding: 24,
-  },
-  muted: { color: '#666' },
-  primary: {
-    marginTop: 12,
-    padding: 14,
-    borderRadius: 8,
-    backgroundColor: '#2f3b4c',
-    alignItems: 'center',
-  },
-  primaryText: { color: '#fff', fontWeight: '700' },
-  duplicate: { marginTop: 12, gap: 8, alignItems: 'center' },
-  secondary: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#2f3b4c',
-  },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    center: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      padding: 24,
+    },
+    muted: { color: t.colors.textMuted },
+    duplicateText: { color: t.colors.warningText, fontWeight: '600' },
+    addButton: { marginTop: 8 },
+    duplicate: {
+      marginTop: 8,
+      gap: 8,
+      padding: 12,
+      borderRadius: t.radius.m,
+      backgroundColor: t.colors.warningBg,
+      alignItems: 'center',
+    },
+  });
