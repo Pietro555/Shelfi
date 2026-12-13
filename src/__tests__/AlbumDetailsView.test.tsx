@@ -118,3 +118,14 @@ describe('gatunki i odsłuch', () => {
     open.mockRestore();
   });
 });
+
+test('stuknięcie w artystę otwiera jego ekran; bez obsługi (podgląd) artysta to zwykły tekst', async () => {
+  const onArtistPress = jest.fn();
+  await render(<AlbumDetailsView album={album()} onArtistPress={onArtistPress} />);
+  await fireEvent.press(screen.getByLabelText('Artysta: The Beatles'));
+  expect(onArtistPress).toHaveBeenCalled();
+
+  await render(<AlbumDetailsView album={album()} />);
+  expect(screen.queryByLabelText('Artysta: The Beatles')).toBeNull();
+  expect(screen.getByText('The Beatles')).toBeTruthy();
+});

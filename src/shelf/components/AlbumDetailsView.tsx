@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { AlbumDetails } from '../types';
@@ -17,6 +18,8 @@ interface Props {
   onDelete?: () => void;
   /** Przyciski pod okładką i danymi płyty, przed listą utworów (np. „Dodaj na półkę”). */
   actions?: React.ReactNode;
+  /** Stuknięcie w artystę (ekran artysty); brak – artysta jako zwykły tekst (np. podgląd przed dodaniem). */
+  onArtistPress?: () => void;
 }
 
 const FORMAT_LABEL = { CD: 'CD', VINYL: 'Winyl' } as const;
@@ -27,7 +30,7 @@ export function formatDuration(ms: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
-export function AlbumDetailsView({ album, onDelete, actions }: Props) {
+export function AlbumDetailsView({ album, onDelete, actions, onArtistPress }: Props) {
   const styles = useThemedStyles(makeStyles);
   const multiDisc = new Set(album.tracks.map((t) => t.discNo)).size > 1;
   const meta = [album.year, album.label, FORMAT_LABEL[album.format]].filter(Boolean).join(' · ');
@@ -41,7 +44,20 @@ export function AlbumDetailsView({ album, onDelete, actions }: Props) {
       <View style={styles.header}>
         <CoverWithDisc album={album} size={200} />
         <Text style={styles.title}>{album.title}</Text>
-        <Text style={styles.artist}>{album.artistCredit}</Text>
+        {onArtistPress ? (
+          <Pressable
+            style={styles.artistLink}
+            onPress={onArtistPress}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={`Artysta: ${album.artistCredit}`}
+          >
+            <Text style={styles.artist}>{album.artistCredit}</Text>
+            <Ionicons name="chevron-forward" size={16} style={styles.artist} />
+          </Pressable>
+        ) : (
+          <Text style={styles.artist}>{album.artistCredit}</Text>
+        )}
         {meta ? <Text style={styles.meta}>{meta}</Text> : null}
         {album.genres?.length ? (
           <View style={styles.genres}>
@@ -101,6 +117,7 @@ const makeStyles = (t: Theme) =>
     content: { padding: 16, gap: 4 },
     header: { alignItems: 'center', gap: 4, marginBottom: 12 },
     title: { fontSize: 22, fontWeight: '700', textAlign: 'center', marginTop: 12 },
+    artistLink: { flexDirection: 'row', alignItems: 'center', gap: 2 },
     artist: { fontSize: 16, textAlign: 'center', color: t.colors.accent, fontWeight: '600' },
     meta: { color: t.colors.textMuted },
     genres: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 6 },

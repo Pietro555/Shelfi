@@ -63,7 +63,11 @@ export default function AlbumScreen() {
           ),
         }}
       />
-      <AlbumDetailsView album={album} onDelete={confirmDelete} />
+      <AlbumDetailsView
+        album={album}
+        onDelete={confirmDelete}
+        onArtistPress={() => router.push({ pathname: '/artist/[name]', params: { name: album.artistCredit } })}
+      />
     </>
   );
 }
