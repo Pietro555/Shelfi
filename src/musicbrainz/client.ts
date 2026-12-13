@@ -165,6 +165,11 @@ export function createMusicBrainzClient(opts: Options = {}) {
     getArtistUrlRels(mbid: string): Promise<unknown> {
       return getJson(`artist/${encodeURIComponent(mbid)}`, { inc: 'url-rels' });
     },
+
+    /** Strona (100) albumów i EP-ek artysty – surowy JSON, mapowanie w `@/artist/discography`. */
+    browseReleaseGroups(artistMbid: string, offset: number): Promise<unknown> {
+      return getJson('release-group', { artist: artistMbid, type: 'album|ep', limit: '100', offset: String(offset) });
+    },
   };
 }
 

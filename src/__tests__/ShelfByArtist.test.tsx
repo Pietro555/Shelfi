@@ -43,3 +43,11 @@ test('odmiana: 5 płyt, 12 płyt, 22 płyty', async () => {
   const { albumCountLabel } = jest.requireActual('@/shelf/components/ShelfByArtist');
   expect([albumCountLabel(5), albumCountLabel(12), albumCountLabel(22)]).toEqual(['5 płyt', '12 płyt', '22 płyty']);
 });
+
+test('stuknięcie w artystę (karta i wiersz pojedynczej płyty) otwiera ekran artysty', async () => {
+  const onArtistPress = jest.fn();
+  await render(<ShelfByArtist groups={groupByArtist(items)} onPress={jest.fn()} onArtistPress={onArtistPress} />);
+  await fireEvent.press(screen.getByLabelText('Artysta: Linkin Park'));
+  await fireEvent.press(screen.getByLabelText('Artysta: 3 Doors Down'));
+  expect(onArtistPress.mock.calls).toEqual([['Linkin Park'], ['3 Doors Down']]);
+});
