@@ -8,7 +8,7 @@ interface Deps {
   loadRelease: (mbid: string) => Promise<NewAlbum>;
   loadExtras: (
     album: NewAlbum,
-    on: { patch: (p: ExtrasPatch) => void; file: (path: string) => void },
+    on: { patch: (p: ExtrasPatch) => void; file: (path: string) => void; discard: (path: string) => void },
   ) => Promise<void>;
   deleteFile: (path: string) => void;
 }
@@ -57,6 +57,7 @@ export function useReleasePreview(mbid: string, deps: Deps) {
                 s.files.push(path);
               }
             },
+            discard: (path) => deps.deleteFile(path),
           })
           .catch(() => undefined)
           .then(() => {

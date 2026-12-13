@@ -45,10 +45,14 @@ function deps(overrides: Partial<ExtrasDeps> = {}): ExtrasDeps {
   };
 }
 
-async function run(album: NewAlbum, d: ExtrasDeps) {
+async function run(album: NewAlbum, d: ExtrasDeps, discarded: string[] = []) {
   const patches: ExtrasPatch[] = [];
   const files: string[] = [];
-  await loadExtras(album, d, { patch: (p) => patches.push(p), file: (f) => files.push(f) });
+  await loadExtras(album, d, {
+    patch: (p) => patches.push(p),
+    file: (f) => files.push(f),
+    discard: (f) => discarded.push(f),
+  });
   return { patches, files };
 }
 
@@ -188,6 +192,53 @@ test('album bez mbid (np. z ręcznego) – bez okładki i zdjęcia płyty z CAA'
   expect(downloadCover).not.toHaveBeenCalled();
   expect(findDiscImage).not.toHaveBeenCalled();
   expect(patches).toContainEqual({ kind: 'cover', path: null });
+});
+
+test('zawieszone pobieranie okładki – po limicie czasu łatka null, a spóźniony plik do skasowania', async () => {
+  const cover = deferred<string | null>();
+  const discarded: string[] = [];
+  const { patches, files } = await run(release, deps({ downloadCover: () => cover.promise, timeoutMs: 10 }), discarded);
+  expect(patches).toContainEqual({ kind: 'cover', path: null });
+  cover.resolve('/f/late-cover.jpg');
+  await new Promise((r) => setTimeout(r, 0));
+  expect(files).toEqual([]);
+  expect(discarded).toEqual(['/f/late-cover.jpg']);
+});
+
+test('zawieszone pobieranie zdjęcia artysty – opis bez zdjęcia po limicie czasu', async () => {
+  const { patches } = await run(
+    release,
+    deps({
+      fetchBio: async () => bio('https://img/a1.jpg'),
+      downloadArtistImage: () => new Promise(() => {}),
+      timeoutMs: 10,
+    }),
+  );
+  expect(patches).toContainEqual(expect.objectContaining({ kind: 'artist', mbid: 'a1', imagePath: null }));
+});
+
+test('błąd odczytu znanego artysty z bazy – nie przerywa doładowania, artysta pobierany z sieci', async () => {
+  const cover = deferred<string | null>();
+  let finished = false;
+  const done = run(
+    release,
+    deps({
+      knownArtist: () => {
+        throw new Error('db');
+      },
+      fetchBio: async () => bio(),
+      downloadCover: () => cover.promise,
+    }),
+  ).then((r) => {
+    finished = true;
+    return r;
+  });
+  await new Promise((r) => setTimeout(r, 0));
+  expect(finished).toBe(false);
+  cover.resolve('/f/c.jpg');
+  const { patches } = await done;
+  expect(patches).toContainEqual({ kind: 'cover', path: '/f/c.jpg' });
+  expect(patches).toContainEqual(expect.objectContaining({ kind: 'artist', mbid: 'a1', bio: 'Opis' }));
 });
 
 describe('applyExtrasPatch', () => {

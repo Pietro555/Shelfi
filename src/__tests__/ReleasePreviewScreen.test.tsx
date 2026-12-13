@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import ReleasePreviewScreen from '@/app/add/release/[mbid]';
 import { useDb } from '@/db/DbProvider';
-import { listShelf, getAlbum } from '@/shelf/repository';
+import { deleteAlbum, getAlbum, listShelf } from '@/shelf/repository';
 import type { NewAlbum } from '@/shelf/types';
 
 jest.mock('expo-router', () => ({
@@ -43,6 +43,12 @@ jest.mock('@/add/services', () => ({
   }),
 }));
 
+// Wspólna baza atrapy useDb – każdy test zaczyna z pustą półką.
+beforeEach(() => {
+  const db = useDb();
+  for (const a of listShelf(db)) deleteAlbum(db, a.id);
+});
+
 const flush = () => act(async () => new Promise((r) => setTimeout(r, 0)));
 
 test('podgląd widać, zanim dotrze okładka; potem linia doładowania znika', async () => {
@@ -69,4 +75,20 @@ test('„Dodaj” w trakcie doładowania czeka i dodaje płytę z okładką', as
   const added = listShelf(db).find((a) => a.title === 'Bridge Over Troubled Water');
   expect(added).toBeTruthy();
   expect(getAlbum(db, added!.id)?.coverPath).toBe('/f/cover.jpg');
+});
+
+test('dwa szybkie stuknięcia w „Dodaj” dodają płytę raz, bez komunikatu o duplikacie', async () => {
+  (router.dismissTo as jest.Mock).mockClear();
+  await render(<ReleasePreviewScreen />);
+  await flush();
+  mockCover(null);
+  await flush();
+  const button = screen.getByText('Dodaj na półkę');
+  await act(async () => {
+    fireEvent.press(button);
+    fireEvent.press(button);
+  });
+  await flush();
+  expect(router.dismissTo).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText('Ta płyta jest już na półce.')).toBeNull();
 });

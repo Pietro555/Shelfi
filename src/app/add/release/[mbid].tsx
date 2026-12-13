@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { loadExtras } from '@/add/releaseExtras';
@@ -32,6 +32,8 @@ export default function ReleasePreviewScreen() {
   const { album, error, extrasLoading, waitForExtras, markAdded } = useReleasePreview(mbid, deps);
   const [duplicateId, setDuplicateId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  // Blokada natychmiastowa: `disabled` działa dopiero po ponownym renderze, a dwa stuknięcia mogą przyjść wcześniej.
+  const addingNow = useRef(false);
 
   if (error) {
     return (
@@ -55,6 +57,8 @@ export default function ReleasePreviewScreen() {
 
   // Naciśnięte w trakcie doładowania: czeka na okładkę i opisy (każdy dodatek ma limit czasu), potem dodaje.
   const add = async () => {
+    if (addingNow.current) return;
+    addingNow.current = true;
     setAdding(true);
     const complete = await waitForExtras();
     if (!complete) return; // ekran zamknięty w międzyczasie
@@ -63,6 +67,7 @@ export default function ReleasePreviewScreen() {
       markAdded();
       router.dismissTo('/');
     } catch (e) {
+      addingNow.current = false;
       setAdding(false);
       if (e instanceof DuplicateAlbumError) {
         setDuplicateId(e.existingId);

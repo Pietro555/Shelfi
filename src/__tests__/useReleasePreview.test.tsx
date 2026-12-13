@@ -12,7 +12,7 @@ const release: NewAlbum = {
   tracks: [],
 };
 
-type On = { patch: (p: ExtrasPatch) => void; file: (path: string) => void };
+type On = { patch: (p: ExtrasPatch) => void; file: (path: string) => void; discard: (path: string) => void };
 
 /** Sterowane ręcznie doładowanie: test wysyła łatki i pliki, a potem kończy. */
 function setup(loadRelease: (mbid: string) => Promise<NewAlbum> = async () => structuredClone(release)) {
@@ -66,6 +66,14 @@ test('plik, który dotrze po wyjściu z ekranu, jest kasowany od razu', async ()
   const { unmount } = await renderHook(() => useReleasePreview('rel', t.deps));
   await unmount();
   t.on().file('/f/late.jpg');
+  expect(t.deleteFile).toHaveBeenCalledWith('/f/late.jpg');
+});
+
+test('spóźniony plik (po limicie czasu) jest kasowany od razu, nawet po dodaniu', async () => {
+  const t = setup();
+  const { result } = await renderHook(() => useReleasePreview('rel', t.deps));
+  await act(async () => result.current.markAdded());
+  t.on().discard('/f/late.jpg');
   expect(t.deleteFile).toHaveBeenCalledWith('/f/late.jpg');
 });
 

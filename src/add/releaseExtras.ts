@@ -27,12 +27,40 @@ export interface ExtrasDeps {
   /** Adres zdjęcia płyty (Cover Art Archive) albo `null`. */
   findDiscImage: (mbid: string) => Promise<string | null>;
   downloadDiscImage: (url: string) => Promise<string | null>;
+  /** Limit czasu jednego dodatku (pobieranie plików samo go nie ma); domyślnie 20 s. */
+  timeoutMs?: number;
 }
+
+const DEFAULT_TIMEOUT_MS = 20000;
 
 interface Handlers {
   patch: (p: ExtrasPatch) => void;
   /** Plik pobrany do podglądu (do skasowania, gdy płyta nie zostanie dodana). Pliki z bazy tu nie trafiają. */
   file: (path: string) => void;
+  /** Plik, który dotarł po limicie czasu: nie trafił do albumu, więc do skasowania od razu. */
+  discard: (path: string) => void;
+}
+
+/** Wynik albo `null` po limicie czasu; spóźniony plik trafia do `late`. Błąd = `null`. */
+function withTimeout(task: Promise<string | null>, ms: number, late: (path: string) => void): Promise<string | null> {
+  return new Promise((resolve) => {
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      resolve(null);
+    }, ms);
+    task.then(
+      (path) => {
+        clearTimeout(timer);
+        if (!timedOut) resolve(path);
+        else if (path) late(path);
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(null);
+      },
+    );
+  });
 }
 
 /**
@@ -46,31 +74,41 @@ export async function loadExtras(album: NewAlbum, deps: ExtrasDeps, on: Handlers
     return path;
   };
   const mbid = album.mbid ?? null;
+  const ms = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const limited = (task: () => Promise<string | null>) => {
+    let started: Promise<string | null>;
+    try {
+      started = task();
+    } catch (e) {
+      started = Promise.reject(e);
+    }
+    return withTimeout(started, ms, on.discard);
+  };
 
   const cover = (async () => {
-    const path = mbid
-      ? await deps.downloadCover(coverUrls(mbid, album.releaseGroupMbid ?? null)).catch(() => null)
-      : null;
+    const path = mbid ? await limited(() => deps.downloadCover(coverUrls(mbid, album.releaseGroupMbid ?? null))) : null;
     on.patch({ kind: 'cover', path: keep(path) });
   })();
 
   const disc = (async () => {
-    let path: string | null = null;
-    if (mbid) {
-      try {
-        const url = await deps.findDiscImage(mbid);
-        path = url ? await deps.downloadDiscImage(url) : null;
-      } catch {
-        path = null;
-      }
-    }
+    const path = mbid
+      ? await limited(async () => {
+          const url = await deps.findDiscImage(mbid);
+          return url ? deps.downloadDiscImage(url) : null;
+        })
+      : null;
     on.patch({ kind: 'disc', path: keep(path) });
   })();
 
   // Każdy artysta raz, nawet gdy występuje w opisie kilka razy („X feat. X”).
   const artistMbids = [...new Set(album.artists.map((c) => c.artist.mbid).filter((m): m is string => !!m))];
   const bios = artistMbids.map(async (artistMbid) => {
-    const known = deps.knownArtist(artistMbid);
+    let known: KnownArtist | null = null;
+    try {
+      known = deps.knownArtist(artistMbid);
+    } catch {
+      known = null; // błąd odczytu bazy – pobieramy jak nowego
+    }
     if (known) {
       on.patch({ kind: 'artist', mbid: artistMbid, ...known });
       return;
@@ -78,7 +116,7 @@ export async function loadExtras(album: NewAlbum, deps: ExtrasDeps, on: Handlers
     const bio = await deps.fetchBio(artistMbid).catch(() => null);
     if (!bio) return;
     const { imageUrl, ...text } = bio;
-    const imagePath = imageUrl ? await deps.downloadArtistImage(imageUrl).catch(() => null) : null;
+    const imagePath = imageUrl ? await limited(() => deps.downloadArtistImage(imageUrl)) : null;
     on.patch({ kind: 'artist', mbid: artistMbid, ...text, imagePath: keep(imagePath) });
   });
 
