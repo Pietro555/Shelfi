@@ -10,6 +10,7 @@ Pełny opis: [docs/superpowers/specs/2026-12-12-shelfi-design.md](docs/superpowe
 Expo SDK 58 + React Native + TypeScript (strict), Expo Router, Jest (`jest-expo`) + React Native Testing Library 14
 (`render` jest asynchroniczny: `await render(...)`), `expo-sqlite` + Drizzle ORM (tryb synchroniczny).
 `expo-camera` (skaner kodów, ekran `src/app/add/scan.tsx`; logika odczytów w `src/barcode/scanGate.ts`).
+Aktualizacje: `src/update/` sprawdza GitHub Releases (`releases/latest`, raz na dobę) i linkuje APK; wymaga publicznego repo.
 Aparatu nie da się przetestować w chmurze ani na web: skaner sprawdza się na telefonie w Expo Go.
 
 ## Polecenia

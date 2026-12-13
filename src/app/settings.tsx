@@ -14,6 +14,7 @@ import { THEME_LABELS, THEMES, type Theme, type ThemeChoice } from '@/theme/them
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Text } from '@/ui/Text';
 import { useBottomPadding } from '@/ui/useBottomPadding';
+import { UpdateCard } from '@/update/UpdateCard';
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
@@ -58,7 +59,7 @@ const makeStyles = (t: Theme) =>
 
 const CHOICES: ThemeChoice[] = ['auto', 'light', 'dark', 'pink'];
 
-/** Ustawienia: motyw, kopia zapasowa, statystyki, przypomnienie o kopii, wersja aplikacji. */
+/** Ustawienia: motyw, kopia zapasowa, statystyki, przypomnienie o kopii, wersja aplikacji i aktualizacje. */
 export default function SettingsScreen() {
   const theme = useTheme();
   const [choice, setChoice] = useThemeChoice();
@@ -138,6 +139,7 @@ export default function SettingsScreen() {
       <Text style={styles.section}>O aplikacji</Text>
       <View style={[styles.card, styles.about]}>
         <Text style={styles.aboutTitle}>Shelfi, wersja {APP_VERSION}</Text>
+        <UpdateCard />
         <Text style={styles.small}>{COPYRIGHT}</Text>
         <Text style={styles.small}>{DATA_SOURCES}</Text>
       </View>

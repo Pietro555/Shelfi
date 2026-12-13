@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 // jest.mock jest wynoszony nad importy przez babel-jest, więc atrapy działają.
 import ShelfScreen from '@/app/index';
+import { setUpdate } from '@/update/updateState';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
@@ -58,4 +59,14 @@ test('widok kompaktowy nie zmienia widoku „Artyści”, a przełącznik jest t
   expect(screen.queryByLabelText('Widok normalny')).toBeNull();
   await fireEvent.press(screen.getByText('Siatka'));
   await fireEvent.press(screen.getByLabelText('Widok normalny'));
+});
+
+test('kropka na Ustawieniach, gdy jest nowa wersja', async () => {
+  await render(<ShelfScreen />);
+  expect(screen.getByRole('button', { name: 'Ustawienia' })).toBeTruthy();
+  expect(screen.queryByTestId('header-icon-badge')).toBeNull();
+  await act(async () => setUpdate({ version: '99.0.0', url: 'https://example.test/a.apk' }));
+  expect(screen.getByRole('button', { name: 'Ustawienia, dostępna aktualizacja' })).toBeTruthy();
+  expect(screen.getByTestId('header-icon-badge')).toBeTruthy();
+  await act(async () => setUpdate(null));
 });
