@@ -48,20 +48,29 @@ test('nieprawidłowy kod zwraca [] bez zapytania', async () => {
   expect(calls).toHaveLength(0);
 });
 
-test('zapytanie tekstowe szuka słów w tytule lub artyście, nie dokładnej frazy', async () => {
+test('zapytanie tekstowe: dowolne ze słów w tytule lub u artysty, 50 wyników, jedno zapytanie', async () => {
   const { fetch, calls } = fakeFetch(searchText);
-  await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ text: '  Pink Floyd   The Wall ' });
+  await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ text: '  Ed Sheeran   Play ' });
+  const params = new URL(calls[0].url).searchParams;
+  // Zapytanie z AND dla każdego słowa okazało się za ciężkie (MusicBrainz odpowiadał 503 „server is busy”).
+  expect(params.get('query')).toBe('release:(ed sheeran play) OR artist:(ed sheeran play)^2');
+  expect(params.get('limit')).toBe('50');
+  expect(calls).toHaveLength(1);
+});
+
+test('znaki specjalne i słowa-operatory Lucene w zapytaniu są neutralizowane', async () => {
+  const { fetch, calls } = fakeFetch(searchText);
+  await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ text: 'AC/DC: "Back" AND (in)' });
   expect(new URL(calls[0].url).searchParams.get('query')).toBe(
-    'release:(Pink Floyd The Wall) OR artist:(Pink Floyd The Wall)',
+    'release:(ac\\/dc\\: \\"back\\" and \\(in\\)) OR artist:(ac\\/dc\\: \\"back\\" and \\(in\\))^2',
   );
 });
 
-test('znaki specjalne Lucene w zapytaniu są escapowane', async () => {
-  const { fetch, calls } = fakeFetch(searchText);
-  await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ text: 'AC/DC: "Back" (in) Black!' });
-  expect(new URL(calls[0].url).searchParams.get('query')).toBe(
-    'release:(AC\\/DC\\: \\"Back\\" \\(in\\) Black\\!) OR artist:(AC\\/DC\\: \\"Back\\" \\(in\\) Black\\!)',
-  );
+test('searchReleasesPage podaje liczbę wszystkich pasujących wydań', async () => {
+  const { fetch } = fakeFetch({ ...searchText, count: 1234 });
+  const page = await createMusicBrainzClient({ fetch, ...noWait() }).searchReleasesPage({ text: 'play' });
+  expect(page.total).toBe(1234);
+  expect(page.results).toHaveLength(1);
 });
 
 test('mapuje kandydata: tytuł, artistCredit z joinphrase, rok, kraj, wytwórnia, formaty, miniatura', async () => {
@@ -170,14 +179,48 @@ describe('ponawianie przy chwilowych błędach', () => {
     expect(attempts()).toBe(2);
   });
 
-  test('po 3 nieudanych próbach NetworkError z przyczyną w komunikacie', async () => {
-    const { fetch, attempts } = sequenceFetch([503], searchText);
+  test('przeciążenie (503): 5 prób, od drugiej lżejsze zapytanie (25 wyników)', async () => {
+    const urls: string[] = [];
+    const fetch = (async (url: string) => {
+      urls.push(String(url));
+      return new Response('{}', { status: 503 });
+    }) as unknown as Fetch;
     const error = await createMusicBrainzClient({ fetch, ...noWait() })
       .searchReleases({ text: 'a' })
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(NetworkError);
-    expect((error as Error).message).toContain('HTTP 503');
+    expect((error as Error).message).toBe('5 prób: MusicBrainz jest przeciążony (HTTP 503)');
+    expect(urls.map((u) => new URL(u).searchParams.get('limit'))).toEqual(['50', '25', '25', '25', '25']);
+  });
+
+  test('po 3 nieudanych próbach NetworkError z przyczyną w komunikacie', async () => {
+    const { fetch, attempts } = sequenceFetch([500], searchText);
+    const error = await createMusicBrainzClient({ fetch, ...noWait() })
+      .searchReleases({ text: 'a' })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(NetworkError);
+    expect((error as Error).message).toContain('HTTP 500');
     expect(attempts()).toBe(3);
+  });
+
+  test('przy 503 czeka dłużej: wg Retry-After (maks. 10 s), bez niego 2 s, potem 4 s', async () => {
+    const sleeps: number[] = [];
+    const statuses = [
+      new Response('{}', { status: 503, headers: { 'Retry-After': '3' } }),
+      new Response('{}', { status: 503 }),
+      new Response(JSON.stringify(searchText), { status: 200 }),
+    ];
+    let i = 0;
+    const fetch = (async () => statuses[i++]) as unknown as Fetch;
+    const client = createMusicBrainzClient({
+      fetch,
+      now: () => 0,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+    await expect(client.searchReleases({ text: 'a' })).resolves.toHaveLength(1);
+    expect(sleeps.filter((ms) => ms >= 2000)).toEqual([3000, 4000]);
   });
 
   test('różne powody prób – komunikat podaje każdą próbę', async () => {
@@ -188,7 +231,7 @@ describe('ponawianie przy chwilowych błędach', () => {
     expect(error).toBeInstanceOf(NetworkError);
     expect((error as Error).message).toBe(
       'próba 1: Brak połączenia z internetem (unexpected end of stream); ' +
-        'próba 2: MusicBrainz jest chwilowo niedostępny (HTTP 503); ' +
+        'próba 2: MusicBrainz jest przeciążony (HTTP 503); ' +
         'próba 3: Brak połączenia z internetem (unexpected end of stream)',
     );
   });

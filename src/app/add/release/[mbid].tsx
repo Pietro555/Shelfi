@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { loadExtras } from '@/add/releaseExtras';
+import { withScannedBarcode } from '@/add/scannedBarcode';
 import { extrasDeps, loadRelease } from '@/add/services';
 import { useReleasePreview } from '@/add/useReleasePreview';
 import { deleteCoverFile } from '@/covers/coverFiles';
@@ -19,7 +20,8 @@ import { Text } from '@/ui/Text';
 /** Podgląd wydania z MusicBrainz przed dodaniem na półkę. Okładka, płyta i opisy artystów doładowują się w tle. */
 export default function ReleasePreviewScreen() {
   const styles = useThemedStyles(makeStyles);
-  const { mbid } = useLocalSearchParams<{ mbid: string }>();
+  // `barcode` – zeskanowany kod spoza MusicBrainz, zapisywany przy wydaniu bez własnego kodu.
+  const { mbid, barcode } = useLocalSearchParams<{ mbid: string; barcode?: string }>();
   const db = useDb();
   const deps = useMemo(() => {
     const extras = extrasDeps(db);
@@ -32,6 +34,7 @@ export default function ReleasePreviewScreen() {
   const { album, error, extrasLoading, waitForExtras, markAdded } = useReleasePreview(mbid, deps);
   const [duplicateId, setDuplicateId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
   // Blokada natychmiastowa: `disabled` działa dopiero po ponownym renderze, a dwa stuknięcia mogą przyjść wcześniej.
   const addingNow = useRef(false);
 
@@ -60,10 +63,11 @@ export default function ReleasePreviewScreen() {
     if (addingNow.current) return;
     addingNow.current = true;
     setAdding(true);
+    setAddError(null);
     const complete = await waitForExtras();
     if (!complete) return; // ekran zamknięty w międzyczasie
     try {
-      addAlbum(db, complete);
+      addAlbum(db, withScannedBarcode(complete, barcode));
       markAdded();
       router.dismissTo('/');
     } catch (e) {
@@ -72,7 +76,8 @@ export default function ReleasePreviewScreen() {
       if (e instanceof DuplicateAlbumError) {
         setDuplicateId(e.existingId);
       } else {
-        throw e;
+        // Błąd zapisu (np. brak miejsca): komunikat zamiast cichego wyjątku; pliki podglądu zostają do ponowienia.
+        setAddError(`Nie udało się dodać płyty: ${e instanceof Error ? e.message : String(e)}`);
       }
     }
   };
@@ -101,13 +106,14 @@ export default function ReleasePreviewScreen() {
         disabled={adding}
         style={styles.addButton}
       />
+      {addError ? <Text style={styles.addError}>{addError}</Text> : null}
     </View>
   );
 
   return (
     <>
       <Stack.Screen options={{ title: album.title }} />
-      <AlbumDetailsView album={previewDetails(album)} actions={actions} />
+      <AlbumDetailsView album={previewDetails(withScannedBarcode(album, barcode))} actions={actions} />
     </>
   );
 }
@@ -167,6 +173,7 @@ const makeStyles = (t: Theme) =>
     muted: { color: t.colors.textMuted },
     duplicateText: { color: t.colors.warningText, fontWeight: '600' },
     addButton: { marginTop: 8 },
+    addError: { marginTop: 8, textAlign: 'center', color: t.colors.danger },
     loading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 8 },
     duplicate: {
       marginTop: 8,

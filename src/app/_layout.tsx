@@ -6,6 +6,7 @@ import { useEffect, useMemo } from 'react';
 import { useBackupReminder } from '@/backupReminder/useBackupReminder';
 import { DbProvider } from '@/db/DbProvider';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
+import { useStartupUpdateCheck } from '@/update/useStartupUpdateCheck';
 
 export default function RootLayout() {
   return (
@@ -21,6 +22,7 @@ function ThemedStack() {
   const theme = useTheme();
   const { colors } = theme;
   useBackupReminder();
+  useStartupUpdateCheck();
 
   // Tło pod ekranami (np. przy przejściach i klawiaturze) – bez białego błysku w ciemnym motywie.
   useEffect(() => {
