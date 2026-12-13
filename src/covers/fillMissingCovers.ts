@@ -9,6 +9,8 @@ import { coverUrls } from './covers';
 interface Deps {
   /** Pobiera pierwszą dostępną okładkę z listy adresów; `null`, gdy żadnej nie ma. */
   downloadCover: (urls: string[]) => Promise<string | null>;
+  /** Kasuje pobrany plik, gdy okazał się niepotrzebny. */
+  discard?: (path: string) => void;
 }
 
 /** Pobiera z Cover Art Archive okładki płytom z MusicBrainz, które jej nie mają (np. po zwolnieniu pamięci). */
@@ -27,7 +29,16 @@ export async function fillMissingCovers(db: ShelfDb, deps: Deps): Promise<FillRe
         report.noImage++;
         continue;
       }
-      db.update(albums).set({ coverPath: path }).where(eq(albums.id, album.id)).run();
+      // Okładka mogła zostać ustawiona w edycji w trakcie pobierania – wtedy nie nadpisujemy.
+      const result = db
+        .update(albums)
+        .set({ coverPath: path })
+        .where(and(eq(albums.id, album.id), isNull(albums.coverPath)))
+        .run() as { changes?: number };
+      if (result.changes === 0) {
+        deps.discard?.(path);
+        continue;
+      }
       report.filled++;
     } catch (e) {
       report.failed++;

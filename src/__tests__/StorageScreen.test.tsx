@@ -73,7 +73,7 @@ test('usunięcie okładek pyta o zgodę i usuwa tylko okładki płyt z MusicBrai
 
   expect(alert).toHaveBeenCalledWith(
     'Usunąć okładki płyt?',
-    expect.stringContaining('Pliki do usunięcia: 1 (2,0 MB)'),
+    expect.stringContaining('Do usunięcia: 1, zwolni 2,0 MB. Zostaje: 1.'),
     expect.any(Array),
   );
   const buttons = alert.mock.calls[0][2]!;

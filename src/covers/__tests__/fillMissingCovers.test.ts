@@ -1,3 +1,5 @@
+import { eq } from 'drizzle-orm';
+
 import { albums } from '@/db/schema';
 import { createTestDb } from '@/db/testing/testDb';
 import { addAlbum } from '@/shelf/repository';
@@ -49,4 +51,23 @@ test('komunikaty', () => {
   expect(coverFillMessage({ missing: 3, filled: 2, noImage: 1, failed: 0, lastError: null })).toBe(
     'Uzupełnione okładki: 2. Bez okładki w Cover Art Archive: 1.',
   );
+});
+
+test('nie nadpisuje okładki ustawionej w trakcie pobierania i kasuje pobrany plik', async () => {
+  const db = seed();
+  const discarded: string[] = [];
+  const report = await fillMissingCovers(db, {
+    downloadCover: async (urls) => {
+      if (urls[0].includes('/r1/')) {
+        db.update(albums).set({ coverPath: 'file:///wlasna.jpg' }).where(eq(albums.mbid, 'r1')).run();
+        return 'file:///pobrana.jpg';
+      }
+      return null;
+    },
+    discard: (p) => discarded.push(p),
+  });
+  expect(report.filled).toBe(0);
+  expect(discarded).toEqual(['file:///pobrana.jpg']);
+  const row = db.select({ coverPath: albums.coverPath }).from(albums).where(eq(albums.mbid, 'r1')).get();
+  expect(row?.coverPath).toBe('file:///wlasna.jpg');
 });

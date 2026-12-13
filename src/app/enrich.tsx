@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { downloadDiscImage, fetchBioForArtist, findDiscImage, musicBrainz } from '@/add/services';
 import { fillMissingArtistImages } from '@/artistBio/fillMissingImages';
 import { fillReportMessage } from '@/artistBio/fillReportMessage';
-import { downloadCoverFile, downloadImageFile } from '@/covers/coverFiles';
+import { deleteCoverFile, downloadCoverFile, downloadImageFile } from '@/covers/coverFiles';
 import { downloadCover } from '@/covers/covers';
 import { coverFillMessage, fillMissingCovers } from '@/covers/fillMissingCovers';
 import { useDb } from '@/db/DbProvider';
@@ -44,6 +44,7 @@ export default function EnrichScreen() {
     run('covers', async () => {
       const report = await fillMissingCovers(db, {
         downloadCover: (urls) => downloadCover(urls, { download: downloadCoverFile }),
+        discard: deleteCoverFile,
       });
       return coverFillMessage(report);
     });

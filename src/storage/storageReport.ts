@@ -8,14 +8,17 @@ export interface DiskFile {
 }
 
 /** Plik bez odwołania młodszy niż to może właśnie być pobierany (podgląd płyty, dodawanie w tle). */
-export const ORPHAN_MIN_AGE_MS = 15 * 60_000;
+export const ORPHAN_MIN_AGE_MS = 24 * 60 * 60_000;
 
 export interface CategoryUsage {
   count: number;
   bytes: number;
-  /** Pliki, które da się usunąć (i pobrać ponownie). */
+  /** Obrazy płyt/artystów z MusicBrainz, które usunięcie wyzeruje (i da się je pobrać ponownie). */
   clearableCount: number;
+  /** Ile miejsca zwolni usunięcie (pliki, których nie używa nic innego). */
   clearableBytes: number;
+  /** Obrazy, które zostają (płyty ręczne, artyści spoza MusicBrainz). */
+  keptCount: number;
 }
 
 export interface FileGroup {
@@ -56,8 +59,7 @@ export function buildStorageReport(input: {
   const categories = {} as Record<ImageKind, CategoryUsage>;
 
   for (const kind of IMAGE_KINDS) {
-    const usage: CategoryUsage = { count: 0, bytes: 0, clearableCount: 0, clearableBytes: 0 };
-    const clearableNames = new Set(input.refs[kind].filter((r) => r.clearable).map((r) => fileName(r.path)));
+    const usage: CategoryUsage = { count: 0, bytes: 0, clearableCount: 0, clearableBytes: 0, keptCount: 0 };
     for (const ref of input.refs[kind]) {
       const name = fileName(ref.path);
       const size = sizes.get(name);
@@ -65,11 +67,18 @@ export function buildStorageReport(input: {
       counted.add(name);
       usage.count++;
       usage.bytes += size;
-      if (clearableNames.has(name)) {
-        usage.clearableCount++;
-        usage.clearableBytes += size;
-      }
     }
+
+    // Usuwanie działa na wierszach bazy (clearImages), a plik znika tylko, gdy nikt inny go nie używa.
+    const clearable = new Set(input.refs[kind].filter((r) => r.clearable).map((r) => fileName(r.path)));
+    const usedElsewhere = new Set(
+      IMAGE_KINDS.flatMap((k) => input.refs[k].filter((r) => k !== kind || !r.clearable).map((r) => fileName(r.path))),
+    );
+    usage.clearableCount = clearable.size;
+    for (const name of clearable) {
+      if (!usedElsewhere.has(name)) usage.clearableBytes += sizes.get(name) ?? 0;
+    }
+    usage.keptCount = new Set(input.refs[kind].filter((r) => !r.clearable).map((r) => fileName(r.path))).size;
     categories[kind] = usage;
   }
 

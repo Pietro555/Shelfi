@@ -37,8 +37,13 @@ Okładki płyt ręcznych zostają. Potwierdzenie mówi, ile plików zostanie usu
 ponownie w „Uzupełnij dane płyt”. Plik jest kasowany z dysku dopiero, gdy żaden wiersz bazy już go nie używa.
 Usunięcie nie zmienia `updated_at` (to nie jest edycja płyty dla przypomnienia o kopii).
 
-Znane ograniczenie: okładka zrobiona aparatem dla płyty z MusicBrainz zostanie usunięta i zastąpiona tą z
+Nieużywane pliki: tylko starsze niż 24 h (świeży plik może właśnie należeć do otwartego podglądu płyty albo
+formularza); lista jest liczona na nowo tuż przed kasowaniem.
+
+Znane ograniczenia: „Pobierz brakujące okładki” dociągnie też okładkę płycie z MusicBrainz, której ją celowo
+usunięto w edycji. okładka zrobiona aparatem dla płyty z MusicBrainz zostanie usunięta i zastąpiona tą z
 Cover Art Archive po ponownym pobraniu (nie da się ich odróżnić po pliku). Potwierdzenie o tym mówi.
+Rozmiar bazy to `page_count × page_size` (bez pliku `-wal`), więc może być lekko zaniżony.
 
 ## Rozwiązanie
 - `src/storage/imageRefs.ts`: `listImageRefs(db)` (ścieżki per kategoria + czy da się usunąć) i

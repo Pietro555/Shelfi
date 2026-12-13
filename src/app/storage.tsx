@@ -60,11 +60,19 @@ export default function StorageScreen() {
   const [free, setFree] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  const refresh = useCallback(() => {
-    const next = loadReport(db);
-    setReport(next);
-    setFree(availableBytes());
-    return next;
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback((): StorageReport | null => {
+    try {
+      const next = loadReport(db);
+      setReport(next);
+      setFree(availableBytes());
+      setError(null);
+      return next;
+    } catch (e) {
+      setError(`Nie udało się policzyć pamięci: ${e instanceof Error ? e.message : e}`);
+      return null;
+    }
   }, [db]);
 
   useFocusEffect(
@@ -80,11 +88,17 @@ export default function StorageScreen() {
       </View>
     );
   }
-  if (!report) return null;
+  if (!report) {
+    return error ? (
+      <View style={styles.content}>
+        <Text style={styles.message}>{error}</Text>
+      </View>
+    ) : null;
+  }
 
   const freed = (before: StorageReport) => {
     const after = refresh();
-    return formatBytes(Math.max(0, before.totalBytes - after.totalBytes));
+    return formatBytes(Math.max(0, before.totalBytes - (after?.totalBytes ?? before.totalBytes)));
   };
 
   const clearKind = (kind: ImageKind) => {
@@ -97,7 +111,8 @@ export default function StorageScreen() {
     const usage = report[row.kind];
     Alert.alert(
       row.confirmTitle,
-      `Pliki do usunięcia: ${usage.clearableCount} (${formatBytes(usage.clearableBytes)}). ` +
+      `Do usunięcia: ${usage.clearableCount}, zwolni ${formatBytes(usage.clearableBytes)}. ` +
+        (usage.keptCount > 0 ? `Zostaje: ${usage.keptCount}. ` : '') +
         `Pobierzesz je ponownie w Ustawienia → „Uzupełnij dane płyt” (wymaga internetu). ${row.extra}`,
       [
         { text: 'Anuluj', style: 'cancel' },
@@ -106,9 +121,11 @@ export default function StorageScreen() {
     );
   };
 
-  const clearFiles = (uris: string[]) => {
-    const before = report;
-    deleteFiles(uris);
+  /** Lista plików liczona na nowo tuż przed kasowaniem (ekran mógł być otwarty długo). */
+  const clearFiles = (pick: (r: StorageReport) => string[]) => {
+    const before = refresh();
+    if (!before) return;
+    deleteFiles(pick(before));
     setMessage(`Usunięto. Zwolniono ${freed(before)}.`);
   };
 
@@ -150,7 +167,7 @@ export default function StorageScreen() {
           variant="danger"
           accessibilityLabel="Usuń: Nieużywane pliki"
           disabled={report.orphans.count === 0}
-          onPress={() => clearFiles(report.orphans.uris)}
+          onPress={() => clearFiles((r) => r.orphans.uris)}
         />
       </View>
 
@@ -166,7 +183,7 @@ export default function StorageScreen() {
           variant="danger"
           accessibilityLabel="Usuń: Pliki kopii do udostępnienia"
           disabled={report.backups.count === 0}
-          onPress={() => clearFiles(report.backups.uris)}
+          onPress={() => clearFiles((r) => r.backups.uris)}
         />
       </View>
 
@@ -177,6 +194,7 @@ export default function StorageScreen() {
       </View>
 
       {message ? <Text style={styles.message}>{message}</Text> : null}
+      {error ? <Text style={styles.message}>{error}</Text> : null}
     </ScrollView>
   );
 }
