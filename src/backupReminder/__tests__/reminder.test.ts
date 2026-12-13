@@ -2,7 +2,7 @@ import { createTestDb } from '@/db/testing/testDb';
 import { addAlbum, deleteAlbum, updateAlbum } from '@/shelf/repository';
 import type { KeyValueStore } from '@/theme/themeStorage';
 
-import { collectionStamp, planReminder, DAY_MS } from '../plan';
+import { collectionStamp, planReminder } from '../plan';
 import {
   loadBackupState,
   loadReminderSettings,
@@ -27,50 +27,58 @@ const album = (title: string) => ({
 describe('collectionStamp', () => {
   test('liczba płyt i ostatnia zmiana (dodanie albo edycja)', () => {
     const db = createTestDb();
-    expect(collectionStamp(db)).toEqual({ count: 0, lastChange: 0 });
+    expect(collectionStamp(db)).toEqual({ count: 0, firstChange: 0, lastChange: 0 });
     const id = addAlbum(db, album('A'), 1000);
     addAlbum(db, album('B'), 2000);
-    expect(collectionStamp(db)).toEqual({ count: 2, lastChange: 2000 });
+    expect(collectionStamp(db)).toEqual({ count: 2, firstChange: 1000, lastChange: 2000 });
     updateAlbum(db, id, { title: 'A2', year: null, label: null, notes: null, format: 'CD' }, 5000);
-    expect(collectionStamp(db)).toEqual({ count: 2, lastChange: 5000 });
+    expect(collectionStamp(db)).toEqual({ count: 2, firstChange: 1000, lastChange: 5000 });
     deleteAlbum(db, id);
     expect(collectionStamp(db).count).toBe(1);
   });
 });
 
 describe('planReminder', () => {
-  const now = 100 * DAY_MS;
+  // Czas lokalny: przypomnienie przychodzi o 18:00 w dniu terminu.
+  const at = (day: number, hour = 12, minute = 0) => new Date(2026, 0, day, hour, minute).getTime();
+  const evening = (day: number) => new Date(2026, 0, day, 18).getTime();
+  const now = at(20);
   const on = { enabled: true, interval: 'week' as const };
+  const stamp = (count: number, firstChange: number, lastChange: number) => ({ count, firstChange, lastChange });
 
   test('wyłączone albo pusta półka – brak przypomnienia', () => {
-    expect(planReminder({ ...on, enabled: false }, null, { count: 3, lastChange: 1 }, now)).toBeNull();
-    expect(planReminder(on, null, { count: 0, lastChange: 0 }, now)).toBeNull();
+    expect(planReminder({ ...on, enabled: false }, null, stamp(3, at(1), at(1)), now)).toBeNull();
+    expect(planReminder(on, null, stamp(0, 0, 0), now)).toBeNull();
   });
 
   test('brak zmian od kopii – brak przypomnienia', () => {
-    const backup = { count: 3, lastChange: 50 * DAY_MS, at: 99 * DAY_MS };
-    expect(planReminder(on, backup, { count: 3, lastChange: 50 * DAY_MS }, now)).toBeNull();
+    const backup = { count: 3, lastChange: at(10), at: at(19) };
+    expect(planReminder(on, backup, stamp(3, at(1), at(10)), now)).toBeNull();
   });
 
-  test('zmiana od kopii – tydzień albo miesiąc po kopii', () => {
-    const backup = { count: 3, lastChange: 50 * DAY_MS, at: 99 * DAY_MS };
-    const stamp = { count: 4, lastChange: 99.5 * DAY_MS };
-    expect(planReminder(on, backup, stamp, now)?.getTime()).toBe(106 * DAY_MS);
-    expect(planReminder({ ...on, interval: 'month' }, backup, stamp, now)?.getTime()).toBe(129 * DAY_MS);
+  test('zmiana od kopii – tydzień albo 30 dni po kopii, o 18:00', () => {
+    const backup = { count: 3, lastChange: at(10), at: at(19, 9) };
+    const s = stamp(4, at(1), at(19, 10));
+    expect(planReminder(on, backup, s, now)?.getTime()).toBe(evening(26));
+    expect(planReminder({ ...on, interval: 'month' }, backup, s, now)?.getTime()).toBe(evening(49));
   });
 
   test('edycja bez zmiany liczby płyt też się liczy', () => {
-    const backup = { count: 3, lastChange: 50 * DAY_MS, at: 99 * DAY_MS };
-    expect(planReminder(on, backup, { count: 3, lastChange: 99.9 * DAY_MS }, now)).not.toBeNull();
+    const backup = { count: 3, lastChange: at(10), at: at(19) };
+    expect(planReminder(on, backup, stamp(3, at(1), at(19, 15)), now)).not.toBeNull();
   });
 
-  test('nigdy nie było kopii – liczone od ostatniej zmiany', () => {
-    expect(planReminder(on, null, { count: 2, lastChange: 98 * DAY_MS }, now)?.getTime()).toBe(105 * DAY_MS);
+  test('nigdy nie było kopii – liczone od pierwszej płyty, nie od ostatniej zmiany', () => {
+    expect(planReminder(on, null, stamp(2, at(17), at(19)), now)?.getTime()).toBe(evening(24));
   });
 
-  test('termin minął – za dobę', () => {
-    const backup = { count: 3, lastChange: 50 * DAY_MS, at: 60 * DAY_MS };
-    expect(planReminder(on, backup, { count: 5, lastChange: 70 * DAY_MS }, now)?.getTime()).toBe(101 * DAY_MS);
+  test('termin minął – najbliższe 18:00 co najmniej za godzinę, ten sam wynik przy każdym przeliczeniu', () => {
+    const backup = { count: 3, lastChange: at(1), at: at(2) };
+    const s = stamp(5, at(1), at(3));
+    expect(planReminder(on, backup, s, at(20, 12))?.getTime()).toBe(evening(20));
+    expect(planReminder(on, backup, s, at(20, 16))?.getTime()).toBe(evening(20));
+    expect(planReminder(on, backup, s, at(20, 17, 30))?.getTime()).toBe(evening(21));
+    expect(planReminder(on, backup, s, at(20, 20))?.getTime()).toBe(evening(21));
   });
 });
 

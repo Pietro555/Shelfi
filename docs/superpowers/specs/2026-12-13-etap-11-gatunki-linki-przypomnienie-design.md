@@ -35,7 +35,9 @@ po gatunkach = później, po scaleniu etapu 10.
   ostatniej kopii kolekcja się zmieniła. Zmiana = inna liczba płyt albo nowszy znacznik zmiany
   (nowa kolumna `albums.updated_at`, ustawiana przy edycji; dodanie ma `added_at`).
 - Planowanie przy starcie aplikacji i przy przejściu w tło: jeśli włączone i są zmiany → jedno powiadomienie
-  na (ostatnia kopia albo pierwsza zmiana) + okres; gdy termin minął – za dobę. Inaczej brak zaplanowanego.
+  o 18:00 w dniu (ostatnia kopia albo pierwsza płyta) + okres; gdy termin minął – najbliższe 18:00 co najmniej
+  za godzinę (przeliczenia tego samego dnia go nie przesuwają). Inaczej brak zaplanowanego.
+- Kopia przez „Udostępnij” też liczy się jako zrobiona (Android nie mówi, czy arkusz anulowano) – decyzja Claude.
   Kopia (zapis na telefonie / udostępnienie) zapamiętuje stan kolekcji i czas.
 - Stuknięcie w powiadomienie otwiera ekran kopii zapasowej.
 

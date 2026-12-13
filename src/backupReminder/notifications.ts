@@ -45,13 +45,30 @@ export async function requestNotificationPermission(): Promise<boolean> {
 }
 
 /** Przelicza i planuje przypomnienie na podstawie ustawień, ostatniej kopii i stanu kolekcji. */
-export function refreshBackupReminder(db: ShelfDb, store: KeyValueStore, now: number = Date.now()): Promise<void> {
-  const date = planReminder(loadReminderSettings(store), loadBackupState(store), collectionStamp(db), now);
-  return syncReminder(notificationScheduler, date);
+export async function refreshBackupReminder(db: ShelfDb, store: KeyValueStore, now: number = Date.now()) {
+  let date: Date | null;
+  try {
+    date = planReminder(loadReminderSettings(store), loadBackupState(store), collectionStamp(db), now);
+  } catch {
+    return; // przypomnienie to dodatek
+  }
+  await syncReminder(notificationScheduler, date);
 }
 
-/** Wywołuje `onOpen`, gdy użytkownik stuknie w przypomnienie. Zwraca funkcję wyrejestrowania. */
+/**
+ * Wywołuje `onOpen`, gdy użytkownik stuknie w przypomnienie – także gdy to stuknięcie uruchomiło aplikację
+ * (wtedy nasłuch jeszcze nie istniał). Zwraca funkcję wyrejestrowania.
+ */
 export function onReminderOpened(onOpen: () => void): () => void {
+  try {
+    const last = Notifications.getLastNotificationResponse();
+    if (last?.notification.request.identifier === ID) {
+      Notifications.clearLastNotificationResponse();
+      onOpen();
+    }
+  } catch {
+    // brak odczytu ostatniej odpowiedzi – zostaje nasłuch
+  }
   const sub = Notifications.addNotificationResponseReceivedListener((response) => {
     if (response.notification.request.identifier === ID) onOpen();
   });
