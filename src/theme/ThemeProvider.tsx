@@ -1,8 +1,8 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { resolveTheme } from './resolveTheme';
-import { loadThemeChoice, saveThemeChoice, type KeyValueStore } from './themeStorage';
+import { loadThemeChoice, loadThemeChoiceAsync, saveThemeChoice, type KeyValueStore } from './themeStorage';
 import { THEMES, type Theme, type ThemeChoice } from './themes';
 
 interface ThemeState {
@@ -29,8 +29,23 @@ export function ThemeProvider({ children, store }: { children: ReactNode; store?
   const system = useColorScheme();
   const [choice, setChoiceState] = useState<ThemeChoice>(() => (kv ? loadThemeChoice(kv) : 'auto'));
 
+  const changedByUser = useRef(false);
+
+  // Web: baza klucz–wartość startuje w tle, więc odczyt synchroniczny na starcie daje `auto` – doczytaj zapis.
+  useEffect(() => {
+    if (!kv) return;
+    let cancelled = false;
+    loadThemeChoiceAsync(kv).then((saved) => {
+      if (!cancelled && saved && !changedByUser.current) setChoiceState(saved);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [kv]);
+
   const setChoice = useCallback(
     (next: ThemeChoice) => {
+      changedByUser.current = true;
       setChoiceState(next);
       try {
         if (kv) saveThemeChoice(kv, next);

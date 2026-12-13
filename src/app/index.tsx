@@ -29,7 +29,8 @@ export default function ShelfScreen() {
   const refresh = useCallback(() => setItems(listShelf(db)), [db]);
   useFocusEffect(refresh);
 
-  const footer = __DEV__ ? (
+  // Przykładowe płyty: w trybie deweloperskim albo w eksporcie do zrzutów ekranu (EXPO_PUBLIC_SAMPLE_DATA=1).
+  const footer = __DEV__ || process.env.EXPO_PUBLIC_SAMPLE_DATA === '1' ? (
     <Pressable
       style={styles.devButton}
       accessibilityRole="button"

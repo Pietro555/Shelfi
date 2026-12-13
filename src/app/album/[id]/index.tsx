@@ -67,5 +67,5 @@ export default function AlbumScreen() {
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-    headerLink: { fontSize: 16, fontWeight: '600', paddingHorizontal: 8 },
+    headerLink: { color: t.colors.accent, fontSize: 16, fontWeight: '600', paddingHorizontal: 8 },
   });

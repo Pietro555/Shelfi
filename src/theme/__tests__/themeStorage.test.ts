@@ -1,4 +1,4 @@
-import { loadThemeChoice, saveThemeChoice, type KeyValueStore } from '../themeStorage';
+import { loadThemeChoice, loadThemeChoiceAsync, saveThemeChoice, type KeyValueStore } from '../themeStorage';
 
 function memoryStore(initial: Record<string, string> = {}): KeyValueStore {
   const data = { ...initial };
@@ -27,4 +27,22 @@ test('błąd magazynu przy odczycie → auto', () => {
     setItemSync: () => {},
   };
   expect(loadThemeChoice(store)).toBe('auto');
+});
+
+test('odczyt asynchroniczny (web: baza startuje w tle) zwraca zapisany motyw', async () => {
+  const store: KeyValueStore = {
+    getItemSync: () => {
+      throw new Error('worker not loaded');
+    },
+    setItemSync: () => {},
+    getItemAsync: async () => 'dark',
+  };
+  expect(loadThemeChoice(store)).toBe('auto');
+  await expect(loadThemeChoiceAsync(store)).resolves.toBe('dark');
+});
+
+test('odczyt asynchroniczny bez wsparcia magazynu albo z błędem → null', async () => {
+  await expect(loadThemeChoiceAsync(memoryStore())).resolves.toBeNull();
+  const failing: KeyValueStore = { ...memoryStore(), getItemAsync: async () => Promise.reject(new Error('x')) };
+  await expect(loadThemeChoiceAsync(failing)).resolves.toBeNull();
 });
