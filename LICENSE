@@ -1,0 +1,50 @@
+Shelfi
+Copyright (c) 2026 Sebastian Pietrowcow. Wszelkie prawa zastrzeżone / All rights reserved.
+
+PL
+
+Ten program (kod źródłowy, grafika, w tym logo „Półka”, ikony i dokumentacja w tym repozytorium) jest
+własnością Sebastiana Pietrowcowa i jest chroniony prawem autorskim.
+
+Bez uprzedniej pisemnej zgody właściciela zabronione jest:
+  1. kopiowanie, powielanie i rozpowszechnianie programu lub jego części, w tym plików instalacyjnych (APK);
+  2. modyfikowanie, tłumaczenie, dekompilowanie i tworzenie utworów zależnych;
+  3. sprzedaż, wynajem, użyczanie i udostępnianie programu osobom trzecim;
+  4. wykorzystywanie programu lub jego części w celach komercyjnych.
+
+Dozwolone jest instalowanie i używanie programu na własnych urządzeniach osób, którym właściciel go udostępnił,
+wyłącznie na własny użytek.
+
+Program jest dostarczany „tak jak jest” (AS IS), bez jakichkolwiek gwarancji, wyraźnych ani dorozumianych.
+Właściciel nie odpowiada za szkody wynikłe z używania programu, w tym za utratę danych.
+
+Program korzysta z bibliotek open source (m.in. React Native, Expo, Drizzle ORM). Każda z nich podlega
+własnej licencji, zawartej w jej pakiecie; niniejsza licencja ich nie obejmuje.
+
+Dane wyświetlane w programie pochodzą z zewnętrznych źródeł i należą do ich właścicieli:
+MusicBrainz (CC0), Cover Art Archive (okładki i zdjęcia płyt – prawa ich właścicieli),
+Wikipedia i Wikimedia Commons (CC BY-SA i licencje wskazane przy plikach).
+
+EN
+
+This software (source code, graphics including the "Półka" logo, icons and documentation in this repository)
+is the property of Sebastian Pietrowcow and is protected by copyright.
+
+Without the prior written permission of the owner, you may not:
+  1. copy, reproduce or distribute the software or any part of it, including installation files (APK);
+  2. modify, translate, decompile or create derivative works;
+  3. sell, rent, lend or otherwise make the software available to third parties;
+  4. use the software or any part of it for commercial purposes.
+
+Persons to whom the owner has provided the software may install and use it on their own devices
+for personal use only.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL THE OWNER
+BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING LOSS OF DATA, ARISING FROM THE USE OF THE SOFTWARE.
+
+Third-party open source libraries used by the software (e.g. React Native, Expo, Drizzle ORM) are governed by
+their own licenses included in their packages and are not covered by this license.
+
+Data shown in the software comes from external sources and belongs to their owners: MusicBrainz (CC0),
+Cover Art Archive (cover and disc images remain the property of their owners), Wikipedia and Wikimedia Commons
+(CC BY-SA and the licenses stated for each file).

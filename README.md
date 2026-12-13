@@ -1,0 +1,56 @@
+<p align="center">
+  <img src="assets/icon.png" alt="Logo Shelfi" width="120">
+</p>
+
+# Shelfi
+
+Wirtualna półka na płyty CD i winylowe na telefon z Androidem. Kolekcja jest zapisana tylko w telefonie,
+bez konta i bez serwera, więc przeglądasz ją także offline.
+
+## Funkcje
+
+- **Dodawanie płyt** – skan kodu kreskowego aparatem, wyszukiwanie po tytule i artyście w MusicBrainz
+  albo ręczne wpisanie płyty spoza bazy.
+- **Szczegóły płyty** – okładka, lista utworów z czasami, opis i zdjęcie artysty z Wikipedii.
+- **Płyta wysuwana z okładki** – animacja po wejściu w album; zdjęcie płyty z Cover Art Archive albo rysowana
+  płyta (CD lub winyl w wybranym kolorze).
+- **Półka** – siatka okładek albo widok według artystów, wyszukiwanie, filtr CD/winyle, sortowanie.
+- **Kopia zapasowa** – cała kolekcja z okładkami w jednym pliku; przeniesienie na inny telefon.
+- **Wygląd** – motyw automatyczny (jak system), jasny, ciemny i różowy.
+
+## Instalacja
+
+Gotowy plik `shelfi-X.Y.Z.apk` jest w zakładce **Releases** repozytorium. Po pobraniu na telefon trzeba
+zezwolić na instalację z tego źródła. Kolejne wersje instalują się jako aktualizacja z zachowaniem danych.
+
+## Dla programisty
+
+Stack: Expo SDK 58, React Native, TypeScript, Expo Router, expo-sqlite + Drizzle ORM, Jest
+
+- React Native Testing Library. Wymagany Node 24 LTS (`.nvmrc`).
+
+```bash
+npm ci
+npm start              # serwer deweloperski, aplikacja w Expo Go (skan kodu QR)
+npm test               # testy
+npm run typecheck      # TypeScript
+npm run lint           # ESLint
+npm run web:preview    # wersja web pod http://localhost:8081
+```
+
+- Opis projektu i decyzje: [docs/superpowers/specs/](docs/superpowers/specs/), plany etapów: [docs/superpowers/plans/](docs/superpowers/plans/).
+- Zasady pracy w repozytorium: [CLAUDE.md](CLAUDE.md).
+- Budowanie i wydawanie APK (GitHub Actions, klucz podpisu): [docs/wydanie.md](docs/wydanie.md).
+
+## Źródła danych
+
+- [MusicBrainz](https://musicbrainz.org) – dane o wydaniach (CC0).
+- [Cover Art Archive](https://coverartarchive.org) – okładki i zdjęcia płyt (prawa należą do ich właścicieli).
+- [Wikipedia](https://www.wikipedia.org) i [Wikimedia Commons](https://commons.wikimedia.org) – opisy i zdjęcia
+  artystów (CC BY-SA i licencje wskazane przy plikach).
+
+Aplikacja korzysta wyłącznie z darmowych API bez kluczy.
+
+## Licencja
+
+© 2026 Sebastian Pietrowcow. Wszelkie prawa zastrzeżone. Szczegóły w pliku [LICENSE](LICENSE).

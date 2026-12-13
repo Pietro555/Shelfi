@@ -48,5 +48,14 @@ test('przejście do kopii zapasowej i numer wersji', async () => {
   await render(ui);
   await fireEvent.press(screen.getByRole('button', { name: 'Kopia zapasowa' }));
   expect(router.push).toHaveBeenCalledWith('/backup');
-  expect(screen.getByText(`Wersja ${APP_VERSION}`)).toBeTruthy();
+  expect(screen.getByText(`Shelfi, wersja ${APP_VERSION}`)).toBeTruthy();
+});
+
+test('sekcja „O aplikacji”: prawa autorskie, wersja i źródła danych', async () => {
+  const { ui } = setup();
+  await render(ui);
+  expect(screen.getByText('O aplikacji')).toBeOnTheScreen();
+  expect(screen.getByText('© 2026 Sebastian Pietrowcow. Wszelkie prawa zastrzeżone.')).toBeOnTheScreen();
+  expect(screen.getByText(/MusicBrainz/)).toBeOnTheScreen();
+  expect(screen.getByText(/Wikipedia \(CC BY-SA\)/)).toBeOnTheScreen();
 });
