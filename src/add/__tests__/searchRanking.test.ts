@@ -73,6 +73,17 @@ describe('rankCandidates', () => {
   });
 });
 
+test('zapytanie o artystę: jego płyty przed płytami innych z jego nazwą w tytule', () => {
+  const results = [
+    c('Maximum Linkin Park', 'Linkin Park', ['CD'], 'max'),
+    c('Linkin Park Medley', 'Kaleidoscope Orchestra', ['Digital Media'], 'medley'),
+    c('Star Profile: Linkin Park', 'Linkin Park', ['Digital Media'], 'star'),
+    c('Hybrid Theory', 'Linkin Park', ['CD'], 'ht'),
+    c('Meteora', 'Linkin Park', ['12" Vinyl'], 'met'),
+  ];
+  expect(rankCandidates('Linkin park', results).map((x) => x.mbid)).toEqual(['max', 'ht', 'met', 'star', 'medley']);
+});
+
 describe('candidateKind i filterByKind', () => {
   test('rozpoznaje CD, winyl i inne nośniki', () => {
     expect(candidateKind(c('t', 'a', ['CD']))).toBe('CD');

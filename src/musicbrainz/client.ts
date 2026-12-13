@@ -156,7 +156,9 @@ export function createMusicBrainzClient(opts: Options = {}) {
         }
         // Dowolne ze słów w tytule albo u artysty (zapytanie z AND dla każdego słowa przeciążało MusicBrainz).
         // Kolejność trafności ustala potem `rankCandidates`, dlatego bierzemy więcej wyników niż przy kodzie.
-        lucene = `release:(${terms}) OR artist:(${terms})`;
+        // Trafienie w artystę liczy się podwójnie (sam mnożnik, zapytanie nie jest cięższe): przy „linkin park”
+        // MusicBrainz podaje wtedy płyty zespołu, a nie głównie składanki z jego nazwą w tytule.
+        lucene = `release:(${terms}) OR artist:(${terms})^2`;
         limit = 50;
       }
       const json = (await getJson('release', { query: lucene, limit: String(limit) }, { limit: '25' })) as {

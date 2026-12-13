@@ -34,13 +34,15 @@ function score(query: string[], c: ReleaseCandidate): number {
 
   // Ile słów zapytania jest w tytule lub u artysty – najważniejsze.
   const coverage = query.filter((w, i) => found(w, i, all)).length / query.length;
-  // Tytuł równy zapytaniu albo zapytaniu bez słów artysty („ed sheeran play” → „play”).
-  const rest = query.filter((w) => !artist.includes(w));
+  // Cały artysta wpisany w zapytaniu: „linkin park” to płyty zespołu, a nie składanki z jego nazwą w tytule.
+  const byArtist = artist.length > 0 && artist.every((a) => query.includes(a));
+  // Reszta zapytania po odjęciu słów artysty („ed sheeran play” → „play”) porównywana z tytułem.
+  const rest = byArtist ? query.filter((w) => !artist.includes(w)) : query;
   const exact = rest.length > 0 && (rest.join(' ') === title.join(' ') || query.join(' ') === title.join(' '));
-  // Jaka część tytułu jest w zapytaniu: „Play” wyżej niż „Play (Deluxe)”.
-  const precision = title.length ? title.filter((t) => query.includes(t)).length / title.length : 0;
+  // Jaka część tytułu jest w reszcie zapytania: „Play” wyżej niż „Play (Deluxe)”.
+  const precision = title.length && rest.length ? title.filter((t) => rest.includes(t)).length / title.length : 0;
   const physical = candidateKind(c) !== 'OTHER';
-  return coverage * 1000 + (exact ? 100 : 0) + precision * 10 + (physical ? 1 : 0);
+  return coverage * 1000 + (exact ? 100 : 0) + (byArtist ? 50 : 0) + precision * 10 + (physical ? 5 : 0);
 }
 
 /**

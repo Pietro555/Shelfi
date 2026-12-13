@@ -53,7 +53,7 @@ test('zapytanie tekstowe: dowolne ze słów w tytule lub u artysty, 50 wyników,
   await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ text: '  Ed Sheeran   Play ' });
   const params = new URL(calls[0].url).searchParams;
   // Zapytanie z AND dla każdego słowa okazało się za ciężkie (MusicBrainz odpowiadał 503 „server is busy”).
-  expect(params.get('query')).toBe('release:(ed sheeran play) OR artist:(ed sheeran play)');
+  expect(params.get('query')).toBe('release:(ed sheeran play) OR artist:(ed sheeran play)^2');
   expect(params.get('limit')).toBe('50');
   expect(calls).toHaveLength(1);
 });
@@ -62,7 +62,7 @@ test('znaki specjalne i słowa-operatory Lucene w zapytaniu są neutralizowane',
   const { fetch, calls } = fakeFetch(searchText);
   await createMusicBrainzClient({ fetch, ...noWait() }).searchReleases({ text: 'AC/DC: "Back" AND (in)' });
   expect(new URL(calls[0].url).searchParams.get('query')).toBe(
-    'release:(ac\\/dc\\: \\"back\\" and \\(in\\)) OR artist:(ac\\/dc\\: \\"back\\" and \\(in\\))',
+    'release:(ac\\/dc\\: \\"back\\" and \\(in\\)) OR artist:(ac\\/dc\\: \\"back\\" and \\(in\\))^2',
   );
 });
 
