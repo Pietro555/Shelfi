@@ -14,22 +14,8 @@ jest.mock('@/db/DbProvider', () => {
   const { createTestDb } = jest.requireActual('@/db/testing/testDb');
   const { addAlbum } = jest.requireActual('@/shelf/repository');
   const db = createTestDb();
-  addAlbum(db, {
-    source: 'MANUAL',
-    title: 'The Wall',
-    year: 1979,
-    format: 'VINYL',
-    artists: [{ artist: { name: 'Pink Floyd' } }],
-    tracks: [],
-  });
-  addAlbum(db, {
-    source: 'MANUAL',
-    title: 'Abbey Road',
-    year: 1969,
-    format: 'CD',
-    artists: [{ artist: { name: 'The Beatles' } }],
-    tracks: [],
-  });
+  addAlbum(db, { source: 'MANUAL', title: 'The Wall', year: 1979, format: 'VINYL', artists: [{ artist: { name: 'Pink Floyd' } }], tracks: [] });
+  addAlbum(db, { source: 'MANUAL', title: 'Abbey Road', year: 1969, format: 'CD', artists: [{ artist: { name: 'The Beatles' } }], tracks: [] });
   return { useDb: () => db };
 });
 

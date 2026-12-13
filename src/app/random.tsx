@@ -132,7 +132,9 @@ export default function RandomScreen() {
             </Animated.View>
           ) : (
             <View style={styles.texts}>
-              <Text style={styles.meta}>{spinning ? ' ' : 'Naciśnij „Losuj”, a Shelfi wybierze płytę'}</Text>
+              <Text style={styles.meta}>
+                {spinning ? ' ' : 'Naciśnij „Losuj”, a Shelfi wybierze płytę'}
+              </Text>
             </View>
           )}
           <View style={styles.buttons}>
@@ -146,7 +148,12 @@ export default function RandomScreen() {
                 <Button label="Losuj jeszcze raz" icon="dice-outline" variant="secondary" onPress={spin} />
               </>
             ) : (
-              <Button label={spinning ? 'Losuję…' : 'Losuj'} icon="dice-outline" onPress={spin} disabled={spinning} />
+              <Button
+                label={spinning ? 'Losuję…' : 'Losuj'}
+                icon="dice-outline"
+                onPress={spin}
+                disabled={spinning}
+              />
             )}
           </View>
         </View>
