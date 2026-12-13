@@ -1,9 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 
 import { AlbumForm } from '@/add/components/AlbumForm';
 import { formToNewAlbum } from '@/add/formMapping';
-import { saveCoverFromDevice } from '@/covers/coverFiles';
+import { deleteCoverFile, saveCoverFromDevice } from '@/covers/coverFiles';
 import { useDb } from '@/db/DbProvider';
 import { batchStore } from '@/batch/batchStore';
 import { addAlbum, getAlbum } from '@/shelf/repository';
@@ -26,8 +26,17 @@ export default function ManualAddScreen() {
       <AlbumForm
         submitLabel="Dodaj na półkę"
         onSubmit={(values) => {
-          const coverPath = values.coverUri ? saveCoverFromDevice(values.coverUri) : null;
-          const id = addAlbum(db, formToNewAlbum(values, coverPath, barcode || null));
+          let coverPath: string | null = null;
+          let id: string;
+          try {
+            coverPath = values.coverUri ? saveCoverFromDevice(values.coverUri) : null;
+            id = addAlbum(db, formToNewAlbum(values, coverPath, barcode || null));
+          } catch (e) {
+            // Bez tego wyjątek z przycisku zamyka aplikację, a skopiowana okładka zostaje osierocona.
+            deleteCoverFile(coverPath);
+            Alert.alert('Nie udało się dodać płyty', e instanceof Error ? e.message : String(e));
+            return;
+          }
           if (batchItem) {
             const saved = getAlbum(db, id);
             batchStore.set(batchItem, {

@@ -13,6 +13,8 @@ interface Props {
   onManual: () => void;
   /** Etykieta przycisku przy braku wyników (domyślnie „Dodaj ręcznie”). */
   manualLabel?: string;
+  /** Tekst przy braku wyników (domyślnie „Nic nie znaleziono”). */
+  emptyText?: string;
 }
 
 export function candidateMeta(c: ReleaseCandidate): string {
@@ -20,13 +22,19 @@ export function candidateMeta(c: ReleaseCandidate): string {
 }
 
 /** Lista wydań znalezionych w MusicBrainz. */
-export function SearchResults({ results, onSelect, onManual, manualLabel = 'Dodaj ręcznie' }: Props) {
+export function SearchResults({
+  results,
+  onSelect,
+  onManual,
+  manualLabel = 'Dodaj ręcznie',
+  emptyText = 'Nic nie znaleziono',
+}: Props) {
   const styles = useThemedStyles(makeStyles);
   const bottomPadding = useBottomPadding(16);
   if (results.length === 0) {
     return (
       <View style={styles.empty}>
-        <Text style={styles.emptyText}>Nic nie znaleziono</Text>
+        <Text style={styles.emptyText}>{emptyText}</Text>
         <Button label={manualLabel} variant="secondary" icon="create-outline" onPress={onManual} />
       </View>
     );
