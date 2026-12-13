@@ -1,12 +1,56 @@
-import { Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import { useEffect, useMemo } from 'react';
 
 import { DbProvider } from '@/db/DbProvider';
+import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
 export default function RootLayout() {
   return (
-    <DbProvider>
-      <Stack>
+    <ThemeProvider>
+      <DbProvider>
+        <ThemedStack />
+      </DbProvider>
+    </ThemeProvider>
+  );
+}
+
+function ThemedStack() {
+  const theme = useTheme();
+  const { colors } = theme;
+
+  // Tło pod ekranami (np. przy przejściach i klawiaturze) – bez białego błysku w ciemnym motywie.
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(colors.background).catch(() => {});
+  }, [colors.background]);
+
+  const navigationTheme = useMemo(() => {
+    const baseTheme = theme.dark ? DarkTheme : DefaultTheme;
+    return {
+      ...baseTheme,
+      colors: {
+        ...baseTheme.colors,
+        primary: colors.accent,
+        background: colors.background,
+        card: colors.surface,
+        text: colors.text,
+        border: colors.border,
+        notification: colors.danger,
+      },
+    };
+  }, [theme.dark, colors]);
+
+  return (
+    <NavigationThemeProvider value={navigationTheme}>
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.surface },
+          headerTintColor: colors.text,
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
         <Stack.Screen name="index" options={{ title: 'Shelfi' }} />
         <Stack.Screen name="album/[id]/index" options={{ title: 'Album' }} />
         <Stack.Screen name="album/[id]/edit" options={{ title: 'Edytuj album' }} />
@@ -14,9 +58,10 @@ export default function RootLayout() {
         <Stack.Screen name="add/release/[mbid]" options={{ title: 'Płyta' }} />
         <Stack.Screen name="add/manual" options={{ title: 'Dodaj ręcznie' }} />
         <Stack.Screen name="add/scan" options={{ title: 'Skanuj kod' }} />
+        <Stack.Screen name="settings" options={{ title: 'Ustawienia' }} />
         <Stack.Screen name="backup" options={{ title: 'Kopia zapasowa' }} />
       </Stack>
-      <StatusBar style="auto" />
-    </DbProvider>
+      <StatusBar style={theme.dark ? 'light' : 'dark'} />
+    </NavigationThemeProvider>
   );
 }

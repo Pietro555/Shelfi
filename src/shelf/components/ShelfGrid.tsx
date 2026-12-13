@@ -1,7 +1,10 @@
-import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { ShelfItem } from '../types';
 import { AlbumCover } from './AlbumCover';
+import type { Theme } from '@/theme/themes';
+import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Text } from '@/ui/Text';
 
 const COLUMNS = 2;
 const GAP = 12;
@@ -23,6 +26,7 @@ export function ShelfGrid({
   ListHeaderComponent,
   emptyText = 'Twoja półka jest pusta',
 }: Props) {
+  const styles = useThemedStyles(makeStyles);
   const { width } = useWindowDimensions();
   const tile = (width - GAP * (COLUMNS + 1)) / COLUMNS;
 
@@ -59,11 +63,12 @@ export function ShelfGrid({
   );
 }
 
-const styles = StyleSheet.create({
-  content: { padding: GAP, gap: GAP, flexGrow: 1 },
-  row: { gap: GAP },
-  caption: { paddingTop: 4 },
-  title: { fontWeight: '600' },
-  artist: { color: '#666' },
-  empty: { textAlign: 'center', marginTop: 48, fontSize: 16, color: '#666' },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    content: { padding: GAP, gap: GAP, flexGrow: 1 },
+    row: { gap: GAP },
+    caption: { paddingTop: 4 },
+    title: { fontWeight: '600' },
+    artist: { color: t.colors.textMuted },
+    empty: { textAlign: 'center', marginTop: 48, fontSize: 16, color: t.colors.textMuted },
+  });

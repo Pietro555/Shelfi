@@ -2,7 +2,7 @@ import { File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { fetchBioForArtist } from '@/add/services';
 import { APP_VERSION } from '@/appVersion';
@@ -16,11 +16,15 @@ import type { BackupV1 } from '@/backup/types';
 import { deleteCoverFile, downloadImageFile } from '@/covers/coverFiles';
 import { useDb } from '@/db/DbProvider';
 import { listShelf } from '@/shelf/repository';
+import type { Theme } from '@/theme/themes';
+import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Text } from '@/ui/Text';
 
 type Busy = null | 'export' | 'save' | 'import' | 'images';
 
 /** Kopia zapasowa: eksport kolekcji do pliku, import (scal/zastąp) i uzupełnianie zdjęć artystów. */
 export default function BackupScreen() {
+  const styles = useThemedStyles(makeStyles);
   const db = useDb();
   const [busy, setBusy] = useState<Busy>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -164,6 +168,7 @@ function Action({
   disabled: boolean;
   onPress: () => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Pressable
       style={[styles.button, disabled && styles.disabled]}
@@ -176,14 +181,15 @@ function Action({
   );
 }
 
-const styles = StyleSheet.create({
-  content: { padding: 16, gap: 8 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  section: { fontSize: 18, fontWeight: '600', marginTop: 16 },
-  text: { color: '#444' },
-  button: { padding: 14, borderRadius: 8, backgroundColor: '#2f3b4c', alignItems: 'center', minHeight: 48 },
-  disabled: { opacity: 0.5 },
-  buttonText: { color: '#fff', fontWeight: '700' },
-  version: { marginTop: 32, color: '#888', textAlign: 'center' },
-  message: { marginTop: 16, padding: 12, borderRadius: 8, backgroundColor: '#eef3f8', textAlign: 'center' },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    content: { padding: 16, gap: 8 },
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+    section: { fontSize: 18, fontWeight: '600', marginTop: 16 },
+    text: { color: t.colors.textMuted },
+    button: { padding: 14, borderRadius: 8, backgroundColor: t.colors.primary, alignItems: 'center', minHeight: 48 },
+    disabled: { opacity: 0.5 },
+    buttonText: { color: t.colors.onPrimary, fontWeight: '700' },
+    version: { marginTop: 32, color: t.colors.textMuted, textAlign: 'center' },
+    message: { marginTop: 16, padding: 12, borderRadius: 8, backgroundColor: t.colors.surfaceAlt, textAlign: 'center' },
+  });

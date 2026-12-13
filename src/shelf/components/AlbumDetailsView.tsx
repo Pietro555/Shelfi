@@ -1,9 +1,12 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { AlbumDetails } from '../types';
 import { AlbumCover } from './AlbumCover';
 import { ArtistAvatar } from './ArtistAvatar';
+import type { Theme } from '@/theme/themes';
+import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Text } from '@/ui/Text';
 
 interface Props {
   album: AlbumDetails;
@@ -22,6 +25,7 @@ export function formatDuration(ms: number): string {
 }
 
 export function AlbumDetailsView({ album, onDelete, actions }: Props) {
+  const styles = useThemedStyles(makeStyles);
   const multiDisc = new Set(album.tracks.map((t) => t.discNo)).size > 1;
   const meta = [album.year, album.label, FORMAT_LABEL[album.format]].filter(Boolean).join(' · ');
   const bios = album.artists.filter((a) => a.bio);
@@ -76,32 +80,33 @@ export function AlbumDetailsView({ album, onDelete, actions }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  content: { padding: 16, gap: 4 },
-  header: { alignItems: 'center', gap: 4, marginBottom: 8 },
-  title: { fontSize: 22, fontWeight: '700', textAlign: 'center', marginTop: 8 },
-  artist: { fontSize: 16, textAlign: 'center' },
-  meta: { color: '#666' },
-  section: { fontSize: 18, fontWeight: '600', marginTop: 16, marginBottom: 4 },
-  disc: { fontWeight: '600', color: '#666', marginTop: 8 },
-  track: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 4,
-    gap: 8,
-  },
-  trackTitle: { flex: 1 },
-  trackLength: { color: '#666', fontVariant: ['tabular-nums'] },
-  bio: { gap: 2, marginBottom: 8 },
-  bioHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
-  bioName: { fontWeight: '600', fontSize: 16 },
-  delete: {
-    marginTop: 24,
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#c0392b',
-    alignItems: 'center',
-  },
-  deleteText: { color: '#c0392b', fontWeight: '600' },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    content: { padding: 16, gap: 4 },
+    header: { alignItems: 'center', gap: 4, marginBottom: 8 },
+    title: { fontSize: 22, fontWeight: '700', textAlign: 'center', marginTop: 8 },
+    artist: { fontSize: 16, textAlign: 'center' },
+    meta: { color: t.colors.textMuted },
+    section: { fontSize: 18, fontWeight: '600', marginTop: 16, marginBottom: 4 },
+    disc: { fontWeight: '600', color: t.colors.textMuted, marginTop: 8 },
+    track: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingVertical: 4,
+      gap: 8,
+    },
+    trackTitle: { flex: 1 },
+    trackLength: { color: t.colors.textMuted, fontVariant: ['tabular-nums'] },
+    bio: { gap: 2, marginBottom: 8 },
+    bioHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
+    bioName: { fontWeight: '600', fontSize: 16 },
+    delete: {
+      marginTop: 24,
+      padding: 12,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: t.colors.danger,
+      alignItems: 'center',
+    },
+    deleteText: { color: t.colors.danger, fontWeight: '600' },
+  });

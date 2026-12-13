@@ -1,10 +1,13 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AlbumCover } from '@/shelf/components/AlbumCover';
 import type { AlbumFormat } from '@/shelf/types';
+import type { Theme } from '@/theme/themes';
+import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Text, TextInput } from '@/ui/Text';
 
 export interface AlbumFormValues {
   title: string;
@@ -67,6 +70,7 @@ export function AlbumForm({
   artistEditable = true,
   pickImage = pickFromLibrary,
 }: Props) {
+  const styles = useThemedStyles(makeStyles);
   const [values, setValues] = useState<AlbumFormValues>({
     ...EMPTY,
     ...initial,
@@ -176,6 +180,7 @@ function Field(props: {
   editable?: boolean;
   keyboardType?: 'default' | 'number-pad';
 }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{props.label}</Text>
@@ -194,47 +199,48 @@ function Field(props: {
   );
 }
 
-const styles = StyleSheet.create({
-  content: { padding: 16, gap: 12 },
-  coverRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  coverButtons: { gap: 8 },
-  field: { gap: 4 },
-  label: { fontWeight: '600' },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    backgroundColor: '#fff',
-  },
-  multiline: { minHeight: 100, textAlignVertical: 'top' },
-  readOnly: { backgroundColor: '#eee', color: '#666' },
-  hint: { color: '#666', fontSize: 12 },
-  error: { color: '#c0392b' },
-  formatRow: { flexDirection: 'row', gap: 8 },
-  formatOption: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#2f3b4c',
-  },
-  formatSelected: { backgroundColor: '#2f3b4c' },
-  formatSelectedText: { color: '#fff' },
-  secondary: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#ccc',
-  },
-  primary: {
-    marginTop: 8,
-    padding: 14,
-    borderRadius: 8,
-    backgroundColor: '#2f3b4c',
-    alignItems: 'center',
-  },
-  primaryText: { color: '#fff', fontWeight: '700' },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    content: { padding: 16, gap: 12 },
+    coverRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+    coverButtons: { gap: 8 },
+    field: { gap: 4 },
+    label: { fontWeight: '600' },
+    input: {
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      borderRadius: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      backgroundColor: t.colors.surface,
+    },
+    multiline: { minHeight: 100, textAlignVertical: 'top' },
+    readOnly: { backgroundColor: t.colors.surfaceAlt, color: t.colors.textMuted },
+    hint: { color: t.colors.textMuted, fontSize: 12 },
+    error: { color: t.colors.danger },
+    formatRow: { flexDirection: 'row', gap: 8 },
+    formatOption: {
+      paddingVertical: 8,
+      paddingHorizontal: 16,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: t.colors.primary,
+    },
+    formatSelected: { backgroundColor: t.colors.primary },
+    formatSelectedText: { color: t.colors.onPrimary },
+    secondary: {
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      borderRadius: 6,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+    },
+    primary: {
+      marginTop: 8,
+      padding: 14,
+      borderRadius: 8,
+      backgroundColor: t.colors.primary,
+      alignItems: 'center',
+    },
+    primaryText: { color: t.colors.onPrimary, fontWeight: '700' },
+  });

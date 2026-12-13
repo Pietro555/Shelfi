@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { barcodeOutcome } from '@/add/barcodeOutcome';
 import { SearchResults } from '@/add/components/SearchResults';
@@ -11,6 +11,9 @@ import { useDb } from '@/db/DbProvider';
 import type { ReleaseCandidate } from '@/musicbrainz/types';
 import { findAlbumByBarcode } from '@/shelf/repository';
 import type { ShelfItem } from '@/shelf/types';
+import type { Theme } from '@/theme/themes';
+import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Text, TextInput } from '@/ui/Text';
 
 type State =
   | { status: 'idle' }
@@ -19,6 +22,7 @@ type State =
   | { status: 'error'; message: string; offline: boolean };
 
 export default function AddScreen() {
+  const styles = useThemedStyles(makeStyles);
   // `/add?barcode=…&scanId=…` – kod ze skanera (scanId odróżnia ponowny skan tego samego kodu): wyszukiwanie startuje od razu.
   const params = useLocalSearchParams<{ barcode?: string; scanId?: string }>();
   const db = useDb();
@@ -187,44 +191,45 @@ export default function AddScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  form: { padding: 12, gap: 8 },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    backgroundColor: '#fff',
-  },
-  buttons: { flexDirection: 'row', gap: 8 },
-  primary: {
-    flexGrow: 1,
-    padding: 12,
-    borderRadius: 8,
-    backgroundColor: '#2f3b4c',
-    alignItems: 'center',
-  },
-  disabled: { opacity: 0.5 },
-  primaryText: { color: '#fff', fontWeight: '700' },
-  secondary: {
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#2f3b4c',
-    alignItems: 'center',
-  },
-  onShelf: {
-    marginHorizontal: 12,
-    padding: 12,
-    gap: 8,
-    borderRadius: 8,
-    backgroundColor: '#fff4d6',
-    alignItems: 'center',
-  },
-  onShelfText: { textAlign: 'center', fontWeight: '600' },
-  spinner: { marginTop: 24 },
-  message: { padding: 16 },
-  messageText: { textAlign: 'center', color: '#666' },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    container: { flex: 1 },
+    form: { padding: 12, gap: 8 },
+    input: {
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      borderRadius: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      backgroundColor: t.colors.surface,
+    },
+    buttons: { flexDirection: 'row', gap: 8 },
+    primary: {
+      flexGrow: 1,
+      padding: 12,
+      borderRadius: 8,
+      backgroundColor: t.colors.primary,
+      alignItems: 'center',
+    },
+    disabled: { opacity: 0.5 },
+    primaryText: { color: t.colors.onPrimary, fontWeight: '700' },
+    secondary: {
+      padding: 12,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: t.colors.primary,
+      alignItems: 'center',
+    },
+    onShelf: {
+      marginHorizontal: 12,
+      padding: 12,
+      gap: 8,
+      borderRadius: 8,
+      backgroundColor: t.colors.warningBg,
+      alignItems: 'center',
+    },
+    onShelfText: { textAlign: 'center', fontWeight: '600' },
+    spinner: { marginTop: 24 },
+    message: { padding: 16 },
+    messageText: { textAlign: 'center', color: t.colors.textMuted },
+  });

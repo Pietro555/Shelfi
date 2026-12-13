@@ -1,14 +1,18 @@
 import { Link, router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { deleteCoverFile } from '@/covers/coverFiles';
 import { useDb } from '@/db/DbProvider';
 import { AlbumDetailsView } from '@/shelf/components/AlbumDetailsView';
 import { deleteAlbum, getAlbum } from '@/shelf/repository';
 import type { AlbumDetails } from '@/shelf/types';
+import type { Theme } from '@/theme/themes';
+import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Text } from '@/ui/Text';
 
 export default function AlbumScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useDb();
   const [album, setAlbum] = useState<AlbumDetails | null | undefined>(undefined);
@@ -60,7 +64,8 @@ export default function AlbumScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  headerLink: { fontSize: 16, fontWeight: '600', paddingHorizontal: 8 },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+    headerLink: { fontSize: 16, fontWeight: '600', paddingHorizontal: 8 },
+  });

@@ -41,7 +41,10 @@ export function ThemeProvider({ children, store }: { children: ReactNode; store?
     [kv],
   );
 
-  const value = useMemo(() => ({ theme: resolveTheme(choice, system), choice, setChoice }), [choice, system, setChoice]);
+  const value = useMemo(
+    () => ({ theme: resolveTheme(choice, system), choice, setChoice }),
+    [choice, system, setChoice],
+  );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

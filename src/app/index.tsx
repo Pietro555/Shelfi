@@ -1,6 +1,6 @@
 import { Link, router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import { ShelfByArtist } from '@/shelf/components/ShelfByArtist';
@@ -11,8 +11,12 @@ import { groupByArtist } from '@/shelf/groupByArtist';
 import { listShelf } from '@/shelf/repository';
 import { seedSampleData } from '@/shelf/sampleData';
 import type { ShelfItem } from '@/shelf/types';
+import type { Theme } from '@/theme/themes';
+import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Text } from '@/ui/Text';
 
 export default function ShelfScreen() {
+  const styles = useThemedStyles(makeStyles);
   const db = useDb();
   const [items, setItems] = useState<ShelfItem[]>([]);
   const [filter, setFilter] = useState<ShelfFilter>({ query: '', format: 'ALL', sort: 'artist', view: 'grid' });
@@ -76,16 +80,17 @@ export default function ShelfScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  headerLinks: { flexDirection: 'row', gap: 16 },
-  headerLink: { fontSize: 16, fontWeight: '600', paddingHorizontal: 8 },
-  devButton: {
-    marginTop: 24,
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    alignItems: 'center',
-  },
-  devButtonText: { color: '#666' },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    headerLinks: { flexDirection: 'row', gap: 16 },
+    headerLink: { fontSize: 16, fontWeight: '600', paddingHorizontal: 8 },
+    devButton: {
+      marginTop: 24,
+      padding: 12,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      alignItems: 'center',
+    },
+    devButtonText: { color: t.colors.textMuted },
+  });

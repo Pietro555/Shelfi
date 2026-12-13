@@ -1,6 +1,9 @@
-import { FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Image, Pressable, StyleSheet, View } from 'react-native';
 
 import type { ReleaseCandidate } from '@/musicbrainz/types';
+import type { Theme } from '@/theme/themes';
+import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Text } from '@/ui/Text';
 
 interface Props {
   results: ReleaseCandidate[];
@@ -16,6 +19,7 @@ export function candidateMeta(c: ReleaseCandidate): string {
 
 /** Lista wydań znalezionych w MusicBrainz. */
 export function SearchResults({ results, onSelect, onManual, manualLabel = 'Dodaj ręcznie' }: Props) {
+  const styles = useThemedStyles(makeStyles);
   if (results.length === 0) {
     return (
       <View style={styles.empty}>
@@ -49,31 +53,32 @@ export function SearchResults({ results, onSelect, onManual, manualLabel = 'Doda
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    gap: 12,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    alignItems: 'center',
-  },
-  thumb: { width: 56, height: 56, borderRadius: 4, backgroundColor: '#2f3b4c' },
-  texts: { flex: 1, gap: 2 },
-  title: { fontWeight: '600' },
-  meta: { color: '#666', fontSize: 12 },
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: '#ccc',
-    marginLeft: 80,
-  },
-  empty: { alignItems: 'center', gap: 12, padding: 24 },
-  emptyText: { color: '#666' },
-  button: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#2f3b4c',
-  },
-  buttonText: { fontWeight: '600' },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      gap: 12,
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      alignItems: 'center',
+    },
+    thumb: { width: 56, height: 56, borderRadius: 4, backgroundColor: t.colors.primary },
+    texts: { flex: 1, gap: 2 },
+    title: { fontWeight: '600' },
+    meta: { color: t.colors.textMuted, fontSize: 12 },
+    separator: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: t.colors.surfaceAlt,
+      marginLeft: 80,
+    },
+    empty: { alignItems: 'center', gap: 12, padding: 24 },
+    emptyText: { color: t.colors.textMuted },
+    button: {
+      paddingVertical: 10,
+      paddingHorizontal: 16,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: t.colors.primary,
+    },
+    buttonText: { fontWeight: '600' },
+  });

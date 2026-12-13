@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { loadReleaseForShelf } from '@/add/services';
 import { usePreviewCoverCleanup } from '@/add/usePreviewCoverCleanup';
@@ -10,9 +10,13 @@ import { NetworkError } from '@/musicbrainz/client';
 import { AlbumDetailsView } from '@/shelf/components/AlbumDetailsView';
 import { addAlbum } from '@/shelf/repository';
 import { DuplicateAlbumError, type AlbumDetails, type NewAlbum } from '@/shelf/types';
+import type { Theme } from '@/theme/themes';
+import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Text } from '@/ui/Text';
 
 /** Podgląd wydania z MusicBrainz przed dodaniem na półkę. */
 export default function ReleasePreviewScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { mbid } = useLocalSearchParams<{ mbid: string }>();
   const db = useDb();
   const [album, setAlbum] = useState<NewAlbum | null>(null);
@@ -134,29 +138,30 @@ function previewDetails(a: NewAlbum): AlbumDetails {
   };
 }
 
-const styles = StyleSheet.create({
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    padding: 24,
-  },
-  muted: { color: '#666' },
-  primary: {
-    marginTop: 12,
-    padding: 14,
-    borderRadius: 8,
-    backgroundColor: '#2f3b4c',
-    alignItems: 'center',
-  },
-  primaryText: { color: '#fff', fontWeight: '700' },
-  duplicate: { marginTop: 12, gap: 8, alignItems: 'center' },
-  secondary: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#2f3b4c',
-  },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    center: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      padding: 24,
+    },
+    muted: { color: t.colors.textMuted },
+    primary: {
+      marginTop: 12,
+      padding: 14,
+      borderRadius: 8,
+      backgroundColor: t.colors.primary,
+      alignItems: 'center',
+    },
+    primaryText: { color: t.colors.onPrimary, fontWeight: '700' },
+    duplicate: { marginTop: 12, gap: 8, alignItems: 'center' },
+    secondary: {
+      paddingVertical: 8,
+      paddingHorizontal: 16,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: t.colors.primary,
+    },
+  });

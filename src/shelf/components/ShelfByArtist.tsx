@@ -1,8 +1,11 @@
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { ArtistGroup } from '../groupByArtist';
 import { AlbumCover } from './AlbumCover';
 import { ArtistAvatar } from './ArtistAvatar';
+import type { Theme } from '@/theme/themes';
+import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Text } from '@/ui/Text';
 
 interface Props {
   groups: ArtistGroup[];
@@ -24,6 +27,7 @@ export function albumCountLabel(n: number): string {
 
 /** Półka pogrupowana po artyście: karta z miniaturami dla kilku płyt, wiersz dla jednej. */
 export function ShelfByArtist({ groups, onPress, ListHeaderComponent, emptyText = 'Twoja półka jest pusta' }: Props) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <FlatList
       data={groups}
@@ -81,15 +85,16 @@ export function ShelfByArtist({ groups, onPress, ListHeaderComponent, emptyText 
   );
 }
 
-const styles = StyleSheet.create({
-  content: { padding: 12, gap: 12, flexGrow: 1 },
-  card: { backgroundColor: '#fff', borderRadius: 12, padding: 12, gap: 12 },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  texts: { flex: 1, gap: 2 },
-  artist: { fontSize: 18, fontWeight: '700' },
-  title: { fontSize: 16, fontWeight: '700' },
-  meta: { color: '#666' },
-  thumbs: { gap: 8 },
-  empty: { textAlign: 'center', marginTop: 48, fontSize: 16, color: '#666' },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    content: { padding: 12, gap: 12, flexGrow: 1 },
+    card: { backgroundColor: t.colors.surface, borderRadius: 12, padding: 12, gap: 12 },
+    cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    row: { flexDirection: 'row', alignItems: 'center' },
+    texts: { flex: 1, gap: 2 },
+    artist: { fontSize: 18, fontWeight: '700' },
+    title: { fontSize: 16, fontWeight: '700' },
+    meta: { color: t.colors.textMuted },
+    thumbs: { gap: 8 },
+    empty: { textAlign: 'center', marginTop: 48, fontSize: 16, color: t.colors.textMuted },
+  });

@@ -29,13 +29,16 @@ const contrast = (a: string, b: string) => {
   return (l1 + 0.05) / (l2 + 0.05);
 };
 
-test.each(Object.values(THEMES).map((t) => [t.name, t] as const))('motyw %s: czytelny tekst (kontrast ≥ 4.5)', (_n, t) => {
-  const c = t.colors;
-  for (const bg of [c.background, c.surface]) {
-    expect(contrast(c.text, bg)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(c.textMuted, bg)).toBeGreaterThanOrEqual(4.5);
-  }
-  expect(contrast(c.onPrimary, c.primary)).toBeGreaterThanOrEqual(4.5);
-  expect(contrast(c.warningText, c.warningBg)).toBeGreaterThanOrEqual(4.5);
-  expect(contrast(c.danger, c.surface)).toBeGreaterThanOrEqual(4.5);
-});
+test.each(Object.values(THEMES).map((t) => [t.name, t] as const))(
+  'motyw %s: czytelny tekst (kontrast ≥ 4.5)',
+  (_n, t) => {
+    const c = t.colors;
+    for (const bg of [c.background, c.surface]) {
+      expect(contrast(c.text, bg)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(c.textMuted, bg)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(c.onPrimary, c.primary)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.warningText, c.warningBg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.danger, c.surface)).toBeGreaterThanOrEqual(4.5);
+  },
+);
