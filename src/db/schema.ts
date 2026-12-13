@@ -36,6 +36,13 @@ export const albums = sqliteTable('albums', {
   discColor: text('disc_color'),
   addedAt: integer('added_at').notNull(),
   notes: text('notes'),
+  /** Gatunki (JSON: tablica nazw, maks. 3); null = nie sprawdzano, [] = brak. */
+  genres: text('genres'),
+  /** Bezpośrednie linki do albumu (relacje URL MusicBrainz) albo null. */
+  spotifyUrl: text('spotify_url'),
+  youtubeUrl: text('youtube_url'),
+  /** Czas ostatniej edycji (do przypomnienia o kopii); null = bez edycji od dodania. */
+  updatedAt: integer('updated_at'),
 });
 
 export const albumArtists = sqliteTable(

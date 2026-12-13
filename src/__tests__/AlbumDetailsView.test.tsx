@@ -18,6 +18,10 @@ function album(overrides: Partial<AlbumDetails> = {}): AlbumDetails {
     discImagePath: null,
     discColor: null,
     notes: null,
+    genres: null,
+    spotifyUrl: null,
+    youtubeUrl: null,
+    updatedAt: null,
     addedAt: 0,
     artistImagePath: null,
     artists: [

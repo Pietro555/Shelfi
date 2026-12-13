@@ -22,6 +22,13 @@
       "when": 1797127155764,
       "tag": "0002_lonely_felicia_hardy",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797172501079,
+      "tag": "0003_useful_firebird",
+      "breakpoints": true
     }
   ]
 }

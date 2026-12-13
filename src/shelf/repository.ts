@@ -45,6 +45,9 @@ export function addAlbum(db: ShelfDb, album: NewAlbum, now: number = Date.now())
         discColor: album.discColor ?? null,
         addedAt: now,
         notes: album.notes ?? null,
+        genres: album.genres == null ? null : JSON.stringify(album.genres),
+        spotifyUrl: album.spotifyUrl ?? null,
+        youtubeUrl: album.youtubeUrl ?? null,
       })
       .run();
 
@@ -167,6 +170,17 @@ export function findAlbumByBarcode(db: ShelfDb, raw: string): ShelfItem | null {
   return row ? toShelfItem(row) : null;
 }
 
+/** Kolumna `genres` (JSON) → lista; uszkodzona wartość = nie sprawdzano. */
+export function parseGenresColumn(value: string | null): string[] | null {
+  if (value == null) return null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.filter((g): g is string => typeof g === 'string') : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Szczegóły albumu z artystami i utworami albo `null`, gdy go nie ma. */
 export function getAlbum(db: ShelfDb, id: string): AlbumDetails | null {
   const row = db.query.albums
@@ -203,6 +217,10 @@ export function getAlbum(db: ShelfDb, id: string): AlbumDetails | null {
     discImagePath: row.discImagePath,
     discColor: row.discColor as DiscColor | null,
     notes: row.notes,
+    genres: parseGenresColumn(row.genres),
+    spotifyUrl: row.spotifyUrl,
+    youtubeUrl: row.youtubeUrl,
+    updatedAt: row.updatedAt,
     addedAt: row.addedAt,
     artistImagePath: row.albumArtists[0]?.artist.imagePath ?? null,
     artists: row.albumArtists.map((aa) => ({
@@ -225,7 +243,7 @@ export function getAlbum(db: ShelfDb, id: string): AlbumDetails | null {
 }
 
 /** Edycja albumu na półce (jedna transakcja). */
-export function updateAlbum(db: ShelfDb, id: string, edit: AlbumEdit): void {
+export function updateAlbum(db: ShelfDb, id: string, edit: AlbumEdit, now: number = Date.now()): void {
   db.transaction((tx) => {
     const album = tx.select({ source: albums.source }).from(albums).where(eq(albums.id, id)).get();
     if (!album) {
@@ -240,6 +258,8 @@ export function updateAlbum(db: ShelfDb, id: string, edit: AlbumEdit): void {
         format: edit.format,
         ...(edit.coverPath !== undefined ? { coverPath: edit.coverPath } : {}),
         ...(edit.discColor !== undefined ? { discColor: edit.discColor } : {}),
+        ...(edit.genres !== undefined ? { genres: JSON.stringify(edit.genres) } : {}),
+        updatedAt: now,
       })
       .where(eq(albums.id, id))
       .run();
