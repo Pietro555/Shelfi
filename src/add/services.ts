@@ -3,22 +3,31 @@ import { coverUrls, downloadCover } from '@/covers/covers';
 import { downloadCoverFile, downloadImageFile } from '@/covers/coverFiles';
 import { findDiscImageUrl } from '@/disc/discImage';
 import { createMusicBrainzClient, USER_AGENT } from '@/musicbrainz/client';
+import type { ShelfDb } from '@/db/types';
 import type { NewAlbum } from '@/shelf/types';
 
-import { prepareAlbum } from './prepareAlbum';
+import { findKnownArtist } from './knownArtist';
+import type { ExtrasDeps } from './releaseExtras';
+
 
 /** Jedna instancja klienta na całą aplikację – wspólna kolejka limitu 1 zapytanie/s. */
 export const musicBrainz = createMusicBrainzClient();
 
-export function loadReleaseForShelf(mbid: string): Promise<NewAlbum> {
-  return prepareAlbum(mbid, {
-    mb: musicBrainz,
+/** Dane wydania z MusicBrainz (tytuł, artyści, utwory) – bez dodatków, żeby podgląd pokazał się od razu. */
+export function loadRelease(mbid: string): Promise<NewAlbum> {
+  return musicBrainz.getRelease(mbid);
+}
+
+/** Zależności doładowania podglądu (`loadExtras`); znani artyści z podanej bazy. */
+export function extrasDeps(db: ShelfDb): ExtrasDeps {
+  return {
+    knownArtist: (mbid) => findKnownArtist(db, mbid),
     fetchBio: fetchBioForArtist,
-    downloadCover: (urls) => downloadCover(urls, { download: downloadCoverFile }),
     downloadArtistImage: (url) => downloadImageFile(url, 'artist'),
+    downloadCover: (urls) => downloadCover(urls, { download: downloadCoverFile }),
     findDiscImage,
     downloadDiscImage,
-  });
+  };
 }
 
 const CAA_TIMEOUT_MS = 8000;
