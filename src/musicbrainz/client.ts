@@ -2,7 +2,9 @@ import { APP_VERSION } from '@/appVersion';
 import { normalizeBarcode } from '@/barcode/normalize';
 import type { NewAlbum } from '@/shelf/types';
 
+import { topGenres } from './genres';
 import { mapCandidate, mapRelease } from './mapRelease';
+import { streamingLinks } from './streamingLinks';
 import type { MbGenre, MbRelease, ReleaseCandidate } from './types';
 
 export type Fetch = typeof fetch;
@@ -125,6 +127,18 @@ export function createMusicBrainzClient(opts: Options = {}) {
         inc: 'recordings artist-credits labels release-groups media genres url-rels', // spacja = „+” w URL
       });
       return mapRelease(json);
+    },
+
+    /** Tylko gatunki, linki do odsłuchu i grupa wydań (do uzupełniania płyt z półki). */
+    async getReleaseDetails(mbid: string) {
+      const release = (await getJson(`release/${encodeURIComponent(mbid)}`, {
+        inc: 'genres url-rels release-groups',
+      })) as MbRelease;
+      return {
+        genres: topGenres(release.genres),
+        ...streamingLinks(release.relations),
+        releaseGroupMbid: release['release-group']?.id ?? null,
+      };
     },
 
     /** Gatunki grupy wydań (zwykle pełniejsze niż gatunki pojedynczego wydania). */

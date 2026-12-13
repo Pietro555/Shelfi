@@ -210,3 +210,20 @@ test('getReleaseGroupGenres pyta o gatunki grupy wydań', async () => {
   expect(url.searchParams.get('inc')).toBe('genres');
   expect(genres).toEqual([{ name: 'rock', count: 3 }]);
 });
+
+test('getReleaseDetails: lekkie zapytanie o gatunki, linki i grupę wydań', async () => {
+  const { fetch, calls } = fakeFetch({
+    id: 'r',
+    genres: [{ name: 'jazz', count: 1 }],
+    relations: [{ type: 'streaming', url: { resource: 'https://open.spotify.com/album/s' } }],
+    'release-group': { id: 'rg' },
+  });
+  const details = await createMusicBrainzClient({ fetch, ...noWait() }).getReleaseDetails('r');
+  expect(new URL(calls[0].url).searchParams.get('inc')).toBe('genres url-rels release-groups');
+  expect(details).toEqual({
+    genres: ['jazz'],
+    spotifyUrl: 'https://open.spotify.com/album/s',
+    youtubeUrl: null,
+    releaseGroupMbid: 'rg',
+  });
+});
