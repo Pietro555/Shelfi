@@ -4,7 +4,8 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AlbumCover } from '@/shelf/components/AlbumCover';
-import type { AlbumFormat } from '@/shelf/types';
+import { DISC_COLORS } from '@/disc/discColors';
+import type { AlbumFormat, DiscColor } from '@/shelf/types';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Text, TextInput } from '@/ui/Text';
@@ -18,6 +19,8 @@ export interface AlbumFormValues {
   tracksText: string;
   notes: string;
   coverUri: string | null;
+  /** Kolor winylu; null = czarny. Zapisywany tylko dla winyli. */
+  discColor: DiscColor | null;
 }
 
 interface Props {
@@ -40,6 +43,7 @@ const EMPTY: AlbumFormValues = {
   tracksText: '',
   notes: '',
   coverUri: null,
+  discColor: null,
 };
 
 async function pickFromLibrary(): Promise<string | null> {
@@ -154,6 +158,30 @@ export function AlbumForm({
         ))}
       </View>
 
+      {values.format === 'VINYL' ? (
+        <>
+          <Text style={styles.label}>Kolor płyty</Text>
+          <View style={styles.swatchRow} accessibilityRole="radiogroup">
+            {DISC_COLORS.map((c) => {
+              const selected = (values.discColor ?? 'black') === c.id;
+              return (
+                <Pressable
+                  key={c.id}
+                  accessibilityRole="radio"
+                  accessibilityLabel={c.label}
+                  accessibilityState={{ checked: selected }}
+                  hitSlop={4}
+                  style={[styles.swatchRing, selected && styles.swatchSelected]}
+                  onPress={() => set('discColor', c.id)}
+                >
+                  <View style={[styles.swatch, { backgroundColor: c.id === 'marbled' ? '#9B6FA8' : c.fill }]} />
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
+
       <Field
         label="Utwory (jeden w linii)"
         hint="Opcjonalnie czas na końcu, np. „Intro 3:05”"
@@ -211,6 +239,16 @@ const makeStyles = (t: Theme) =>
     hint: { color: t.colors.textMuted, fontSize: 12 },
     error: { color: t.colors.danger },
     formatRow: { flexDirection: 'row', gap: 8 },
+    swatchRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    swatchRing: { padding: 3, borderRadius: 18, borderWidth: 2, borderColor: 'transparent' },
+    swatchSelected: { borderColor: t.colors.accent },
+    swatch: {
+      width: 26,
+      height: 26,
+      borderRadius: 13,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: t.colors.border,
+    },
     formatOption: {
       paddingVertical: 8,
       paddingHorizontal: 16,

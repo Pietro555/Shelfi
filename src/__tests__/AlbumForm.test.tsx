@@ -72,3 +72,14 @@ test('AlbumDetailsView bez onDelete nie pokazuje Usuń', async () => {
   );
   expect(screen.queryByText('Usuń z półki')).toBeNull();
 });
+
+test('kolor płyty tylko dla winylu; wybór trafia do danych formularza', async () => {
+  const onSubmit = jest.fn();
+  await render(<AlbumForm onSubmit={onSubmit} submitLabel="Zapisz" initial={{ title: 'X', artistName: 'Y' }} />);
+  expect(screen.queryByText('Kolor płyty')).toBeNull();
+  await fireEvent.press(screen.getByText('Winyl'));
+  expect(screen.getByText('Kolor płyty')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Czerwony' }));
+  await fireEvent.press(screen.getByText('Zapisz'));
+  expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ format: 'VINYL', discColor: 'red' }));
+});

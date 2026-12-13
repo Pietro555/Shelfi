@@ -4,6 +4,8 @@ import type { AlbumFormValues } from './components/AlbumForm';
 import { formatTracks, parseTracks } from './parseTracks';
 
 const orNull = (s: string) => s.trim() || null;
+/** Kolor ma sens tylko dla winyli; dla CD zapisujemy null. */
+const vinylColor = (v: AlbumFormValues) => (v.format === 'VINYL' ? v.discColor : null);
 const yearOrNull = (s: string) => (s.trim() ? Number(s.trim()) : null);
 
 export function formToNewAlbum(v: AlbumFormValues, coverPath: string | null, barcode: string | null = null): NewAlbum {
@@ -16,6 +18,7 @@ export function formToNewAlbum(v: AlbumFormValues, coverPath: string | null, bar
     label: orNull(v.label),
     notes: orNull(v.notes),
     format: v.format,
+    discColor: vinylColor(v),
     coverPath,
     artists: [{ artist: { name: v.artistName.trim() } }],
     tracks: parseTracks(v.tracksText),
@@ -30,6 +33,7 @@ export function formToEdit(v: AlbumFormValues, coverPath: string | null): AlbumE
     label: orNull(v.label),
     notes: orNull(v.notes),
     format: v.format,
+    discColor: vinylColor(v),
     coverPath,
     tracks: parseTracks(v.tracksText),
   };
@@ -45,5 +49,6 @@ export function albumToForm(a: AlbumDetails): AlbumFormValues {
     tracksText: formatTracks(a.tracks),
     notes: a.notes ?? '',
     coverUri: a.coverPath,
+    discColor: a.discColor,
   };
 }
