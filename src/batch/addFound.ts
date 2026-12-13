@@ -1,0 +1,65 @@
+import type { ExtrasPatch } from '@/add/releaseExtras';
+import { applyExtrasPatch } from '@/add/releaseExtras';
+import { DuplicateAlbumError, type NewAlbum } from '@/shelf/types';
+
+import type { BatchStore } from './batchStore';
+
+export interface AddFoundDeps {
+  loadRelease: (mbid: string) => Promise<NewAlbum>;
+  loadExtras: (
+    album: NewAlbum,
+    on: { patch: (p: ExtrasPatch) => void; file: (path: string) => void; discard: (path: string) => void },
+  ) => Promise<void>;
+  /** Zapis na półkę; zwraca id płyty, rzuca `DuplicateAlbumError`, gdy już jest. */
+  addAlbum: (album: NewAlbum) => string;
+  deleteFile: (path: string) => void;
+}
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/**
+ * Dodaje na półkę wszystkie pozycje „znaleziono”, po jednej (kolejka MusicBrainz i tak ogranicza tempo):
+ * wydanie → dodatki (okładka, płyta, artyści, gatunki, linki) → zapis. Przy duplikacie albo błędzie pobrane
+ * pliki są kasowane. `onProgress(gotowe, wszystkie)`; `isCancelled` przerywa przed kolejną płytą.
+ */
+export async function addFoundItems(
+  store: BatchStore,
+  deps: AddFoundDeps,
+  onProgress: (done: number, total: number) => void,
+  isCancelled: () => boolean = () => false,
+): Promise<void> {
+  const queue = store.getSnapshot().filter((i) => i.status === 'found' && i.candidate);
+  onProgress(0, queue.length);
+  for (const [index, item] of queue.entries()) {
+    if (isCancelled()) return;
+    const candidate = item.candidate!;
+    store.update(item.id, { status: 'adding', error: undefined });
+    const files: string[] = [];
+    try {
+      let album = await deps.loadRelease(candidate.mbid);
+      await deps.loadExtras(album, {
+        patch: (p) => {
+          album = applyExtrasPatch(album, p);
+        },
+        file: (path) => files.push(path),
+        discard: (path) => deps.deleteFile(path),
+      });
+      const albumId = deps.addAlbum(album);
+      store.set(item.id, { status: 'added', albumId, title: album.title, artistCredit: album.artistCredit });
+    } catch (e) {
+      for (const path of files) deps.deleteFile(path);
+      if (e instanceof DuplicateAlbumError) {
+        store.set(item.id, {
+          status: 'onShelf',
+          albumId: e.existingId,
+          title: candidate.title,
+          artistCredit: candidate.artistCredit,
+        });
+      } else {
+        // Wydanie zostaje, żeby dało się spróbować ponownie.
+        store.set(item.id, { status: 'error', error: message(e), candidate });
+      }
+    }
+    onProgress(index + 1, queue.length);
+  }
+}
