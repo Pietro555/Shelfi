@@ -17,6 +17,7 @@ import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { HeaderIcon } from '@/ui/HeaderIcon';
 import { Text } from '@/ui/Text';
+import { useAvailableUpdate } from '@/update/updateState';
 
 export default function ShelfScreen() {
   const styles = useThemedStyles(makeStyles);
@@ -24,6 +25,7 @@ export default function ShelfScreen() {
   const [items, setItems] = useState<ShelfItem[]>([]);
   const [filter, setFilter] = useState<ShelfFilter>({ query: '', format: 'ALL', sort: 'artist', view: 'grid' });
   const [density, setDensity] = useShelfDensity();
+  const update = useAvailableUpdate();
   const visible = useMemo(() => filterShelf(items, filter), [items, filter]);
   const groups = useMemo(() => (filter.view === 'artists' ? groupByArtist(visible) : []), [visible, filter.view]);
 
@@ -63,7 +65,12 @@ export default function ShelfScreen() {
               )}
               <HeaderIcon icon="scan-outline" label="Skanuj" onPress={() => router.push('/add/scan')} />
               <HeaderIcon icon="add" label="Dodaj" onPress={() => router.push('/add')} />
-              <HeaderIcon icon="settings-outline" label="Ustawienia" onPress={() => router.push('/settings')} />
+              <HeaderIcon
+                icon="settings-outline"
+                label="Ustawienia"
+                badge={update !== null}
+                onPress={() => router.push('/settings')}
+              />
             </View>
           ),
         }}

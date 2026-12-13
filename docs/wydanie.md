@@ -63,6 +63,17 @@ Log kroku „Podpis APK” pokazuje odcisk SHA-256 certyfikatu – przy każdym 
 2. Otwórz pobrany plik. Android zapyta o zgodę na instalację z tego źródła (przeglądarka / Moje pliki) – zezwól.
 3. Aktualizacja: pobierz nowszy APK i zainstaluj go na istniejącą aplikację – dane zostają.
 
+### Powiadomienie o nowej wersji w aplikacji
+
+Aplikacja przy starcie (najwyżej raz na dobę) sprawdza najnowsze wydanie przez GitHub API
+(`releases/latest`, bez szkiców i prerelease). Gdy tag `vX.Y.Z` jest nowszy od zainstalowanej wersji, na kole
+zębatym półki pojawia się kropka, a w Ustawieniach → O aplikacji karta „Dostępna wersja X.Y.Z” z przyciskiem
+**Pobierz** (otwiera plik APK w przeglądarce). Przycisk **Sprawdź aktualizacje** pyta GitHub od razu.
+
+- Wymaga **publicznego** repo – dla prywatnego GitHub zwraca 404 i aplikacja niczego nie pokaże.
+- Do wydania musi być dołączony plik `*.apk` (robi to workflow); bez niego „Pobierz” otwiera stronę wydania.
+- Wydanie oznaczone jako pre-release nie jest proponowane (dobre do testów na własnym telefonie).
+
 Dane w Expo Go i w zainstalowanej aplikacji są oddzielne. Żeby przenieść kolekcję: w Expo Go Ustawienia (koło zębate) → „Kopia zapasowa” →
 „Zapisz na telefonie”, potem w aplikacji Ustawienia → „Kopia zapasowa” → „Importuj z pliku”.
 
