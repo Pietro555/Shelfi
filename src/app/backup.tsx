@@ -4,7 +4,7 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
-import { fetchBioForArtist } from '@/add/services';
+import { downloadDiscImage, fetchBioForArtist, findDiscImage } from '@/add/services';
 import { fillMissingArtistImages } from '@/artistBio/fillMissingImages';
 import { fillReportMessage } from '@/artistBio/fillReportMessage';
 import { readImageBase64, saveBackupToFolder, saveImageBase64, writeBackupFile } from '@/backup/backupFiles';
@@ -13,6 +13,7 @@ import { importBackup, type ImportMode } from '@/backup/importBackup';
 import { BackupFormatError, parseBackup } from '@/backup/parseBackup';
 import type { BackupV1 } from '@/backup/types';
 import { deleteCoverFile, downloadImageFile } from '@/covers/coverFiles';
+import { discFillMessage, fillMissingDiscImages } from '@/disc/fillMissingDiscImages';
 import { useDb } from '@/db/DbProvider';
 import { listShelf } from '@/shelf/repository';
 import type { Theme } from '@/theme/themes';
@@ -20,7 +21,7 @@ import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 
-type Busy = null | 'export' | 'save' | 'import' | 'images';
+type Busy = null | 'export' | 'save' | 'import' | 'images' | 'discs';
 
 /** Kopia zapasowa: eksport kolekcji do pliku, import (scal/zastąp) i uzupełnianie zdjęć artystów. */
 export default function BackupScreen() {
@@ -123,6 +124,12 @@ export default function BackupScreen() {
       return fillReportMessage(report);
     });
 
+  const fillDiscImages = () =>
+    run('discs', async () => {
+      const report = await fillMissingDiscImages(db, { findDiscImage, download: downloadDiscImage });
+      return discFillMessage(report);
+    });
+
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: 'Kopia zapasowa' }} />
@@ -177,6 +184,22 @@ export default function BackupScreen() {
           busy={busy === 'images'}
           disabled={busy !== null}
           onPress={fillImages}
+        />
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.section}>Zdjęcia płyt</Text>
+        <Text style={styles.text}>
+          Pobiera z Cover Art Archive zdjęcia samych płyt (CD lub winylu), jeśli ktoś je tam dodał (wymaga internetu).
+          Pozostałe płyty są rysowane.
+        </Text>
+        <Button
+          label="Pobierz brakujące zdjęcia płyt"
+          icon="disc-outline"
+          variant="secondary"
+          busy={busy === 'discs'}
+          disabled={busy !== null}
+          onPress={fillDiscImages}
         />
       </View>
 

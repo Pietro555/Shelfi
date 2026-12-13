@@ -1,7 +1,8 @@
 import { fetchArtistBio } from '@/artistBio/artistBio';
 import { coverUrls, downloadCover } from '@/covers/covers';
 import { downloadCoverFile, downloadImageFile } from '@/covers/coverFiles';
-import { createMusicBrainzClient } from '@/musicbrainz/client';
+import { findDiscImageUrl } from '@/disc/discImage';
+import { createMusicBrainzClient, USER_AGENT } from '@/musicbrainz/client';
 import type { NewAlbum } from '@/shelf/types';
 
 import { prepareAlbum } from './prepareAlbum';
@@ -15,8 +16,19 @@ export function loadReleaseForShelf(mbid: string): Promise<NewAlbum> {
     fetchBio: fetchBioForArtist,
     downloadCover: (urls) => downloadCover(urls, { download: downloadCoverFile }),
     downloadArtistImage: (url) => downloadImageFile(url, 'artist'),
+    findDiscImage,
+    downloadDiscImage,
   });
 }
+
+/** JSON z adresu (Cover Art Archive) albo `null` przy 404/błędzie HTTP. */
+async function fetchJson(url: string): Promise<unknown | null> {
+  const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' } });
+  return res.ok ? res.json() : null;
+}
+
+export const findDiscImage = (mbid: string) => findDiscImageUrl(mbid, fetchJson);
+export const downloadDiscImage = (url: string) => downloadImageFile(url, 'disc');
 
 /** Opis i zdjęcie artysty (dla uzupełniania brakujących zdjęć). */
 export function fetchBioForArtist(artistMbid: string) {

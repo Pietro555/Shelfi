@@ -9,6 +9,9 @@ interface Deps {
   downloadCover: (urls: string[]) => Promise<string | null>;
   /** Pobiera zdjęcie artysty do pliku; `null` albo wyjątek = bez zdjęcia. */
   downloadArtistImage: (url: string) => Promise<string | null>;
+  /** Adres zdjęcia płyty (Cover Art Archive) albo `null`. */
+  findDiscImage?: (mbid: string) => Promise<string | null>;
+  downloadDiscImage?: (url: string) => Promise<string | null>;
 }
 
 /** Szczegóły wydania z MusicBrainz + opisy artystów + okładka zapisana lokalnie → album gotowy do dodania. */
@@ -29,5 +32,17 @@ export async function prepareAlbum(mbid: string, deps: Deps): Promise<NewAlbum> 
   }
 
   album.coverPath = await deps.downloadCover(coverUrls(mbid, album.releaseGroupMbid ?? null));
+  album.discImagePath = await downloadDisc(mbid, deps);
   return album;
+}
+
+/** Zdjęcie płyty to dodatek: brak albo błąd nie blokuje dodania. */
+async function downloadDisc(mbid: string, deps: Deps): Promise<string | null> {
+  if (!deps.findDiscImage || !deps.downloadDiscImage) return null;
+  try {
+    const url = await deps.findDiscImage(mbid);
+    return url ? await deps.downloadDiscImage(url) : null;
+  } catch {
+    return null;
+  }
 }
