@@ -66,7 +66,8 @@ export function ShelfToolbar({ value, onChange, count }: Props) {
   );
 }
 
-function Chips<T extends string>({
+/** Rząd przycisków-chipów z jednym zaznaczonym. */
+export function Chips<T extends string>({
   options,
   selected,
   onSelect,
