@@ -17,11 +17,13 @@ import { useDb } from '@/db/DbProvider';
 import { listShelf } from '@/shelf/repository';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
+import { ActionMessage, textFor, type ActionResult } from '@/ui/ActionMessage';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { useBottomPadding } from '@/ui/useBottomPadding';
 
-type Busy = null | 'export' | 'save' | 'import';
+type Action = 'export' | 'save' | 'import';
+type Busy = null | Action;
 
 /** Kopia zapasowa: eksport kolekcji do pliku i import (scal/zastąp). */
 export default function BackupScreen() {
@@ -29,7 +31,7 @@ export default function BackupScreen() {
   const bottomPadding = useBottomPadding(16);
   const db = useDb();
   const [busy, setBusy] = useState<Busy>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<ActionResult<Action> | null>(null);
 
   if (Platform.OS === 'web') {
     return (
@@ -45,11 +47,12 @@ export default function BackupScreen() {
     setMessage(null);
     try {
       const result = await job();
-      if (result) setMessage(result);
+      if (result) setMessage({ action: kind, text: result });
     } catch (e) {
-      setMessage(
-        e instanceof BackupFormatError ? e.message : `Coś poszło nie tak: ${e instanceof Error ? e.message : e}`,
-      );
+      setMessage({
+        action: kind,
+        text: e instanceof BackupFormatError ? e.message : `Coś poszło nie tak: ${e instanceof Error ? e.message : e}`,
+      });
     } finally {
       setBusy(null);
     }
@@ -143,6 +146,7 @@ export default function BackupScreen() {
           disabled={busy !== null}
           onPress={saveToPhone}
         />
+        <ActionMessage text={textFor(message, 'save')} />
         <Button
           label="Udostępnij kopię"
           icon="share-social-outline"
@@ -151,6 +155,7 @@ export default function BackupScreen() {
           disabled={busy !== null}
           onPress={exportCollection}
         />
+        <ActionMessage text={textFor(message, 'export')} />
       </View>
 
       <View style={styles.card}>
@@ -166,9 +171,8 @@ export default function BackupScreen() {
           disabled={busy !== null}
           onPress={importCollection}
         />
+        <ActionMessage text={textFor(message, 'import')} />
       </View>
-
-      {message ? <Text style={styles.message}>{message}</Text> : null}
     </ScrollView>
   );
 }
@@ -187,11 +191,4 @@ const makeStyles = (t: Theme) =>
     },
     section: { fontSize: 17, fontWeight: '700' },
     text: { color: t.colors.textMuted, lineHeight: 20 },
-    message: {
-      padding: 12,
-      borderRadius: t.radius.m,
-      backgroundColor: t.colors.surfaceAlt,
-      textAlign: 'center',
-      overflow: 'hidden',
-    },
   });

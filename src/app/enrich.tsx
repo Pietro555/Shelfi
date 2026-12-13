@@ -5,38 +5,51 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { downloadDiscImage, fetchBioForArtist, findDiscImage, musicBrainz } from '@/add/services';
 import { fillMissingArtistImages } from '@/artistBio/fillMissingImages';
 import { fillReportMessage } from '@/artistBio/fillReportMessage';
-import { downloadImageFile } from '@/covers/coverFiles';
+import { deleteCoverFile, downloadCoverFile, downloadImageFile } from '@/covers/coverFiles';
+import { downloadCover } from '@/covers/covers';
+import { coverFillMessage, fillMissingCovers } from '@/covers/fillMissingCovers';
 import { useDb } from '@/db/DbProvider';
 import { detailsFillMessage, fillMissingDetails } from '@/details/fillMissingDetails';
 import { discFillMessage, fillMissingDiscImages } from '@/disc/fillMissingDiscImages';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
+import { ActionMessage, textFor, type ActionResult } from '@/ui/ActionMessage';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { useBottomPadding } from '@/ui/useBottomPadding';
 
-type Busy = null | 'images' | 'discs' | 'details';
+type Action = 'covers' | 'images' | 'discs' | 'details';
+type Busy = null | Action;
 
-/** Uzupełnianie danych płyt z internetu: zdjęcia artystów i płyt, gatunki i linki do odsłuchu. */
+/** Uzupełnianie danych płyt z internetu: okładki, zdjęcia artystów i płyt, gatunki i linki do odsłuchu. */
 export default function EnrichScreen() {
   const styles = useThemedStyles(makeStyles);
   const bottomPadding = useBottomPadding(16);
   const db = useDb();
   const [busy, setBusy] = useState<Busy>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<ActionResult<Action> | null>(null);
   const [detailsProgress, setDetailsProgress] = useState<string | null>(null);
 
-  const run = async (kind: Exclude<Busy, null>, job: () => Promise<string>) => {
+  const run = async (kind: Action, job: () => Promise<string>) => {
     setBusy(kind);
     setMessage(null);
     try {
-      setMessage(await job());
+      setMessage({ action: kind, text: await job() });
     } catch (e) {
-      setMessage(`Coś poszło nie tak: ${e instanceof Error ? e.message : e}`);
+      setMessage({ action: kind, text: `Coś poszło nie tak: ${e instanceof Error ? e.message : e}` });
     } finally {
       setBusy(null);
     }
   };
+
+  const fillCovers = () =>
+    run('covers', async () => {
+      const report = await fillMissingCovers(db, {
+        downloadCover: (urls) => downloadCover(urls, { download: downloadCoverFile }),
+        discard: deleteCoverFile,
+      });
+      return coverFillMessage(report);
+    });
 
   const fillImages = () =>
     run('images', async () => {
@@ -79,6 +92,23 @@ export default function EnrichScreen() {
       </Text>
 
       <View style={styles.card}>
+        <Text style={styles.section}>Okładki</Text>
+        <Text style={styles.text}>
+          Pobiera z Cover Art Archive okładki płyt z MusicBrainz, które ich nie mają, np. po zwolnieniu pamięci (wymaga
+          internetu).
+        </Text>
+        <Button
+          label="Pobierz brakujące okładki"
+          icon="albums-outline"
+          variant="secondary"
+          busy={busy === 'covers'}
+          disabled={busy !== null}
+          onPress={fillCovers}
+        />
+        <ActionMessage text={textFor(message, 'covers')} />
+      </View>
+
+      <View style={styles.card}>
         <Text style={styles.section}>Zdjęcia artystów</Text>
         <Text style={styles.text}>
           Pobiera z Wikipedii zdjęcia artystów, którzy jeszcze ich nie mają (wymaga internetu).
@@ -91,6 +121,7 @@ export default function EnrichScreen() {
           disabled={busy !== null}
           onPress={fillImages}
         />
+        <ActionMessage text={textFor(message, 'images')} />
       </View>
 
       <View style={styles.card}>
@@ -107,6 +138,7 @@ export default function EnrichScreen() {
           disabled={busy !== null}
           onPress={fillDiscImages}
         />
+        <ActionMessage text={textFor(message, 'discs')} />
       </View>
 
       <View style={styles.card}>
@@ -124,9 +156,8 @@ export default function EnrichScreen() {
           onPress={fillDetails}
         />
         {detailsProgress ? <Text style={styles.text}>{detailsProgress}</Text> : null}
+        <ActionMessage text={textFor(message, 'details')} />
       </View>
-
-      {message ? <Text style={styles.message}>{message}</Text> : null}
     </ScrollView>
   );
 }
@@ -144,11 +175,4 @@ const makeStyles = (t: Theme) =>
     },
     section: { fontSize: 17, fontWeight: '700' },
     text: { color: t.colors.textMuted, lineHeight: 20 },
-    message: {
-      padding: 12,
-      borderRadius: t.radius.m,
-      backgroundColor: t.colors.surfaceAlt,
-      textAlign: 'center',
-      overflow: 'hidden',
-    },
   });
