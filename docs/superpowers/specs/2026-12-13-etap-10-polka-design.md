@@ -1,0 +1,41 @@
+# Etap 10: rok, widok kompaktowy, losowanie, statystyki – projekt
+
+Zaakceptowany przez Sebę 2026-12-13. Wszystko offline, bez zmian schematu bazy i bez nowych zależności.
+
+## Cel
+
+Wygodniejsze przeglądanie rosnącej półki: rok widoczny od razu, gęstszy widok dla większej kolekcji,
+podpowiedź „czego posłuchać” i statystyki kolekcji.
+
+## Funkcje
+
+1. **Rok przy płycie.** W siatce druga linia pod okładką: „Artysta · 1979”; bez roku sam artysta.
+   Widok „Artyści” bez zmian (pojedyncza płyta już pokazuje rok i format).
+2. **Widok kompaktowy.** Ikona w nagłówku półki przełącza gęstość: normalna (siatka 2 kolumny) /
+   kompaktowa (lista wierszy: okładka 56 px, tytuł, „Artysta · rok · CD/Winyl”). Dotyczy widoku „Siatka”;
+   „Artyści” bez zmian. Wybór zapisany w `expo-sqlite/kv-store` (klucz `shelfi.density`), jak motyw.
+3. **„Czego dziś posłuchać?”** Ikona kostki w nagłówku półki → ekran `/random`: wybór „Wszystkie / Winyle / CD”,
+   duża okładka, tytuł, „Artysta · rok”, przyciski „Losuj jeszcze raz” i „Otwórz płytę”. Nie losuje tej samej
+   płyty dwa razy pod rząd, gdy jest więcej niż jedna do wyboru. Brak płyt w formacie → komunikat.
+4. **Statystyki.** Ekran `/stats`, wejście: Ustawienia → Dane → „Statystyki”. Liczba płyt i artystów, podział
+   CD/winyle, 5 najczęstszych artystów (przy płytach kilku wykonawców liczy się każdy, z tabeli `album_artists`;
+   remis – alfabetycznie), dekady jako poziome paski („lata 70.”, dla 2000+ „lata 2000.”, „lata 2010.”) plus
+   „bez roku”. Paski ze zwykłych `View`.
+
+## Podejścia
+
+- Kompaktowy jako trzeci chip widoku vs przełącznik gęstości w nagłówku – wybrany przełącznik (Seba mówił
+  o przełączniku normalny/kompaktowy; zapamiętywany niezależnie od chwilowego filtra).
+- Statystyki liczone w SQL (Drizzle) vs w JS z `listShelf` – liczby płyt/dekad/formatu w JS z listy (prościej,
+  testowalne bez bazy), top artystów z `album_artists` przez osobną funkcję na `db` (rozbija współpracę).
+- Wykresy: biblioteka vs zwykłe View – zwykłe View (bez przesadzonych technologii).
+
+## Moduły
+
+- `src/shelf/density.ts` – zapis/odczyt gęstości (wzór: `src/theme/themeStorage.ts`) + hook w ekranie.
+- `src/random/pickRandom.ts` – czysta funkcja losująca (filtr formatu, bez powtórki, wstrzykiwany `random`).
+- `src/stats/stats.ts` – `computeStats(items, artistCounts)`, `countAlbumsByArtist(db)`, etykiety dekad.
+- `src/shelf/components/ShelfList.tsx` – lista kompaktowa.
+- Ekrany: `src/app/random.tsx`, `src/app/stats.tsx`.
+
+Nie ruszamy plików etapu 9 (`src/musicbrainz/`, `src/add/`, `src/app/add/`).
