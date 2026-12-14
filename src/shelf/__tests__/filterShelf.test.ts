@@ -19,7 +19,7 @@ const items: ShelfItem[] = [
   item('none', 'Bez roku', 'Anonim', null, 4),
 ];
 
-const all: ShelfFilter = { query: '', format: 'ALL', sort: 'artist', view: 'grid' };
+const all: ShelfFilter = { query: '', format: 'ALL', genre: null, decade: null, sort: 'artist', view: 'grid' };
 const ids = (r: ShelfItem[]) => r.map((i) => i.id);
 
 test('puste zapytanie i ALL zwracają wszystko w kolejności artysty', () => {
@@ -49,4 +49,48 @@ test('sort added: najnowsze pierwsze', () => {
 
 test('sort title', () => {
   expect(ids(filterShelf(items, { ...all, sort: 'title' }))).toEqual(['abbey', 'none', 'help', 'zolw']);
+});
+
+describe('gatunek, dekada i utwory', () => {
+  const rich: ShelfItem[] = [
+    {
+      ...item('ok', 'OK Computer', 'Radiohead', 1997, 1),
+      genres: ['Alternative Rock'],
+      trackTitles: ['Airbag', 'Karma Police'],
+    },
+    {
+      ...item('kid', 'Kid A', 'Radiohead', 2000, 2),
+      genres: ['electronic'],
+      trackTitles: ['Everything in Its Right Place'],
+    },
+    { ...item('blue', 'Kind of Blue', 'Miles Davis', 1959, 3), genres: null, trackTitles: ['So What'] },
+    { ...item('demo', 'Demo', 'Nikt', null, 4) },
+  ];
+
+  test('filtr gatunku bez wielkości liter', () => {
+    expect(ids(filterShelf(rich, { ...all, genre: 'alternative rock' }))).toEqual(['ok']);
+  });
+
+  test('filtr dekady i „Bez roku”', () => {
+    expect(ids(filterShelf(rich, { ...all, decade: 1990 }))).toEqual(['ok']);
+    expect(ids(filterShelf(rich, { ...all, decade: 'NONE' }))).toEqual(['demo']);
+  });
+
+  test('szukanie po utworze zwraca płytę z dopasowanym utworem', () => {
+    const r = filterShelf(rich, { ...all, query: 'karma pol' });
+    expect(ids(r)).toEqual(['ok']);
+    expect(r[0].matchedTrack).toBe('Karma Police');
+  });
+
+  test('dopasowanie po tytule lub artyście nie pokazuje utworu', () => {
+    const r = filterShelf(rich, { ...all, query: 'radiohead' });
+    expect(ids(r)).toEqual(['ok', 'kid']);
+    expect(r.every((i) => i.matchedTrack === undefined)).toBe(true);
+  });
+
+  test('słowa z artysty i utworu razem („davis so what”)', () => {
+    const r = filterShelf(rich, { ...all, query: 'davis so what' });
+    expect(ids(r)).toEqual(['blue']);
+    expect(r[0].matchedTrack).toBe('So What');
+  });
 });

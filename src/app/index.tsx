@@ -1,14 +1,24 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
+import { alphaIndexKeys, letterTargets } from '@/shelf/alphaIndex';
+import { ALPHA_INDEX_INSET, AlphaIndexBar } from '@/shelf/components/AlphaIndexBar';
 import { ShelfByArtist } from '@/shelf/components/ShelfByArtist';
 import { ShelfGrid } from '@/shelf/components/ShelfGrid';
 import { ShelfList } from '@/shelf/components/ShelfList';
+import type { ScrollableListRef } from '@/shelf/listLayout';
 import { ShelfSearch, ShelfToolbar } from '@/shelf/components/ShelfToolbar';
 import { useShelfDensity } from '@/shelf/density';
-import { filterShelf, type ShelfFilter } from '@/shelf/filterShelf';
+import {
+  activeFilterCount,
+  decadeOptions,
+  DEFAULT_FILTER,
+  filterShelf,
+  genreOptions,
+  type ShelfFilter,
+} from '@/shelf/filterShelf';
 import { groupByArtist } from '@/shelf/groupByArtist';
 import { listShelf } from '@/shelf/repository';
 import { seedSampleData } from '@/shelf/sampleData';
@@ -19,15 +29,35 @@ import { HeaderIcon } from '@/ui/HeaderIcon';
 import { Text } from '@/ui/Text';
 import { useAvailableUpdate } from '@/update/updateState';
 
+/** Indeks A–Z pojawia się dopiero przy dłuższej liście – przy kilku płytach tylko by przeszkadzał. */
+const ALPHA_INDEX_MIN_ITEMS = 12;
+
 export default function ShelfScreen() {
   const styles = useThemedStyles(makeStyles);
   const db = useDb();
   const [items, setItems] = useState<ShelfItem[]>([]);
-  const [filter, setFilter] = useState<ShelfFilter>({ query: '', format: 'ALL', sort: 'artist', view: 'grid' });
+  const [filter, setFilter] = useState<ShelfFilter>(DEFAULT_FILTER);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [density, setDensity] = useShelfDensity();
   const update = useAvailableUpdate();
   const visible = useMemo(() => filterShelf(items, filter), [items, filter]);
   const groups = useMemo(() => (filter.view === 'artists' ? groupByArtist(visible) : []), [visible, filter.view]);
+  const genres = useMemo(() => genreOptions(items), [items]);
+  const decades = useMemo(() => decadeOptions(items), [items]);
+
+  // Indeks A–Z: siatka ma 2 kolumny, więc cel to numer wiersza.
+  const columns = filter.view === 'grid' && density === 'normal' ? 2 : 1;
+  const alphaTargets = useMemo(() => {
+    const keys = alphaIndexKeys(filter.view, filter.sort, visible, groups);
+    return keys && keys.length >= ALPHA_INDEX_MIN_ITEMS ? letterTargets(keys, columns) : null;
+  }, [filter.view, filter.sort, visible, groups, columns]);
+  const available = useMemo(() => new Set(alphaTargets?.keys()), [alphaTargets]);
+  const listRef = useRef(null) as ScrollableListRef;
+  const scrollToLetter = (letter: string) => {
+    const index = alphaTargets?.get(letter);
+    if (index !== undefined) listRef.current?.scrollToIndex({ index, animated: false });
+  };
+  const rightInset = alphaTargets ? ALPHA_INDEX_INSET : 0;
 
   const refresh = useCallback(() => setItems(listShelf(db)), [db]);
   useFocusEffect(refresh);
@@ -47,8 +77,24 @@ export default function ShelfScreen() {
       </Pressable>
     ) : null;
 
-  const toolbar = items.length > 0 ? <ShelfToolbar value={filter} onChange={setFilter} count={visible.length} /> : null;
-  const emptyText = items.length > 0 ? 'Nic nie pasuje do wyszukiwania' : 'Twoja półka jest pusta';
+  const toolbar =
+    items.length > 0 ? (
+      <ShelfToolbar
+        value={filter}
+        onChange={setFilter}
+        count={visible.length}
+        expanded={filtersOpen}
+        onToggleExpanded={() => setFiltersOpen((open) => !open)}
+        genres={genres}
+        decades={decades}
+      />
+    ) : null;
+  const emptyText =
+    items.length === 0
+      ? 'Twoja półka jest pusta'
+      : activeFilterCount(filter) > 0
+        ? 'Nic nie pasuje do wyszukiwania i filtrów'
+        : 'Nic nie pasuje do wyszukiwania';
   const openAlbum = (id: string) => router.push({ pathname: '/album/[id]', params: { id } });
 
   return (
@@ -78,31 +124,40 @@ export default function ShelfScreen() {
       {items.length > 0 ? (
         <ShelfSearch query={filter.query} onChange={(query) => setFilter({ ...filter, query })} />
       ) : null}
-      {filter.view === 'artists' ? (
-        <ShelfByArtist
-          groups={groups}
-          onPress={openAlbum}
-          onArtistPress={(name) => router.push({ pathname: '/artist/[name]', params: { name } })}
-          ListHeaderComponent={toolbar}
-          emptyText={emptyText}
-        />
-      ) : density === 'compact' ? (
-        <ShelfList
-          items={visible}
-          ListHeaderComponent={toolbar}
-          emptyText={emptyText}
-          onPress={openAlbum}
-          ListFooterComponent={footer}
-        />
-      ) : (
-        <ShelfGrid
-          items={visible}
-          ListHeaderComponent={toolbar}
-          emptyText={emptyText}
-          onPress={openAlbum}
-          ListFooterComponent={footer}
-        />
-      )}
+      <View style={styles.listArea}>
+        {filter.view === 'artists' ? (
+          <ShelfByArtist
+            groups={groups}
+            onPress={openAlbum}
+            onArtistPress={(name) => router.push({ pathname: '/artist/[name]', params: { name } })}
+            ListHeaderComponent={toolbar}
+            emptyText={emptyText}
+            listRef={listRef}
+            rightInset={rightInset}
+          />
+        ) : density === 'compact' ? (
+          <ShelfList
+            items={visible}
+            ListHeaderComponent={toolbar}
+            emptyText={emptyText}
+            onPress={openAlbum}
+            ListFooterComponent={footer}
+            listRef={listRef}
+            rightInset={rightInset}
+          />
+        ) : (
+          <ShelfGrid
+            items={visible}
+            ListHeaderComponent={toolbar}
+            emptyText={emptyText}
+            onPress={openAlbum}
+            ListFooterComponent={footer}
+            listRef={listRef}
+            rightInset={rightInset}
+          />
+        )}
+        {alphaTargets ? <AlphaIndexBar available={available} onSelect={scrollToLetter} /> : null}
+      </View>
     </>
   );
 }
@@ -110,6 +165,7 @@ export default function ShelfScreen() {
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     headerIcons: { flexDirection: 'row', gap: 4 },
+    listArea: { flex: 1 },
     devButton: {
       marginTop: 24,
       padding: 12,

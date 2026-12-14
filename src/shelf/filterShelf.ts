@@ -1,15 +1,41 @@
+import { FORMAT_FILTER_LABEL } from './albumMeta';
 import type { AlbumFormat, ShelfItem } from './types';
 
 export type ShelfSort = 'artist' | 'title' | 'year' | 'added';
 
 export type ShelfView = 'grid' | 'artists';
 
+/** Dekada jako pierwszy rok (1990) albo `NONE` – płyty bez roku. */
+export type ShelfDecade = number | 'NONE';
+
 export interface ShelfFilter {
   query: string;
   format: 'ALL' | AlbumFormat;
+  /** Gatunek (bez wielkości liter) albo `null` – wszystkie. */
+  genre: string | null;
+  decade: ShelfDecade | null;
   sort: ShelfSort;
   view: ShelfView;
 }
+
+export const DEFAULT_FILTER: ShelfFilter = {
+  query: '',
+  format: 'ALL',
+  genre: null,
+  decade: null,
+  sort: 'artist',
+  view: 'grid',
+};
+
+export const SORT_LABEL: Record<ShelfSort, string> = {
+  artist: 'Artysta',
+  title: 'Tytuł',
+  year: 'Rok',
+  added: 'Ostatnio dodane',
+};
+
+/** Pozycja wyniku: płyta i utwór, przez który pasuje do wyszukiwania (gdy nie pasuje tytułem ani artystą). */
+export type ShelfHit = ShelfItem & { matchedTrack?: string };
 
 const collator = new Intl.Collator('pl', { sensitivity: 'base' });
 
@@ -32,14 +58,111 @@ const COMPARATORS: Record<ShelfSort, (a: ShelfItem, b: ShelfItem) => number> = {
   added: (a, b) => b.addedAt - a.addedAt,
 };
 
-/** Wyszukiwanie (każde słowo w tytule lub u artysty), filtr formatu i sortowanie – offline, na liście z półki. */
-export function filterShelf(items: ShelfItem[], f: ShelfFilter): ShelfItem[] {
+export function decadeOf(year: number): number {
+  return Math.floor(year / 10) * 10;
+}
+
+/** „lata 90.” dla XX wieku, „lata 2000” od 2000 (i przed 1900). */
+export function decadeLabel(decade: number): string {
+  return decade >= 1900 && decade < 2000 ? `lata ${String(decade % 100).padStart(2, '0')}.` : `lata ${decade}`;
+}
+
+/** Teksty do szukania liczone raz na pozycję półki (lista jest wczytywana od nowa, więc WeakMap się nie starzeje). */
+interface Prepared {
+  album: string;
+  genres: string[];
+  tracks: { title: string; folded: string }[];
+}
+
+const prepared = new WeakMap<ShelfItem, Prepared>();
+
+function prepare(item: ShelfItem): Prepared {
+  let p = prepared.get(item);
+  if (!p) {
+    p = {
+      album: foldText(`${item.title} ${item.artistCredit}`),
+      genres: (item.genres ?? []).map(foldText),
+      tracks: (item.trackTitles ?? []).map((title) => ({ title, folded: foldText(title) })),
+    };
+    prepared.set(item, p);
+  }
+  return p;
+}
+
+/** Dopasowanie do słów zapytania: `album` (tytuł/artysta), nazwa utworu albo `null`. */
+function matchQuery(p: Prepared, words: string[]): 'album' | string | null {
+  const rest = words.filter((w) => !p.album.includes(w));
+  if (rest.length === 0) return 'album';
+  const track = p.tracks.find((t) => rest.every((w) => t.folded.includes(w)));
+  return track ? track.title : null;
+}
+
+/**
+ * Wyszukiwanie (każde słowo w tytule, u artysty lub w jednym utworze), filtry formatu, gatunku i dekady
+ * oraz sortowanie – offline, na liście z półki.
+ */
+export function filterShelf(items: ShelfItem[], f: ShelfFilter): ShelfHit[] {
   const words = foldText(f.query).split(/\s+/).filter(Boolean);
-  return items
-    .filter((i) => f.format === 'ALL' || i.format === f.format)
-    .filter((i) => {
-      const haystack = foldText(`${i.title} ${i.artistCredit}`);
-      return words.every((w) => haystack.includes(w));
-    })
-    .sort(COMPARATORS[f.sort]);
+  const genre = f.genre === null ? null : foldText(f.genre);
+  const hits: ShelfHit[] = [];
+  for (const item of items) {
+    if (f.format !== 'ALL' && item.format !== f.format) continue;
+    if (f.decade === 'NONE' && item.year != null) continue;
+    if (typeof f.decade === 'number' && (item.year == null || decadeOf(item.year) !== f.decade)) continue;
+    const p = prepare(item);
+    if (genre !== null && !p.genres.includes(genre)) continue;
+    if (words.length === 0) {
+      hits.push(item);
+      continue;
+    }
+    const match = matchQuery(p, words);
+    if (match === 'album') hits.push(item);
+    else if (match !== null) hits.push({ ...item, matchedTrack: match });
+  }
+  return hits.sort(COMPARATORS[f.sort]);
+}
+
+/** Gatunki obecne na półce, od najczęstszego (przy remisie alfabetycznie); pisownia z pierwszej płyty. */
+export function genreOptions(items: ShelfItem[]): string[] {
+  const counts = new Map<string, { name: string; n: number }>();
+  for (const item of items) {
+    for (const g of item.genres ?? []) {
+      const key = foldText(g);
+      const entry = counts.get(key);
+      if (entry) entry.n++;
+      else counts.set(key, { name: g, n: 1 });
+    }
+  }
+  return [...counts.values()].sort((a, b) => b.n - a.n || collator.compare(a.name, b.name)).map((e) => e.name);
+}
+
+/** Dekady obecne na półce (rosnąco) i czy są płyty bez roku. */
+export function decadeOptions(items: ShelfItem[]): { decades: number[]; hasNoYear: boolean } {
+  const decades = new Set<number>();
+  let hasNoYear = false;
+  for (const item of items) {
+    if (item.year == null) hasNoYear = true;
+    else decades.add(decadeOf(item.year));
+  }
+  return { decades: [...decades].sort((a, b) => a - b), hasNoYear };
+}
+
+/** Liczba filtrów i ustawień panelu innych niż domyślne (bez wyszukiwania i widoku). */
+export function activeFilterCount(f: ShelfFilter): number {
+  return filterSummaryParts(f).length;
+}
+
+/** „Winyl · rock · lata 90.” – opis zwiniętego panelu filtrów; pusty, gdy wszystko domyślne. */
+export function filterSummary(f: ShelfFilter): string {
+  return filterSummaryParts(f).join(' · ');
+}
+
+function filterSummaryParts(f: ShelfFilter): string[] {
+  const parts: string[] = [];
+  if (f.format !== 'ALL') parts.push(FORMAT_FILTER_LABEL[f.format]);
+  if (f.genre !== null) parts.push(f.genre);
+  if (f.decade === 'NONE') parts.push('Bez roku');
+  else if (f.decade !== null) parts.push(decadeLabel(f.decade));
+  if (f.sort !== DEFAULT_FILTER.sort) parts.push(SORT_LABEL[f.sort]);
+  return parts;
 }
