@@ -21,3 +21,11 @@ test('„Sprawdź cenę” rozwija wybór sklepów, wybór otwiera link', async 
   expect(screen.queryByLabelText('Sprawdź cenę w Empik')).toBeNull();
   open.mockRestore();
 });
+
+test('przyciski sklepów mają barwy sklepu; Empik pokazuje napis „empik”', async () => {
+  await render(<PriceCheck album={album} />);
+  await fireEvent.press(screen.getByText('Sprawdź cenę'));
+  expect(screen.getByText('empik')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Sprawdź cenę w Winylownia')).toHaveStyle({ backgroundColor: '#ED7112' });
+  expect(screen.getByLabelText('Sprawdź cenę w Discogs')).toHaveStyle({ backgroundColor: '#333333' });
+});

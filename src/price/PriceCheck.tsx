@@ -6,7 +6,15 @@ import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Text } from '@/ui/Text';
 
-import { priceLinks } from './priceLinks';
+import { priceLinks, type PriceShopId } from './priceLinks';
+import { ShopLogo } from './ShopLogo';
+
+// Barwy sklepów: Empik czarno-biały z napisem „empik”, Winylownia pomarańczowa (theme-color strony), Discogs grafitowy.
+const BRANDS: Record<PriceShopId, { bg: string; fg: string }> = {
+  empik: { bg: '#000000', fg: '#FFFFFF' },
+  winylownia: { bg: '#ED7112', fg: '#FFFFFF' },
+  discogs: { bg: '#333333', fg: '#FFFFFF' },
+};
 
 interface Props {
   album: { title: string; artistCredit: string; barcode: string | null; format: string };
@@ -32,18 +40,27 @@ export function PriceCheck({ album }: Props) {
       </Pressable>
       {open ? (
         <View style={styles.row}>
-          {links.map((l) => (
-            <Pressable
-              key={l.id}
-              onPress={() => Linking.openURL(l.url).catch(() => {})}
-              accessibilityRole="link"
-              accessibilityLabel={`Sprawdź cenę w ${l.label}`}
-              style={({ pressed }) => [styles.shop, { opacity: pressed ? 0.85 : 1 }]}
-            >
-              <Text style={styles.shopText}>{l.label}</Text>
-              <Ionicons name="open-outline" size={14} style={styles.shopText} />
-            </Pressable>
-          ))}
+          {links.map((l) => {
+            const b = BRANDS[l.id];
+            return (
+              <Pressable
+                key={l.id}
+                onPress={() => Linking.openURL(l.url).catch(() => {})}
+                accessibilityRole="link"
+                accessibilityLabel={`Sprawdź cenę w ${l.label}`}
+                style={({ pressed }) => [styles.shop, { backgroundColor: b.bg, opacity: pressed ? 0.85 : 1 }]}
+              >
+                <ShopLogo id={l.id} color={b.fg} />
+                {l.id === 'empik' ? (
+                  <Text style={[styles.empikWordmark, { color: b.fg }]}>empik</Text>
+                ) : (
+                  <Text style={[styles.shopText, { color: b.fg }]} numberOfLines={1} adjustsFontSizeToFit>
+                    {l.label}
+                  </Text>
+                )}
+              </Pressable>
+            );
+          })}
         </View>
       ) : null}
     </View>
@@ -71,12 +88,14 @@ const makeStyles = (t: Theme) =>
       flex: 1,
       minHeight: 44,
       borderRadius: 999,
-      backgroundColor: t.colors.surfaceAlt,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: t.colors.border,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       gap: 6,
-      paddingHorizontal: 12,
+      paddingHorizontal: 10,
     },
-    shopText: { color: t.colors.accent, fontWeight: '600', fontSize: 15 },
+    shopText: { fontWeight: '700', fontSize: 15, flexShrink: 1 },
+    empikWordmark: { fontWeight: '800', fontSize: 19, letterSpacing: -0.5 },
   });
