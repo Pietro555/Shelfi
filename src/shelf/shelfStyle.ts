@@ -7,7 +7,7 @@ export type ShelfStyle = 'basic' | 'spines';
 
 export const SHELF_STYLE_LABELS: Record<ShelfStyle, string> = {
   basic: 'Podstawowy',
-  spines: 'Półka z grzbietami (Beta)',
+  spines: 'Półka z grzbietami',
 };
 
 const setting = choiceSetting<ShelfStyle>('shelfi.shelfStyle', ['basic', 'spines'], 'basic');

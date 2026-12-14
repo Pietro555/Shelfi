@@ -1,4 +1,5 @@
 import { DISC_COLORS } from '@/disc/discColors';
+import { isSpineColor } from '@/spineColor/pickColor';
 
 import type { Backup } from './types';
 
@@ -39,7 +40,7 @@ export function parseBackup(text: string): Backup {
   if (typeof data.version !== 'number' || !Number.isInteger(data.version) || data.version < 1) {
     throw new BackupFormatError(NOT_BACKUP);
   }
-  if (data.version > 5) {
+  if (data.version > 6) {
     throw new BackupFormatError('Ta kopia pochodzi z nowszej wersji Shelfi.');
   }
   data.albums.forEach((album, i) => {
@@ -53,6 +54,7 @@ export function parseBackup(text: string): Backup {
       (album.favorite === undefined || typeof album.favorite === 'boolean') &&
       isOptionalString(album.catalogNumber) &&
       isOptionalString(album.country) &&
+      (album.shelfOrder == null || Number.isInteger(album.shelfOrder)) &&
       typeof album.addedAt === 'number' &&
       isImage(album.cover) &&
       (album.disc === undefined || isImage(album.disc)) &&
@@ -69,6 +71,10 @@ export function parseBackup(text: string): Backup {
     // Nieznany kolor (np. z nowszej wersji) nie psuje importu – płyta będzie czarna.
     if (album.discColor !== undefined && !DISC_COLORS.some((c) => c.id === album.discColor)) {
       album.discColor = null;
+    }
+    // Kolor grzbietu w złym formacie – zostanie policzony od nowa z okładki.
+    if (album.spineColor != null && album.spineColor !== '' && !isSpineColor(album.spineColor)) {
+      album.spineColor = null;
     }
     // Nieznane obroty – tak samo: „nie wiadomo”.
     if (album.speed != null && !VINYL_SPEEDS.includes(album.speed as number)) {

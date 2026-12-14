@@ -55,6 +55,10 @@ export const albums = sqliteTable(
     catalogNumber: text('catalog_number'),
     /** Kraj wydania: kod MusicBrainz (PL, XE…) albo tekst wpisany ręcznie; null/'' jak przy numerze. */
     country: text('country'),
+    /** Miejsce na półce przy sortowaniu „Moja kolejność”; null = jeszcze nieustawione (stoi za ustawionymi). */
+    shelfOrder: integer('shelf_order'),
+    /** Kolor grzbietu z okładki (`#rrggbb`); null = nie liczono, '' = policzyć się nie dało (paleta wg artysty). */
+    spineColor: text('spine_color'),
   },
   (t) => [index('albums_barcode_idx').on(t.barcode), index('albums_release_group_idx').on(t.releaseGroupMbid)],
 );

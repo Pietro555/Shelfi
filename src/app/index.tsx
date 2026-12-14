@@ -10,7 +10,7 @@ import { ALPHA_INDEX_INSET, AlphaIndexBar } from '@/shelf/components/AlphaIndexB
 import { FORMAT_LABEL } from '@/shelf/albumMeta';
 import { changeAlbumsGenres, deleteAlbums, type GenreChange, setAlbumsFormat } from '@/shelf/bulkEdit';
 import { albumCountLabel, ShelfByArtist } from '@/shelf/components/ShelfByArtist';
-import { ShelfSelectionBar } from '@/shelf/components/ShelfSelectionBar';
+import { ShelfMoveBar, ShelfSelectionBar } from '@/shelf/components/ShelfSelectionBar';
 import { ShelfGrid } from '@/shelf/components/ShelfGrid';
 import { ShelfList } from '@/shelf/components/ShelfList';
 import { ShelfSpines, spineRowsFor } from '@/shelf/components/ShelfSpines';
@@ -28,10 +28,14 @@ import {
 } from '@/shelf/filterShelf';
 import { groupByArtist } from '@/shelf/groupByArtist';
 import { seedSampleData } from '@/shelf/sampleData';
+import { moveAlbums } from '@/shelf/shelfOrder';
+import { loadShelfSort, saveShelfSort } from '@/shelf/shelfSort';
 import { useShelfStyle } from '@/shelf/shelfStyle';
 import type { AlbumFormat } from '@/shelf/types';
 import { useSelection } from '@/shelf/useSelection';
 import { useShelfItems } from '@/shelf/useShelfItems';
+import { defaultKvStore } from '@/settings/kvStore';
+import { useSpineColorFill } from '@/spineColor/useSpineColorFill';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { ActionMessage } from '@/ui/ActionMessage';
@@ -48,11 +52,30 @@ export default function ShelfScreen() {
   const styles = useThemedStyles(makeStyles);
   const db = useDb();
   const [items, refresh] = useShelfItems(db);
-  const [filter, setFilter] = useState<ShelfFilter>(DEFAULT_FILTER);
+  const [kv] = useState(defaultKvStore);
+  const [filter, setFilterState] = useState<ShelfFilter>(() => {
+    try {
+      return kv ? { ...DEFAULT_FILTER, sort: loadShelfSort(kv) } : DEFAULT_FILTER;
+    } catch {
+      return DEFAULT_FILTER;
+    }
+  });
+  // Sortowanie zapamiętane (np. „Moja kolejność” po ponownym otwarciu), reszta filtrów tylko na tę sesję.
+  const setFilter = (next: ShelfFilter) => {
+    if (next.sort !== filter.sort && kv) {
+      try {
+        saveShelfSort(kv, next.sort);
+      } catch {
+        // zapis się nie udał – wybór działa do końca sesji
+      }
+    }
+    setFilterState(next);
+  };
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [density, setDensity] = useShelfDensity();
   const [shelfStyle] = useShelfStyle();
   const spines = shelfStyle === 'spines' && filter.view === 'grid';
+  useSpineColorFill(db, shelfStyle === 'spines', items);
   const { width } = useWindowDimensions();
   const update = useAvailableUpdate();
   const visible = useMemo(() => filterShelf(items, filter), [items, filter]);
@@ -82,20 +105,36 @@ export default function ShelfScreen() {
   }, [items, selection.selected]);
   const startSelection = (id: string) => {
     setBulkMessage(null);
+    setMoving(false);
     selection.start(id);
   };
-  // „Wstecz” Androida w trybie zaznaczania kończy zaznaczanie zamiast zamykać aplikację.
+  // Przesuwanie zaznaczonych płyt: następne stuknięcie wskazuje miejsce na półce.
+  const [moveRequested, setMoving] = useState(false);
   const { active: selecting, clear: clearSelection } = selection;
+  const moving = moveRequested && selecting;
+  // „Wstecz” Androida: najpierw kończy przesuwanie, potem zaznaczanie, zamiast zamykać aplikację.
   useFocusEffect(
     useCallback(() => {
       if (!selecting) return;
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-        clearSelection();
+        if (moving) setMoving(false);
+        else clearSelection();
         return true;
       });
       return () => sub.remove();
-    }, [selecting, clearSelection]),
+    }, [selecting, moving, clearSelection]),
   );
+  const startMove = () => {
+    // Przesuwanie ma sens tylko we własnej kolejności – przełączamy na nią, żeby było widać efekt.
+    if (filter.sort !== 'manual') setFilter({ ...filter, sort: 'manual' });
+    setMoving(true);
+  };
+  const moveBefore = (beforeId: string | null) => {
+    const moved = moveAlbums(db, selectedIds(), beforeId);
+    refresh();
+    selection.clear();
+    setBulkMessage(`Przesunięto: ${albumCountLabel(moved)}`);
+  };
   const changeFormat = (format: AlbumFormat) => {
     const changed = setAlbumsFormat(db, selectedIds(), format);
     refresh();
@@ -206,13 +245,18 @@ export default function ShelfScreen() {
         ? 'Nic nie pasuje do wyszukiwania i filtrów'
         : 'Nic nie pasuje do wyszukiwania';
   const openAlbum = (id: string) => router.push({ pathname: '/album/[id]', params: { id } });
-  const pressAlbum = selecting ? selection.toggle : openAlbum;
+  const pressAlbum = moving ? moveBefore : selecting ? selection.toggle : openAlbum;
+  const longPressAlbum = moving ? moveBefore : startSelection;
 
   return (
     <>
       <Stack.Screen
         options={{
-          title: selecting ? `Zaznaczono: ${selection.selected.size}` : 'Shelfi',
+          title: moving
+            ? `Przesuń: ${selection.selected.size}`
+            : selecting
+              ? `Zaznaczono: ${selection.selected.size}`
+              : 'Shelfi',
           headerRight: () =>
             selecting ? (
               <View style={styles.headerIcons}>
@@ -256,7 +300,7 @@ export default function ShelfScreen() {
           <ShelfByArtist
             groups={groups}
             onPress={pressAlbum}
-            onLongPress={startSelection}
+            onLongPress={longPressAlbum}
             selected={selection.selected}
             onArtistPress={(name) => router.push({ pathname: '/artist/[name]', params: { name } })}
             ListHeaderComponent={header}
@@ -270,7 +314,7 @@ export default function ShelfScreen() {
             ListHeaderComponent={header}
             emptyText={emptyText}
             onPress={pressAlbum}
-            onLongPress={startSelection}
+            onLongPress={longPressAlbum}
             selected={selection.selected}
             ListFooterComponent={footer}
             listRef={listRef}
@@ -282,7 +326,7 @@ export default function ShelfScreen() {
             ListHeaderComponent={header}
             emptyText={emptyText}
             onPress={pressAlbum}
-            onLongPress={startSelection}
+            onLongPress={longPressAlbum}
             selected={selection.selected}
             ListFooterComponent={footer}
             listRef={listRef}
@@ -294,7 +338,7 @@ export default function ShelfScreen() {
             ListHeaderComponent={header}
             emptyText={emptyText}
             onPress={pressAlbum}
-            onLongPress={startSelection}
+            onLongPress={longPressAlbum}
             selected={selection.selected}
             ListFooterComponent={footer}
             listRef={listRef}
@@ -303,12 +347,15 @@ export default function ShelfScreen() {
         )}
         {alphaTargets ? <AlphaIndexBar available={available} onSelect={scrollToLetter} /> : null}
       </View>
-      {selecting ? (
+      {moving ? (
+        <ShelfMoveBar count={selection.selected.size} onEnd={() => moveBefore(null)} onCancel={() => setMoving(false)} />
+      ) : selecting ? (
         <ShelfSelectionBar
           genres={selectedGenres}
           onFormat={changeFormat}
           onGenres={changeGenres}
           onDelete={confirmDelete}
+          onMove={filter.view === 'artists' ? undefined : startMove}
         />
       ) : null}
     </>

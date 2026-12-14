@@ -3,7 +3,7 @@ import { editDistance, typoBudget } from '@/search/fuzzy';
 import { FORMAT_FILTER_LABEL } from './albumMeta';
 import type { AlbumFormat, ShelfItem } from './types';
 
-export type ShelfSort = 'artist' | 'title' | 'year' | 'added';
+export type ShelfSort = 'artist' | 'title' | 'year' | 'added' | 'manual';
 
 export type ShelfView = 'grid' | 'artists';
 
@@ -37,6 +37,7 @@ export const SORT_LABEL: Record<ShelfSort, string> = {
   title: 'Tytuł',
   year: 'Rok',
   added: 'Ostatnio dodane',
+  manual: 'Moja kolejność',
 };
 
 /**
@@ -59,11 +60,22 @@ export function compareByArtist(a: ShelfItem, b: ShelfItem): number {
   return collator.compare(a.artistCredit, b.artistCredit) || byYear(a, b) || collator.compare(a.title, b.title);
 }
 
+/** „Moja kolejność”: płyty z ustalonym miejscem wg miejsca, pozostałe za nimi wg artysty. */
+export function compareManual(a: ShelfItem, b: ShelfItem): number {
+  const x = a.shelfOrder ?? null;
+  const y = b.shelfOrder ?? null;
+  if (x !== null && y !== null && x !== y) return x - y;
+  if (x !== null && y === null) return -1;
+  if (x === null && y !== null) return 1;
+  return compareByArtist(a, b);
+}
+
 const COMPARATORS: Record<ShelfSort, (a: ShelfItem, b: ShelfItem) => number> = {
   artist: compareByArtist,
   title: (a, b) => collator.compare(a.title, b.title) || collator.compare(a.artistCredit, b.artistCredit),
   year: (a, b) => byYear(a, b) || compareByArtist(a, b),
   added: (a, b) => b.addedAt - a.addedAt,
+  manual: compareManual,
 };
 
 export function decadeOf(year: number): number {

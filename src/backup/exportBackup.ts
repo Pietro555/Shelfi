@@ -6,7 +6,7 @@ import type { BackupAlbum, Backup } from './types';
 
 export type ReadImage = (path: string) => Promise<string | null>;
 
-export const BACKUP_VERSION = 5;
+export const BACKUP_VERSION = 6;
 
 /** Nagłówek kopii (wszystko poza listą płyt). */
 export function backupHeader(now: Date): Omit<Backup, 'albums'> {
@@ -84,6 +84,8 @@ export async function* backupAlbums(db: ShelfDb, readImage: ReadImage): AsyncGen
       favorite: row.favorite,
       catalogNumber: row.catalogNumber,
       country: row.country,
+      shelfOrder: row.shelfOrder,
+      spineColor: row.spineColor,
       artists,
       tracks: row.tracks.map((t) => ({
         discNo: t.discNo,

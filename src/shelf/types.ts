@@ -59,6 +59,10 @@ export interface NewAlbum {
   catalogNumber?: string | null;
   /** Kraj wydania (kod MusicBrainz albo tekst); null/'' jak przy numerze katalogowym. */
   country?: string | null;
+  /** Miejsce na półce; brak = na końcu (gdy kolejność jest już ustalona), null = nieustawione. */
+  shelfOrder?: number | null;
+  /** Kolor grzbietu z okładki; brak/null = do policzenia. */
+  spineColor?: string | null;
   /** Kolejność w tablicy = kolejność w opisie albumu. */
   artists: { artist: ArtistInput; joinPhrase?: string | null }[];
   tracks: TrackInput[];
@@ -80,6 +84,10 @@ export interface ShelfItem {
   trackTitles?: string[];
   /** Ulubiona płyta (filtr półki); brak = nie. */
   favorite?: boolean;
+  /** Miejsce przy sortowaniu „Moja kolejność”; brak/null = nieustawione. */
+  shelfOrder?: number | null;
+  /** Kolor grzbietu z okładki (`#rrggbb`); brak/null = nie liczono, '' = nie dało się policzyć. */
+  spineColor?: string | null;
 }
 
 export interface AlbumDetails extends ShelfItem {

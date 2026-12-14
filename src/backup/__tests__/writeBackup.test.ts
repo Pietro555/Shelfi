@@ -40,7 +40,7 @@ test('pusta półka to poprawna kopia bez płyt', async () => {
   const chunks: string[] = [];
   const count = await writeBackup(createTestDb(), readImage, { write: async (t) => void chunks.push(t) }, now);
   expect(count).toBe(0);
-  expect(parseBackup(chunks.join(''))).toMatchObject({ app: 'shelfi', version: 5, albums: [] });
+  expect(parseBackup(chunks.join(''))).toMatchObject({ app: 'shelfi', version: 6, albums: [] });
 });
 
 test('nie trzyma całej kolekcji w jednym kawałku', async () => {

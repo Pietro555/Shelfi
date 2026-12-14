@@ -17,6 +17,7 @@ import {
 } from '../spines';
 import type { AlbumFormat } from '../types';
 import { SelectionMark } from './SelectionMark';
+import { isSpineColor, spineTextColor } from '@/spineColor/pickColor';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
@@ -67,7 +68,8 @@ export function spineRowsFor<T extends { format: AlbumFormat }>(
 /**
  * Półka z grzbietami: płyty stoją na drewnianych deskach jak na regale. CD jako plastikowe pudełko z zawiasami,
  * winyl jako cieńsza kartonowa okładka. Lista desek (nie płyt) o wyliczonej wysokości, więc `getItemLayout`
- * zna pozycję każdej deski bez mierzenia; grzbiety to rysunek wektorowy i tekst (bez obrazków).
+ * zna pozycję każdej deski bez mierzenia; grzbiety to rysunek wektorowy i tekst (bez obrazków);
+ * kolor grzbietu policzony wcześniej z okładki (`spine_color`), bez okładki – z palety wg artysty.
  */
 export function ShelfSpines({
   items,
@@ -215,7 +217,7 @@ function Board({ dark }: { dark: boolean }) {
   );
 }
 
-/** Pudełko CD: czarne plastikowe krawędzie i zawiasy, wkładka w kolorze artysty, pionowy odblask. */
+/** Pudełko CD: czarne plastikowe krawędzie i zawiasy, wkładka w kolorze grzbietu, pionowy odblask. */
 function CdCase({ color, width, height }: { color: string; width: number; height: number }) {
   const id = useId();
   const rim = 3 / width;
@@ -297,7 +299,10 @@ function Spine({
 }) {
   const height = spineHeight(item.format);
   const width = spineWidth(item.format);
-  const color = spineColor(item.artistCredit);
+  // Kolor z okładki, a bez niej (albo zanim się policzy) – z palety wg artysty.
+  const color = isSpineColor(item.spineColor) ? item.spineColor : spineColor(item.artistCredit);
+  const ink = spineTextColor(color);
+  const inkStyle = { color: ink };
   const vinyl = item.format === 'VINYL';
   const mark = spineMark(item.format);
   // Napis między zawiasami (CD) albo krawędziami okładki (winyl), nad skrótem formatu.
@@ -330,17 +335,17 @@ function Spine({
         ]}
       >
         <Text
-          style={[styles.text, vinyl && styles.textSmall]}
+          style={[styles.text, inkStyle, vinyl && styles.textSmall]}
           numberOfLines={1}
           maxFontSizeMultiplier={MAX_FONT_SCALE}
         >
           {vinyl ? (
             <>
-              <Text style={styles.artist}>{item.artistCredit}</Text> · {item.title}
+              <Text style={[styles.artist, inkStyle]}>{item.artistCredit}</Text> · {item.title}
             </>
           ) : (
             <>
-              <Text style={styles.artistCaps}>{item.artistCredit.toUpperCase()}</Text>
+              <Text style={[styles.artistCaps, inkStyle]}>{item.artistCredit.toUpperCase()}</Text>
               {'  '}
               {item.title}
             </>
@@ -349,7 +354,7 @@ function Spine({
       </View>
       {mark ? (
         <Text
-          style={[styles.mark, { bottom: vinyl ? 6 : HINGE + 3 }, vinyl && styles.markSmall]}
+          style={[styles.mark, inkStyle, { bottom: vinyl ? 6 : HINGE + 3 }, vinyl && styles.markSmall]}
           maxFontSizeMultiplier={MAX_FONT_SCALE}
         >
           {mark}
@@ -400,16 +405,16 @@ const makeStyles = (t: Theme) =>
       justifyContent: 'center',
       transform: [{ rotate: '90deg' }],
     },
-    text: { color: '#FFFFFF', fontSize: 10.5, opacity: 0.95 },
+    text: { fontSize: 10.5, opacity: 0.95 },
     textSmall: { fontSize: 9.5 },
-    artist: { color: '#FFFFFF', fontWeight: '700' },
-    artistCaps: { color: '#FFFFFF', fontWeight: '700', letterSpacing: 0.6 },
+    artist: { fontWeight: '700' },
+    artistCaps: { fontWeight: '700', letterSpacing: 0.6 },
     mark: {
       position: 'absolute',
       left: 0,
       right: 0,
       textAlign: 'center',
-      color: 'rgba(255,255,255,0.8)',
+      opacity: 0.8,
       fontSize: 8,
       fontWeight: '700',
     },

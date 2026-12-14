@@ -13,6 +13,7 @@ Expo SDK 58 + React Native + TypeScript (strict), Expo Router, Jest (`jest-expo`
 Aktualizacje: `src/update/` sprawdza GitHub Releases (`releases/latest`, raz na dobę), w APK pobiera plik i otwiera
 instalator (`expo-intent-launcher`, `REQUEST_INSTALL_PACKAGES`), w Expo Go linkuje APK; wymaga publicznego repo.
 APK budowany tylko dla `arm64-v8a`. Wibracja przy skanie: `src/barcode/scanFeedback.ts` (`expo-haptics`).
+Kolor grzbietu z okładki: `src/spineColor/` (`expo-image-manipulator` 24×24 + `jpeg-js`, liczony w tle, kolumna `spine_color`).
 Aparatu nie da się przetestować w chmurze ani na web: skaner sprawdza się na telefonie w Expo Go.
 
 ## Polecenia

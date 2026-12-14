@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne, notInArray } from 'drizzle-orm';
+import { and, eq, inArray, max, ne, notInArray } from 'drizzle-orm';
 
 import { normalizeBarcode } from '@/barcode/normalize';
 import { newId } from '@/db/id';
@@ -63,6 +63,8 @@ export function addAlbum(
         favorite: album.favorite ?? false,
         catalogNumber: album.catalogNumber ?? null,
         country: album.country ?? null,
+        shelfOrder: album.shelfOrder !== undefined ? album.shelfOrder : nextShelfOrder(tx),
+        spineColor: album.spineColor ?? null,
       })
       .run();
 
@@ -91,6 +93,12 @@ export function addAlbum(
   });
   if (onReplacedFile) replaced.forEach(onReplacedFile);
   return albumId;
+}
+
+/** Miejsce na końcu półki, gdy kolejność jest już ustalona; inaczej `null` (nowa płyta stoi wg artysty). */
+function nextShelfOrder(tx: Tx): number | null {
+  const row = tx.select({ last: max(albums.shelfOrder) }).from(albums).get();
+  return row?.last == null ? null : row.last + 1;
 }
 
 /** Artysta o tej samej nazwie (bez względu na wielkość liter, ogonki i spacje); z MusicBrainz ma pierwszeństwo. */
@@ -163,6 +171,8 @@ function toShelfItem(row: {
   format: ShelfItem['format'];
   addedAt: number;
   favorite: boolean;
+  shelfOrder: number | null;
+  spineColor: string | null;
   albumArtists: { joinPhrase: string | null; artist: { name: string; imagePath: string | null } }[];
 }): ShelfItem {
   return {
@@ -180,6 +190,8 @@ function toShelfItem(row: {
     addedAt: row.addedAt,
     artistImagePath: row.albumArtists[0]?.artist.imagePath ?? null,
     favorite: row.favorite,
+    shelfOrder: row.shelfOrder,
+    spineColor: row.spineColor,
   };
 }
 
@@ -325,7 +337,8 @@ export function updateAlbum(db: ShelfDb, id: string, edit: AlbumEdit, now: numbe
         label: edit.label,
         notes: edit.notes,
         format: edit.format,
-        ...(edit.coverPath !== undefined ? { coverPath: edit.coverPath } : {}),
+        // Nowa okładka – kolor grzbietu do policzenia od nowa.
+        ...(edit.coverPath !== undefined ? { coverPath: edit.coverPath, spineColor: null } : {}),
         ...(edit.discColor !== undefined ? { discColor: edit.discColor } : {}),
         ...(edit.speed !== undefined ? { speed: edit.speed, speedGuessed: false } : {}),
         ...(edit.genres !== undefined ? { genres: JSON.stringify(edit.genres) } : {}),
