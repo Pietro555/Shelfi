@@ -5,6 +5,7 @@ import { albumMetaLine } from '../albumMeta';
 import type { ShelfHit } from '../filterShelf';
 import { layoutAt, lineHeight, rowLayouts, type ScrollableListRef } from '../listLayout';
 import { AlbumCover } from './AlbumCover';
+import { SelectionMark } from './SelectionMark';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { EmptyState } from '@/ui/EmptyState';
@@ -21,6 +22,10 @@ const LINE_GAP = 2;
 interface Props {
   items: ShelfHit[];
   onPress: (id: string) => void;
+  /** Długie przytrzymanie płyty (tryb zaznaczania wielu). */
+  onLongPress?: (id: string) => void;
+  /** Zaznaczone płyty (ramka i ✓). */
+  selected?: ReadonlySet<string>;
   ListFooterComponent?: React.JSX.Element | null;
   ListHeaderComponent?: React.JSX.Element | null;
   /** Ref do przewijania z indeksu A–Z. */
@@ -37,6 +42,8 @@ interface Props {
 export function ShelfList({
   items,
   onPress,
+  onLongPress,
+  selected,
   ListFooterComponent,
   ListHeaderComponent,
   emptyText = 'Twoja półka jest pusta',
@@ -92,10 +99,15 @@ export function ShelfList({
         <Pressable
           style={[styles.row, { height: rowHeights[index] }]}
           onPress={() => onPress(item.id)}
+          onLongPress={onLongPress ? () => onLongPress(item.id) : undefined}
+          accessibilityState={{ selected: selected?.has(item.id) ?? false }}
           accessibilityRole="button"
           accessibilityLabel={`${item.artistCredit} – ${item.title}`}
         >
-          <AlbumCover title={item.title} coverPath={item.coverPath} size={COVER} />
+          <View>
+            <AlbumCover title={item.title} coverPath={item.coverPath} size={COVER} />
+            {selected?.has(item.id) ? <SelectionMark size={18} radius={10} /> : null}
+          </View>
           <View style={styles.texts}>
             <Text style={[styles.title, { lineHeight: lines.title }]} numberOfLines={1}>
               {item.title}

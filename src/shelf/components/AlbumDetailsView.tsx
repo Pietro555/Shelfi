@@ -34,9 +34,7 @@ export function formatDuration(ms: number): string {
  * Nagłówki i numery utworów: winyl ze stronami – „Strona A” i numery „A1”, „A2”; bez stron – „Płyta N”
  * (tylko przy kilku płytach) i pozycja na płycie.
  */
-export function trackGroups(
-  tracks: AlbumDetails['tracks'],
-): { header: string | null; number: string }[] {
+export function trackGroups(tracks: AlbumDetails['tracks']): { header: string | null; number: string }[] {
   const bySide = tracks.some((t) => t.side);
   const multiDisc = new Set(tracks.map((t) => t.discNo)).size > 1;
   let inSide = 0;
@@ -105,9 +103,7 @@ export function AlbumDetailsView({ album, onDelete, actions, onArtistPress }: Pr
       <View style={styles.card}>
         {album.tracks.map((t, i) => (
           <View key={`${t.discNo}-${t.position}`}>
-            {groups[i].header ? (
-              <Text style={[styles.disc, i > 0 && styles.divider]}>{groups[i].header}</Text>
-            ) : null}
+            {groups[i].header ? <Text style={[styles.disc, i > 0 && styles.divider]}>{groups[i].header}</Text> : null}
             <View style={[styles.track, i > 0 && styles.divider]}>
               <Text style={styles.trackNo}>{groups[i].number}</Text>
               <Text style={styles.trackTitle}>{t.title}</Text>

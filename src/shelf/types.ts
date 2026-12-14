@@ -5,7 +5,17 @@ export type AlbumSource = 'MUSICBRAINZ' | 'MANUAL';
 
 /** Kolor płyty winylowej (lista i nazwy w `@/disc/discColors`). */
 export type DiscColor =
-  'black' | 'white' | 'red' | 'blue' | 'green' | 'yellow' | 'orange' | 'purple' | 'pink' | 'clear' | 'marbled';
+  | 'black'
+  | 'white'
+  | 'red'
+  | 'blue'
+  | 'green'
+  | 'yellow'
+  | 'orange'
+  | 'purple'
+  | 'pink'
+  | 'clear'
+  | 'marbled';
 
 export interface ArtistInput {
   mbid?: string | null;

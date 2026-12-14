@@ -1,11 +1,16 @@
-import { router, Stack } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { router, Stack, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+
+import { deleteCoverFile } from '@/covers/coverFiles';
 
 import { useDb } from '@/db/DbProvider';
 import { alphaIndexKeys, letterTargets } from '@/shelf/alphaIndex';
 import { ALPHA_INDEX_INSET, AlphaIndexBar } from '@/shelf/components/AlphaIndexBar';
-import { ShelfByArtist } from '@/shelf/components/ShelfByArtist';
+import { FORMAT_LABEL } from '@/shelf/albumMeta';
+import { changeAlbumsGenres, deleteAlbums, type GenreChange, setAlbumsFormat } from '@/shelf/bulkEdit';
+import { albumCountLabel, ShelfByArtist } from '@/shelf/components/ShelfByArtist';
+import { ShelfSelectionBar } from '@/shelf/components/ShelfSelectionBar';
 import { ShelfGrid } from '@/shelf/components/ShelfGrid';
 import { ShelfList } from '@/shelf/components/ShelfList';
 import { ShelfSpines, spineRowsFor } from '@/shelf/components/ShelfSpines';
@@ -24,15 +29,20 @@ import {
 import { groupByArtist } from '@/shelf/groupByArtist';
 import { seedSampleData } from '@/shelf/sampleData';
 import { useShelfStyle } from '@/shelf/shelfStyle';
+import type { AlbumFormat } from '@/shelf/types';
+import { useSelection } from '@/shelf/useSelection';
 import { useShelfItems } from '@/shelf/useShelfItems';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
+import { ActionMessage } from '@/ui/ActionMessage';
 import { HeaderIcon } from '@/ui/HeaderIcon';
 import { Text } from '@/ui/Text';
 import { useAvailableUpdate } from '@/update/updateState';
 
 /** Indeks A–Z pojawia się dopiero przy dłuższej liście – przy kilku płytach tylko by przeszkadzał. */
 const ALPHA_INDEX_MIN_ITEMS = 12;
+/** Komunikat po akcji grupowej znika sam po tym czasie. */
+const BULK_MESSAGE_MS = 5000;
 
 export default function ShelfScreen() {
   const styles = useThemedStyles(makeStyles);
@@ -49,6 +59,78 @@ export default function ShelfScreen() {
   const groups = useMemo(() => (filter.view === 'artists' ? groupByArtist(visible) : []), [visible, filter.view]);
   const genres = useMemo(() => genreOptions(items), [items]);
   const decades = useMemo(() => decadeOptions(items), [items]);
+
+  // Zaznaczanie wielu płyt: długie przytrzymanie włącza tryb, akcje z paska na dole.
+  const itemIds = useMemo(() => items.map((item) => item.id), [items]);
+  const selection = useSelection(itemIds);
+  const [bulkMessage, setBulkMessage] = useState<string | null>(null);
+  useEffect(() => {
+    if (!bulkMessage) return;
+    const timer = setTimeout(() => setBulkMessage(null), BULK_MESSAGE_MS);
+    return () => clearTimeout(timer);
+  }, [bulkMessage]);
+  const selectedIds = () => [...selection.selected];
+  const selectedGenres = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const item of items) {
+      if (!selection.selected.has(item.id)) continue;
+      for (const genre of item.genres ?? []) {
+        if (!seen.has(genre.toLocaleLowerCase())) seen.set(genre.toLocaleLowerCase(), genre);
+      }
+    }
+    return [...seen.values()].sort((a, b) => a.localeCompare(b, 'pl'));
+  }, [items, selection.selected]);
+  const startSelection = (id: string) => {
+    setBulkMessage(null);
+    selection.start(id);
+  };
+  // „Wstecz” Androida w trybie zaznaczania kończy zaznaczanie zamiast zamykać aplikację.
+  const { active: selecting, clear: clearSelection } = selection;
+  useFocusEffect(
+    useCallback(() => {
+      if (!selecting) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        clearSelection();
+        return true;
+      });
+      return () => sub.remove();
+    }, [selecting, clearSelection]),
+  );
+  const changeFormat = (format: AlbumFormat) => {
+    const changed = setAlbumsFormat(db, selectedIds(), format);
+    refresh();
+    selection.clear();
+    setBulkMessage(
+      changed === 0
+        ? `Zaznaczone płyty mają już format ${FORMAT_LABEL[format]}`
+        : `Zmieniono format na ${FORMAT_LABEL[format]}: ${albumCountLabel(changed)}`,
+    );
+  };
+  const changeGenres = (change: GenreChange) => {
+    const { changed, full } = changeAlbumsGenres(db, selectedIds(), change);
+    refresh();
+    selection.clear();
+    const skipped = full > 0 ? `, pominięte (mają już 3 gatunki): ${albumCountLabel(full)}` : '';
+    setBulkMessage(
+      changed === 0 ? `Gatunki bez zmian${skipped}` : `Zmieniono gatunki: ${albumCountLabel(changed)}${skipped}`,
+    );
+  };
+  const confirmDelete = () => {
+    const ids = selectedIds();
+    Alert.alert(`Usunąć ${albumCountLabel(ids.length)} z półki?`, 'Tej operacji nie można cofnąć.', [
+      { text: 'Anuluj', style: 'cancel' },
+      {
+        text: 'Usuń',
+        style: 'destructive',
+        onPress: () => {
+          deleteAlbums(db, ids).forEach(deleteCoverFile);
+          refresh();
+          selection.clear();
+          setBulkMessage(`Usunięto: ${albumCountLabel(ids.length)}`);
+        },
+      },
+    ]);
+  };
 
   // Indeks A–Z: siatka ma 2 kolumny, a półka z grzbietami kilka płyt na desce, więc cel to numer wiersza.
   // Pasek indeksu zabiera miejsce z prawej, więc grzbiety na desce liczone są już z nim.
@@ -78,7 +160,6 @@ export default function ShelfScreen() {
     const index = alphaTargets?.get(letter);
     if (index !== undefined) listRef.current?.scrollToIndex({ index, animated: false });
   };
-
 
   // Przykładowe płyty tylko w eksporcie do zrzutów ekranu (EXPO_PUBLIC_SAMPLE_DATA=1), nigdy dla użytkownika.
   const footer =
@@ -125,39 +206,58 @@ export default function ShelfScreen() {
         ? 'Nic nie pasuje do wyszukiwania i filtrów'
         : 'Nic nie pasuje do wyszukiwania';
   const openAlbum = (id: string) => router.push({ pathname: '/album/[id]', params: { id } });
+  const pressAlbum = selecting ? selection.toggle : openAlbum;
 
   return (
     <>
       <Stack.Screen
         options={{
-          headerRight: () => (
-            <View style={styles.headerIcons}>
-              <HeaderIcon icon="dice-outline" label="Losuj płytę" onPress={() => router.push('/random')} />
-              {filter.view === 'artists' || spines ? null : density === 'compact' ? (
-                <HeaderIcon icon="grid-outline" label="Widok normalny" onPress={() => setDensity('normal')} />
-              ) : (
-                <HeaderIcon icon="list-outline" label="Widok kompaktowy" onPress={() => setDensity('compact')} />
-              )}
-              <HeaderIcon icon="scan-outline" label="Skanuj" onPress={() => router.push('/add/scan')} />
-              <HeaderIcon icon="add" label="Dodaj" onPress={() => router.push('/add')} />
-              <HeaderIcon
-                icon="settings-outline"
-                label="Ustawienia"
-                badge={update !== null}
-                onPress={() => router.push('/settings')}
-              />
-            </View>
-          ),
+          title: selecting ? `Zaznaczono: ${selection.selected.size}` : 'Shelfi',
+          headerRight: () =>
+            selecting ? (
+              <View style={styles.headerIcons}>
+                <HeaderIcon
+                  icon="checkmark-done-outline"
+                  label="Zaznacz wszystkie widoczne"
+                  onPress={() => selection.selectAll(visible.map((item) => item.id))}
+                />
+                <HeaderIcon icon="close" label="Zakończ zaznaczanie" onPress={selection.clear} />
+              </View>
+            ) : (
+              <View style={styles.headerIcons}>
+                <HeaderIcon icon="dice-outline" label="Losuj płytę" onPress={() => router.push('/random')} />
+                {filter.view === 'artists' || spines ? null : density === 'compact' ? (
+                  <HeaderIcon icon="grid-outline" label="Widok normalny" onPress={() => setDensity('normal')} />
+                ) : (
+                  <HeaderIcon icon="list-outline" label="Widok kompaktowy" onPress={() => setDensity('compact')} />
+                )}
+                <HeaderIcon icon="scan-outline" label="Skanuj" onPress={() => router.push('/add/scan')} />
+                <HeaderIcon icon="add" label="Dodaj" onPress={() => router.push('/add')} />
+                <HeaderIcon
+                  icon="settings-outline"
+                  label="Ustawienia"
+                  badge={update !== null}
+                  onPress={() => router.push('/settings')}
+                />
+              </View>
+            ),
         }}
       />
       {items.length > 0 ? (
         <ShelfSearch query={filter.query} onChange={(query) => setFilter({ ...filter, query })} />
       ) : null}
+      {bulkMessage ? (
+        <View style={styles.bulkMessage}>
+          <ActionMessage text={bulkMessage} />
+        </View>
+      ) : null}
       <View style={styles.listArea}>
         {filter.view === 'artists' ? (
           <ShelfByArtist
             groups={groups}
-            onPress={openAlbum}
+            onPress={pressAlbum}
+            onLongPress={startSelection}
+            selected={selection.selected}
             onArtistPress={(name) => router.push({ pathname: '/artist/[name]', params: { name } })}
             ListHeaderComponent={header}
             emptyText={emptyText}
@@ -169,7 +269,9 @@ export default function ShelfScreen() {
             items={visible}
             ListHeaderComponent={header}
             emptyText={emptyText}
-            onPress={openAlbum}
+            onPress={pressAlbum}
+            onLongPress={startSelection}
+            selected={selection.selected}
             ListFooterComponent={footer}
             listRef={listRef}
             rightInset={rightInset}
@@ -179,7 +281,9 @@ export default function ShelfScreen() {
             items={visible}
             ListHeaderComponent={header}
             emptyText={emptyText}
-            onPress={openAlbum}
+            onPress={pressAlbum}
+            onLongPress={startSelection}
+            selected={selection.selected}
             ListFooterComponent={footer}
             listRef={listRef}
             rightInset={rightInset}
@@ -189,7 +293,9 @@ export default function ShelfScreen() {
             items={visible}
             ListHeaderComponent={header}
             emptyText={emptyText}
-            onPress={openAlbum}
+            onPress={pressAlbum}
+            onLongPress={startSelection}
+            selected={selection.selected}
             ListFooterComponent={footer}
             listRef={listRef}
             rightInset={rightInset}
@@ -197,6 +303,14 @@ export default function ShelfScreen() {
         )}
         {alphaTargets ? <AlphaIndexBar available={available} onSelect={scrollToLetter} /> : null}
       </View>
+      {selecting ? (
+        <ShelfSelectionBar
+          genres={selectedGenres}
+          onFormat={changeFormat}
+          onGenres={changeGenres}
+          onDelete={confirmDelete}
+        />
+      ) : null}
     </>
   );
 }
@@ -205,6 +319,7 @@ const makeStyles = (t: Theme) =>
   StyleSheet.create({
     headerIcons: { flexDirection: 'row', gap: 4 },
     listArea: { flex: 1 },
+    bulkMessage: { paddingHorizontal: 12, paddingTop: 8 },
     devButton: {
       marginTop: 24,
       padding: 12,
