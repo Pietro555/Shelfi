@@ -1,9 +1,10 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { barcodeOutcome } from '@/add/barcodeOutcome';
 import { SearchResults } from '@/add/components/SearchResults';
+import { ownedReleaseGroups } from '@/add/sameAlbum';
 import { filterByKind, kindsOf, needsFuzzyRetry, rankCandidates, type KindFilter } from '@/add/searchRanking';
 import { musicBrainz } from '@/add/services';
 import { normalizeBarcode } from '@/barcode/normalize';
@@ -49,6 +50,9 @@ export default function AddScreen() {
   // Tekst ostatniego wyszukiwania po tytule – zmiana nośnika po wyszukaniu ponawia je z nowym filtrem.
   const lastText = useRef<string | null>(null);
   const manualCode = searchedCode ?? unmatchedCode;
+  // Grupy wydań z półki do znaczka „Masz ten album”; liczone na nowo przy każdym wyniku wyszukiwania.
+  const results = state.status === 'done' ? state.results : null;
+  const ownedGroups = useMemo(() => (results ? ownedReleaseGroups(db) : undefined), [db, results]);
   const goManual = () =>
     batchItem && unmatchedCode
       ? router.push({ pathname: '/add/manual', params: { barcode: unmatchedCode, batchItem } })
@@ -280,6 +284,7 @@ export default function AddScreen() {
           ) : null}
           <SearchResults
             results={state.results}
+            ownedGroups={ownedGroups}
             onSelect={openRelease}
             onManual={goManual}
             manualLabel={manualCode ? 'Dodaj ręcznie z tym kodem' : 'Dodaj ręcznie'}

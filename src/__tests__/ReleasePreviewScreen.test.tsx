@@ -14,7 +14,7 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
 }));
 
-let mockParams: { mbid: string; barcode?: string } = { mbid: 'rel' };
+let mockParams: { mbid: string; barcode?: string; artist?: string } = { mbid: 'rel' };
 
 jest.mock('@/db/DbProvider', () => {
   const { createTestDb } = jest.requireActual('@/db/testing/testDb');
@@ -28,6 +28,7 @@ let mockCover: (path: string | null) => void = () => {};
 jest.mock('@/add/services', () => ({
   loadRelease: async (): Promise<NewAlbum> => ({
     mbid: 'rel',
+    releaseGroupMbid: 'rg-bridge',
     source: 'MUSICBRAINZ',
     title: 'Bridge Over Troubled Water',
     artists: [{ artist: { mbid: null, name: 'Simon & Garfunkel' } }],
@@ -123,4 +124,59 @@ test('inny błąd zapisu pokazuje komunikat i pozwala spróbować ponownie', asy
   expect(screen.getByText('Nie udało się dodać płyty: disk full')).toBeOnTheScreen();
   expect(screen.getByText('Dodaj na półkę')).toBeOnTheScreen();
   spy.mockRestore();
+});
+
+test('inne wydanie tego albumu na półce: ostrzeżenie, ale można dodać', async () => {
+  const db = useDb();
+  repository.addAlbum(db, {
+    mbid: 'rel-lp',
+    releaseGroupMbid: 'rg-bridge',
+    source: 'MUSICBRAINZ',
+    title: 'Bridge Over Troubled Water',
+    format: 'VINYL',
+    year: 1970,
+    artists: [{ artist: { name: 'Simon & Garfunkel' } }],
+    tracks: [],
+  });
+  await render(<ReleasePreviewScreen />);
+  await flush();
+  mockCover(null);
+  await flush();
+  expect(screen.getByText('Masz już ten album na półce: Winyl (1970)')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByText('Dodaj na półkę'));
+  await flush();
+  expect(listShelf(db).filter((a) => a.title === 'Bridge Over Troubled Water')).toHaveLength(2);
+});
+
+test('to samo wydanie na półce: komunikat od razu, bez przycisku dodawania', async () => {
+  const db = useDb();
+  repository.addAlbum(db, {
+    mbid: 'rel',
+    releaseGroupMbid: 'rg-bridge',
+    source: 'MUSICBRAINZ',
+    title: 'Bridge Over Troubled Water',
+    artists: [{ artist: { name: 'Simon & Garfunkel' } }],
+    tracks: [],
+  });
+  await render(<ReleasePreviewScreen />);
+  await flush();
+  mockCover(null);
+  await flush();
+  expect(screen.getByText('Ta płyta jest już na półce.')).toBeOnTheScreen();
+  expect(screen.queryByText('Dodaj na półkę')).toBeNull();
+});
+
+test('otwarte z ekranu artysty: po dodaniu powrót do artysty', async () => {
+  (router.dismissTo as jest.Mock).mockClear();
+  mockParams = { mbid: 'rel', artist: 'Simon & Garfunkel' };
+  await render(<ReleasePreviewScreen />);
+  await flush();
+  mockCover(null);
+  await flush();
+  await fireEvent.press(screen.getByText('Dodaj na półkę'));
+  await flush();
+  expect(router.dismissTo).toHaveBeenCalledWith({
+    pathname: '/artist/[name]',
+    params: { name: 'Simon & Garfunkel' },
+  });
 });

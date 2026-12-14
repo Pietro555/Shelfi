@@ -30,6 +30,12 @@ export default function ArtistScreen() {
         discography={state}
         onRetry={retry}
         onOpenAlbum={(id) => router.push({ pathname: '/album/[id]', params: { id } })}
+        onAddMissing={(group) =>
+          router.push({
+            pathname: '/add/edition/[group]',
+            params: { group: group.id, title: group.title, artist: name },
+          })
+        }
         onMerge={canMerge ? () => router.push({ pathname: '/merge-artist', params: { name } }) : undefined}
       />
     </>

@@ -24,6 +24,8 @@ interface Props {
   onRetry: () => void;
   /** Artysta tylko z płytami ręcznymi: „Połącz z innym artystą” (scalanie duplikatów). */
   onMerge?: () => void;
+  /** Stuknięcie brakującego albumu z dyskografii: wybór wydania do dodania. */
+  onAddMissing?: (group: { id: string; title: string }) => void;
 }
 
 const FILTERS: { value: RowFilter; label: string }[] = [
@@ -41,7 +43,7 @@ export function ownedOfLabel(owned: number, total: number): string {
 }
 
 /** Ekran artysty: dyskografia z MusicBrainz z zaznaczeniem płyt z półki; bez niej same posiadane płyty. */
-export function ArtistView({ shelf, discography, onOpenAlbum, onRetry, onMerge }: Props) {
+export function ArtistView({ shelf, discography, onOpenAlbum, onRetry, onMerge, onAddMissing }: Props) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const bottomPadding = useBottomPadding(12);
@@ -114,12 +116,20 @@ export function ArtistView({ shelf, discography, onOpenAlbum, onRetry, onMerge }
       ListEmptyComponent={
         <EmptyState text={filter === 'MISSING' ? 'Masz wszystkie albumy z tej listy' : 'Brak płyt na tej liście'} />
       }
-      renderItem={({ item }) => <Row row={item} onOpenAlbum={onOpenAlbum} />}
+      renderItem={({ item }) => <Row row={item} onOpenAlbum={onOpenAlbum} onAddMissing={onAddMissing} />}
     />
   );
 }
 
-function Row({ row, onOpenAlbum }: { row: ArtistRow; onOpenAlbum: (id: string) => void }) {
+function Row({
+  row,
+  onOpenAlbum,
+  onAddMissing,
+}: {
+  row: ArtistRow;
+  onOpenAlbum: (id: string) => void;
+  onAddMissing?: Props['onAddMissing'];
+}) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const owned = row.ownedId !== null;
@@ -137,11 +147,29 @@ function Row({ row, onOpenAlbum }: { row: ArtistRow; onOpenAlbum: (id: string) =
           <Ionicons name="checkmark-circle" size={18} color={colors.accent} />
           <Text style={styles.badgeText}>Na półce</Text>
         </View>
+      ) : onAddMissing ? (
+        <View style={styles.badge}>
+          <Ionicons name="add-circle-outline" size={18} color={colors.textMuted} />
+          <Text style={styles.meta}>Brak</Text>
+        </View>
       ) : (
         <Text style={styles.meta}>Brak</Text>
       )}
     </>
   );
+  // Brakujący album z dyskografii (klucz = grupa wydań): stuknięcie prowadzi do wyboru wydania.
+  if (!owned && onAddMissing && !row.key.startsWith('own:')) {
+    return (
+      <Pressable
+        style={[styles.row, styles.missing]}
+        onPress={() => onAddMissing({ id: row.key, title: row.title })}
+        accessibilityRole="button"
+        accessibilityLabel={`${row.title}, brak na półce, dodaj`}
+      >
+        {content}
+      </Pressable>
+    );
+  }
   if (!owned) {
     return (
       <View style={[styles.row, styles.missing]} accessibilityLabel={`${row.title}, brak na półce`}>

@@ -101,3 +101,18 @@ test('bez onMerge nie ma przycisku łączenia', async () => {
   await render(<ArtistView shelf={shelf} discography={ready} onOpenAlbum={jest.fn()} onRetry={jest.fn()} />);
   expect(screen.queryByText('Połącz z innym artystą')).toBeNull();
 });
+
+test('brakujący album da się stuknąć, gdy można dodawać', async () => {
+  const onAddMissing = jest.fn();
+  await render(
+    <ArtistView
+      shelf={shelf}
+      discography={ready}
+      onOpenAlbum={jest.fn()}
+      onRetry={jest.fn()}
+      onAddMissing={onAddMissing}
+    />,
+  );
+  await fireEvent.press(screen.getByLabelText('Meteora, brak na półce, dodaj'));
+  expect(onAddMissing).toHaveBeenCalledWith({ id: 'rg-met', title: 'Meteora' });
+});
