@@ -12,6 +12,16 @@ jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
 }));
 
+jest.mock('expo-sqlite/kv-store', () => {
+  const data: Record<string, string> = {};
+  return {
+    Storage: {
+      getItemSync: (k: string) => data[k] ?? null,
+      setItemSync: (k: string, v: string) => void (data[k] = v),
+    },
+  };
+});
+
 jest.mock('@/db/DbProvider', () => ({ useDb: () => ({}) }));
 // Przypomnienie ma własne testy (ReminderSettingsCard); tu bez powiadomień i magazynu.
 jest.mock('@/backupReminder/notifications', () => ({
@@ -87,4 +97,17 @@ test('wiersz „Pamięć” otwiera ekran pamięci', async () => {
   await render(ui);
   await fireEvent.press(screen.getByLabelText('Pamięć'));
   expect(router.push).toHaveBeenCalledWith('/storage');
+});
+
+test('widok półki: domyślnie Podstawowy, wybór „Półka z grzbietami” zapisuje się na telefonie', async () => {
+  const { Storage } = jest.requireMock('expo-sqlite/kv-store');
+  const { ui } = setup();
+  await render(ui);
+  expect(screen.getByRole('radio', { name: 'Podstawowy' }).props.accessibilityState).toMatchObject({ checked: true });
+  await fireEvent.press(screen.getByRole('radio', { name: 'Półka z grzbietami (Beta)' }));
+  expect(Storage.getItemSync('shelfi.shelfStyle')).toBe('spines');
+  expect(screen.getByRole('radio', { name: 'Półka z grzbietami (Beta)' }).props.accessibilityState).toMatchObject({
+    checked: true,
+  });
+  expect(screen.getByRole('radio', { name: 'Podstawowy' }).props.accessibilityState).toMatchObject({ checked: false });
 });

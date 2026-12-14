@@ -1,6 +1,6 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import { alphaIndexKeys, letterTargets } from '@/shelf/alphaIndex';
@@ -8,6 +8,7 @@ import { ALPHA_INDEX_INSET, AlphaIndexBar } from '@/shelf/components/AlphaIndexB
 import { ShelfByArtist } from '@/shelf/components/ShelfByArtist';
 import { ShelfGrid } from '@/shelf/components/ShelfGrid';
 import { ShelfList } from '@/shelf/components/ShelfList';
+import { ShelfSpines, spinesPerShelfFor } from '@/shelf/components/ShelfSpines';
 import type { ScrollableListRef } from '@/shelf/listLayout';
 import { ShelfSearch, ShelfToolbar } from '@/shelf/components/ShelfToolbar';
 import { useShelfDensity } from '@/shelf/density';
@@ -22,6 +23,7 @@ import {
 import { groupByArtist } from '@/shelf/groupByArtist';
 import { listShelf } from '@/shelf/repository';
 import { seedSampleData } from '@/shelf/sampleData';
+import { useShelfStyle } from '@/shelf/shelfStyle';
 import type { ShelfItem } from '@/shelf/types';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
@@ -39,25 +41,34 @@ export default function ShelfScreen() {
   const [filter, setFilter] = useState<ShelfFilter>(DEFAULT_FILTER);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [density, setDensity] = useShelfDensity();
+  const [shelfStyle] = useShelfStyle();
+  const spines = shelfStyle === 'spines' && filter.view === 'grid';
+  const { width } = useWindowDimensions();
   const update = useAvailableUpdate();
   const visible = useMemo(() => filterShelf(items, filter), [items, filter]);
   const groups = useMemo(() => (filter.view === 'artists' ? groupByArtist(visible) : []), [visible, filter.view]);
   const genres = useMemo(() => genreOptions(items), [items]);
   const decades = useMemo(() => decadeOptions(items), [items]);
 
-  // Indeks A–Z: siatka ma 2 kolumny, więc cel to numer wiersza.
-  const columns = filter.view === 'grid' && density === 'normal' ? 2 : 1;
-  const alphaTargets = useMemo(() => {
-    const keys = alphaIndexKeys(filter.view, filter.sort, visible, groups);
-    return keys && keys.length >= ALPHA_INDEX_MIN_ITEMS ? letterTargets(keys, columns) : null;
-  }, [filter.view, filter.sort, visible, groups, columns]);
+  // Indeks A–Z: siatka ma 2 kolumny, a półka z grzbietami kilka płyt na desce, więc cel to numer wiersza.
+  // Pasek indeksu zabiera miejsce z prawej, więc grzbiety na desce liczone są już z nim.
+  const alphaKeys = useMemo(
+    () => alphaIndexKeys(filter.view, filter.sort, visible, groups),
+    [filter.view, filter.sort, visible, groups],
+  );
+  const showAlpha = alphaKeys !== null && alphaKeys.length >= ALPHA_INDEX_MIN_ITEMS;
+  const rightInset = showAlpha ? ALPHA_INDEX_INSET : 0;
+  const columns = spines ? spinesPerShelfFor(width, rightInset) : filter.view === 'grid' && density === 'normal' ? 2 : 1;
+  const alphaTargets = useMemo(
+    () => (showAlpha && alphaKeys ? letterTargets(alphaKeys, columns) : null),
+    [showAlpha, alphaKeys, columns],
+  );
   const available = useMemo(() => new Set(alphaTargets?.keys()), [alphaTargets]);
   const listRef = useRef(null) as ScrollableListRef;
   const scrollToLetter = (letter: string) => {
     const index = alphaTargets?.get(letter);
     if (index !== undefined) listRef.current?.scrollToIndex({ index, animated: false });
   };
-  const rightInset = alphaTargets ? ALPHA_INDEX_INSET : 0;
 
   const refresh = useCallback(() => setItems(listShelf(db)), [db]);
   useFocusEffect(refresh);
@@ -87,6 +98,7 @@ export default function ShelfScreen() {
         onToggleExpanded={() => setFiltersOpen((open) => !open)}
         genres={genres}
         decades={decades}
+        gridLabel={shelfStyle === 'spines' ? 'Półka' : 'Siatka'}
       />
     ) : null;
   const emptyText =
@@ -104,7 +116,7 @@ export default function ShelfScreen() {
           headerRight: () => (
             <View style={styles.headerIcons}>
               <HeaderIcon icon="dice-outline" label="Losuj płytę" onPress={() => router.push('/random')} />
-              {filter.view === 'artists' ? null : density === 'compact' ? (
+              {filter.view === 'artists' || spines ? null : density === 'compact' ? (
                 <HeaderIcon icon="grid-outline" label="Widok normalny" onPress={() => setDensity('normal')} />
               ) : (
                 <HeaderIcon icon="list-outline" label="Widok kompaktowy" onPress={() => setDensity('compact')} />
@@ -132,6 +144,16 @@ export default function ShelfScreen() {
             onArtistPress={(name) => router.push({ pathname: '/artist/[name]', params: { name } })}
             ListHeaderComponent={toolbar}
             emptyText={emptyText}
+            listRef={listRef}
+            rightInset={rightInset}
+          />
+        ) : spines ? (
+          <ShelfSpines
+            items={visible}
+            ListHeaderComponent={toolbar}
+            emptyText={emptyText}
+            onPress={openAlbum}
+            ListFooterComponent={footer}
             listRef={listRef}
             rightInset={rightInset}
           />

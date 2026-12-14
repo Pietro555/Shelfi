@@ -107,3 +107,38 @@ test('przy kilku płytach indeksu A–Z nie ma', async () => {
   await render(<ShelfScreen />);
   expect(screen.queryByTestId('alpha-index')).toBeNull();
 });
+
+describe('widok półki z grzbietami (Ustawienia → Widok półki)', () => {
+  const { Storage } = jest.requireMock('expo-sqlite/kv-store');
+  beforeEach(() => Storage.setItemSync('shelfi.shelfStyle', 'spines'));
+  afterEach(() => Storage.setItemSync('shelfi.shelfStyle', 'basic'));
+
+  test('płyty stoją grzbietami: „Półka” zamiast „Siatka”, skrót formatu, bez przełącznika gęstości', async () => {
+    await render(<ShelfScreen />);
+    expect(screen.getByText('Półka')).toBeOnTheScreen();
+    expect(screen.queryByText('Siatka')).toBeNull();
+    expect(screen.getAllByText('LP').length).toBeGreaterThan(0);
+    expect(screen.queryByLabelText('Widok kompaktowy')).toBeNull();
+    expect(screen.queryByLabelText('Widok normalny')).toBeNull();
+  });
+
+  test('dotknięcie grzbietu otwiera płytę', async () => {
+    const { router } = jest.requireMock('expo-router');
+    await render(<ShelfScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Pink Floyd – The Wall' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/album/[id]', params: { id: expect.any(String) } });
+  });
+
+  test('szukajka zawęża grzbiety', async () => {
+    await render(<ShelfScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Szukaj na półce'), 'abbey');
+    expect(screen.getByRole('button', { name: 'The Beatles – Abbey Road' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Pink Floyd – The Wall' })).toBeNull();
+  });
+
+  test('widok „Artyści” zostaje listą', async () => {
+    await render(<ShelfScreen />);
+    await fireEvent.press(screen.getByText('Artyści'));
+    expect(screen.queryAllByText('LP')).toHaveLength(0);
+  });
+});

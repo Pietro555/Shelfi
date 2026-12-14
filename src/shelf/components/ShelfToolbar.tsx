@@ -29,6 +29,8 @@ interface Props {
   genres: string[];
   /** Dekady obecne na półce (`decadeOptions`). */
   decades: { decades: number[]; hasNoYear: boolean };
+  /** Nazwa widoku płyt (w widoku grzbietów „Półka” zamiast „Siatka”). */
+  gridLabel?: string;
 }
 
 const FORMATS: { value: ShelfFilter['format']; label: string }[] = [
@@ -69,7 +71,16 @@ export function ShelfSearch({ query, onChange }: { query: string; onChange: (que
  * Widok półki, liczba płyt i zwijany panel: format, gatunek, dekada, sortowanie.
  * Zaznaczenie zmienia tylko kolor, więc nic nie skacze.
  */
-export function ShelfToolbar({ value, onChange, count, expanded, onToggleExpanded, genres, decades }: Props) {
+export function ShelfToolbar({
+  value,
+  onChange,
+  count,
+  expanded,
+  onToggleExpanded,
+  genres,
+  decades,
+  gridLabel = 'Siatka',
+}: Props) {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const active = activeFilterCount(value);
@@ -90,7 +101,9 @@ export function ShelfToolbar({ value, onChange, count, expanded, onToggleExpande
 
   return (
     <View style={styles.container}>
-      <Chips options={VIEWS} selected={value.view} onSelect={(view) => onChange({ ...value, view })} />
+      <Chips
+        options={VIEWS.map((v) => (v.value === 'grid' ? { ...v, label: gridLabel } : v))}
+        selected={value.view} onSelect={(view) => onChange({ ...value, view })} />
       <View style={styles.filterRow}>
         <Pressable
           style={[styles.filterButton, active > 0 && styles.filterButtonActive]}
