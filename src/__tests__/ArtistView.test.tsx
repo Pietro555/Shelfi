@@ -80,3 +80,24 @@ test('artysta bez identyfikatora MusicBrainz: dopisek o niedostępnej dyskografi
   expect(screen.getByText(/Dyskografia niedostępna/)).toBeTruthy();
   expect(screen.getByText('Hybrid Theory')).toBeTruthy();
 });
+
+test('„Połącz z innym artystą” tylko z onMerge', async () => {
+  const unavailable: DiscographyState = { status: 'unavailable' };
+  const onMerge = jest.fn();
+  await render(
+    <ArtistView
+      shelf={shelf}
+      discography={unavailable}
+      onOpenAlbum={jest.fn()}
+      onRetry={jest.fn()}
+      onMerge={onMerge}
+    />,
+  );
+  await fireEvent.press(screen.getByText('Połącz z innym artystą'));
+  expect(onMerge).toHaveBeenCalled();
+});
+
+test('bez onMerge nie ma przycisku łączenia', async () => {
+  await render(<ArtistView shelf={shelf} discography={ready} onOpenAlbum={jest.fn()} onRetry={jest.fn()} />);
+  expect(screen.queryByText('Połącz z innym artystą')).toBeNull();
+});

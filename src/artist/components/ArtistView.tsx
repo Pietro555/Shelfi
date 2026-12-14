@@ -22,6 +22,8 @@ interface Props {
   discography: DiscographyState;
   onOpenAlbum: (id: string) => void;
   onRetry: () => void;
+  /** Artysta tylko z płytami ręcznymi: „Połącz z innym artystą” (scalanie duplikatów). */
+  onMerge?: () => void;
 }
 
 const FILTERS: { value: RowFilter; label: string }[] = [
@@ -39,7 +41,7 @@ export function ownedOfLabel(owned: number, total: number): string {
 }
 
 /** Ekran artysty: dyskografia z MusicBrainz z zaznaczeniem płyt z półki; bez niej same posiadane płyty. */
-export function ArtistView({ shelf, discography, onOpenAlbum, onRetry }: Props) {
+export function ArtistView({ shelf, discography, onOpenAlbum, onRetry, onMerge }: Props) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const bottomPadding = useBottomPadding(12);
@@ -66,6 +68,9 @@ export function ArtistView({ shelf, discography, onOpenAlbum, onRetry }: Props) 
           </Text>
         </View>
       </View>
+      {onMerge ? (
+        <Button label="Połącz z innym artystą" icon="git-merge-outline" variant="secondary" onPress={onMerge} />
+      ) : null}
       {discography.status === 'loading' ? (
         <View style={styles.status}>
           <ActivityIndicator color={colors.accent} />
