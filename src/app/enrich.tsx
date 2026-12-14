@@ -10,6 +10,7 @@ import { downloadCover } from '@/covers/covers';
 import { coverFillMessage, fillMissingCovers } from '@/covers/fillMissingCovers';
 import { useDb } from '@/db/DbProvider';
 import { detailsFillMessage, fillMissingDetails } from '@/details/fillMissingDetails';
+import { fillReleaseInfo, releaseInfoMessage } from '@/details/fillReleaseInfo';
 import { fillVinylSides, vinylSidesMessage } from '@/details/fillVinylSides';
 import { discFillMessage, fillMissingDiscImages } from '@/disc/fillMissingDiscImages';
 import type { Theme } from '@/theme/themes';
@@ -19,10 +20,10 @@ import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { useBottomPadding } from '@/ui/useBottomPadding';
 
-type Action = 'covers' | 'images' | 'discs' | 'details' | 'sides';
+type Action = 'covers' | 'images' | 'discs' | 'details' | 'sides' | 'release';
 type Busy = null | Action;
 
-/** Uzupełnianie danych płyt z internetu: okładki, zdjęcia artystów i płyt, gatunki, linki, strony winyli. */
+/** Uzupełnianie danych płyt z internetu: okładki, zdjęcia artystów i płyt, gatunki, linki, numer i kraj, strony winyli. */
 export default function EnrichScreen() {
   const styles = useThemedStyles(makeStyles);
   const bottomPadding = useBottomPadding(16);
@@ -31,6 +32,7 @@ export default function EnrichScreen() {
   const [message, setMessage] = useState<ActionResult<Action> | null>(null);
   const [detailsProgress, setDetailsProgress] = useState<string | null>(null);
   const [sidesProgress, setSidesProgress] = useState<string | null>(null);
+  const [releaseProgress, setReleaseProgress] = useState<string | null>(null);
 
   const run = async (kind: Action, job: () => Promise<string>) => {
     setBusy(kind);
@@ -95,6 +97,18 @@ export default function EnrichScreen() {
         return vinylSidesMessage(report);
       } finally {
         setSidesProgress(null);
+      }
+    });
+
+  const fillRelease = () =>
+    run('release', async () => {
+      try {
+        const report = await fillReleaseInfo(db, { getRelease: musicBrainz.getRelease }, (done, total) =>
+          setReleaseProgress(total > 0 ? `Uzupełniam ${done} z ${total}…` : null),
+        );
+        return releaseInfoMessage(report);
+      } finally {
+        setReleaseProgress(null);
       }
     });
 
@@ -171,6 +185,24 @@ export default function EnrichScreen() {
         />
         {detailsProgress ? <Text style={styles.text}>{detailsProgress}</Text> : null}
         <ActionMessage text={textFor(message, 'details')} />
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.section}>Numer katalogowy i kraj</Text>
+        <Text style={styles.text}>
+          Pobiera z MusicBrainz numer katalogowy i kraj wydania dla płyt dodanych wcześniej (wymaga internetu, ok. 1 s
+          na płytę).
+        </Text>
+        <Button
+          label="Uzupełnij numer i kraj"
+          icon="barcode-outline"
+          variant="secondary"
+          busy={busy === 'release'}
+          disabled={busy !== null}
+          onPress={fillRelease}
+        />
+        {releaseProgress ? <Text style={styles.text}>{releaseProgress}</Text> : null}
+        <ActionMessage text={textFor(message, 'release')} />
       </View>
 
       <View style={styles.card}>

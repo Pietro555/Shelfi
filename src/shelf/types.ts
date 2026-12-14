@@ -53,6 +53,12 @@ export interface NewAlbum {
   genres?: string[] | null;
   spotifyUrl?: string | null;
   youtubeUrl?: string | null;
+  /** Ulubiona płyta (serduszko); brak = nie. */
+  favorite?: boolean;
+  /** Numer katalogowy; null/brak = nie sprawdzano, '' = sprawdzone, brak w MusicBrainz. */
+  catalogNumber?: string | null;
+  /** Kraj wydania (kod MusicBrainz albo tekst); null/'' jak przy numerze katalogowym. */
+  country?: string | null;
   /** Kolejność w tablicy = kolejność w opisie albumu. */
   artists: { artist: ArtistInput; joinPhrase?: string | null }[];
   tracks: TrackInput[];
@@ -72,6 +78,8 @@ export interface ShelfItem {
   genres?: string[] | null;
   /** Tytuły utworów w kolejności płyty (szukanie po utworze). */
   trackTitles?: string[];
+  /** Ulubiona płyta (filtr półki); brak = nie. */
+  favorite?: boolean;
 }
 
 export interface AlbumDetails extends ShelfItem {
@@ -82,6 +90,9 @@ export interface AlbumDetails extends ShelfItem {
   speedGuessed: boolean;
   label: string | null;
   barcode: string | null;
+  favorite: boolean;
+  catalogNumber: string | null;
+  country: string | null;
   source: AlbumSource;
   notes: string | null;
   genres: string[] | null;
@@ -125,6 +136,10 @@ export interface AlbumEdit {
   genres?: string[];
   /** Podane – zastępuje wszystkie utwory; pominięte – bez zmian. */
   tracks?: TrackInput[];
+  /** Podane (także `null`) – zastępuje numer katalogowy; pominięte – bez zmian. */
+  catalogNumber?: string | null;
+  /** Podane (także `null`) – zastępuje kraj wydania; pominięte – bez zmian. */
+  country?: string | null;
 }
 
 export class DuplicateAlbumError extends Error {

@@ -38,8 +38,8 @@ test.each([
   expect(() => parseBackup(text)).toThrow(new BackupFormatError('To nie jest plik kopii Shelfi.'));
 });
 
-test('wersja 5 → nowsza wersja', () => {
-  expect(() => parseBackup(JSON.stringify({ ...valid, version: 5 }))).toThrow(
+test('wersja 6 → nowsza wersja', () => {
+  expect(() => parseBackup(JSON.stringify({ ...valid, version: 6 }))).toThrow(
     'Ta kopia pochodzi z nowszej wersji Shelfi.',
   );
 });
@@ -122,5 +122,21 @@ describe('kopia v4 (format Inne, obroty, strony)', () => {
     { tracks: [{ position: 1, side: 'AB', title: 'x' }] },
   ])('zepsute pole %p → uszkodzony plik', (album) => {
     expect(() => parseBackup(v4(album))).toThrow('Uszkodzony plik kopii (płyta nr 1).');
+  });
+});
+
+describe('kopia v5 (ulubione, numer katalogowy, kraj)', () => {
+  const v5 = (album: object) => JSON.stringify({ ...valid, version: 5, albums: [{ ...valid.albums[0], ...album }] });
+
+  test('przyjmuje ulubione, numer i kraj', () => {
+    expect(parseBackup(v5({ favorite: true, catalogNumber: 'A1', country: 'PL' })).albums[0]).toMatchObject({
+      favorite: true,
+      catalogNumber: 'A1',
+      country: 'PL',
+    });
+  });
+
+  test.each([{ favorite: 'tak' }, { catalogNumber: 5 }, { country: ['PL'] }])('zepsute pole %p → uszkodzony plik', (album) => {
+    expect(() => parseBackup(v5(album))).toThrow('Uszkodzony plik kopii (płyta nr 1).');
   });
 });

@@ -5,7 +5,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { deleteCoverFile } from '@/covers/coverFiles';
 import { useDb } from '@/db/DbProvider';
 import { AlbumDetailsView } from '@/shelf/components/AlbumDetailsView';
-import { deleteAlbum, getAlbum } from '@/shelf/repository';
+import { deleteAlbum, getAlbum, setFavorite } from '@/shelf/repository';
 import type { AlbumDetails } from '@/shelf/types';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
@@ -66,6 +66,10 @@ export default function AlbumScreen() {
       <AlbumDetailsView
         album={album}
         onDelete={confirmDelete}
+        onToggleFavorite={(favorite) => {
+          setFavorite(db, album.id, favorite);
+          setAlbum(getAlbum(db, album.id));
+        }}
         onArtistPress={() => router.push({ pathname: '/artist/[name]', params: { name: album.artistCredit } })}
       />
     </>

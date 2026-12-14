@@ -28,6 +28,9 @@ export interface AlbumFormValues {
   speedGuessed: boolean;
   /** Gatunki oddzielone przecinkami; null = płyta bez sprawdzonych gatunków i pole nietknięte. */
   genres: string | null;
+  catalogNumber: string;
+  /** Kraj wydania: nazwa po polsku (zapisywana jako kod MB, gdy go znamy) albo dowolny tekst. */
+  country: string;
 }
 
 interface Props {
@@ -55,6 +58,8 @@ const EMPTY: AlbumFormValues = {
   speed: null,
   speedGuessed: false,
   genres: '',
+  catalogNumber: '',
+  country: '',
 };
 
 const FORMATS: AlbumFormat[] = ['CD', 'VINYL', 'OTHER'];
@@ -186,6 +191,8 @@ export function AlbumForm({
         keyboardType="number-pad"
       />
       <Field label="Wytwórnia" value={values.label} onChange={(t) => set('label', t)} />
+      <Field label="Numer katalogowy" value={values.catalogNumber} onChange={(t) => set('catalogNumber', t)} />
+      <Field label="Kraj wydania" value={values.country} onChange={(t) => set('country', t)} />
       <Field
         label="Gatunki (oddziel przecinkami, maks. 3)"
         value={values.genres ?? ''}

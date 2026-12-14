@@ -1,3 +1,5 @@
+import type { AlbumDetails } from '@/shelf/types';
+
 import type { AlbumFormValues } from '../components/AlbumForm';
 import { albumToForm, formToEdit, formToNewAlbum } from '../formMapping';
 
@@ -14,6 +16,8 @@ const values: AlbumFormValues = {
   speed: 45,
   speedGuessed: false,
   genres: 'rock, pop',
+  catalogNumber: '',
+  country: '',
 };
 
 test('formToNewAlbum tworzy album MANUAL bez mbid', () => {
@@ -22,6 +26,8 @@ test('formToNewAlbum tworzy album MANUAL bez mbid', () => {
     mbid: null,
     title: 'Demo',
     barcode: null,
+    catalogNumber: null,
+    country: null,
     year: 2024,
     label: null,
     notes: null,
@@ -46,8 +52,7 @@ test('formToEdit z pustym rokiem daje null', () => {
   });
 });
 
-test('albumToForm odtwarza wartości formularza', () => {
-  const form = albumToForm({
+const album: AlbumDetails = {
     id: '1',
     mbid: null,
     title: 'Demo',
@@ -55,6 +60,9 @@ test('albumToForm odtwarza wartości formularza', () => {
     year: 2024,
     label: null,
     barcode: null,
+    favorite: false,
+    catalogNumber: null,
+    country: null,
     format: 'CD',
     source: 'MANUAL',
     coverPath: null,
@@ -71,7 +79,10 @@ test('albumToForm odtwarza wartości formularza', () => {
     artistImagePath: null,
     artists: [],
     tracks: [{ discNo: 1, side: null, position: 1, title: 'A', lengthMs: 60000 }],
-  });
+};
+
+test('albumToForm odtwarza wartości formularza', () => {
+  const form = albumToForm(album);
   expect(form).toEqual({
     title: 'Demo',
     artistName: 'Zespół',
@@ -85,6 +96,8 @@ test('albumToForm odtwarza wartości formularza', () => {
     speed: null,
     speedGuessed: false,
     genres: null,
+    catalogNumber: '',
+    country: '',
   });
 });
 
@@ -130,5 +143,28 @@ describe('winyl: obroty i strony', () => {
       undefined,
       undefined,
     ]);
+  });
+});
+
+test('numer katalogowy i kraj: nowa płyta – pusty to null, nazwa kraju zapisana jako kod MB', () => {
+  expect(formToNewAlbum({ ...values, catalogNumber: ' KK 001 ', country: 'Polska' }, null)).toMatchObject({
+    catalogNumber: 'KK 001',
+    country: 'PL',
+  });
+});
+
+test('numer katalogowy i kraj: edycja – kraj jako kod, nieznany tekst bez zmian', () => {
+  expect(formToEdit({ ...values, catalogNumber: 'X1', country: 'Atlantyda' }, null)).toMatchObject({
+    catalogNumber: 'X1',
+    country: 'Atlantyda',
+  });
+});
+
+test('albumToForm: kod kraju jako nazwa, brak danych jako pusty tekst', () => {
+  const base = albumToForm(album);
+  expect(base).toMatchObject({ catalogNumber: '', country: '' });
+  expect(albumToForm({ ...album, catalogNumber: 'A1', country: 'GB' })).toMatchObject({
+    catalogNumber: 'A1',
+    country: 'Wielka Brytania',
   });
 });

@@ -11,6 +11,8 @@ export const sampleAlbums: NewAlbum[] = [
     title: 'Abbey Road',
     year: 1969,
     label: 'Apple',
+    catalogNumber: 'PCS 7088',
+    country: 'GB',
     genres: ['rock', 'pop'],
     artists: [
       {

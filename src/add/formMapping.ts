@@ -1,3 +1,4 @@
+import { countryCode, countryName } from '@/details/releaseInfo';
 import type { AlbumDetails, AlbumEdit, NewAlbum, TrackInput } from '@/shelf/types';
 
 import type { AlbumFormValues } from './components/AlbumForm';
@@ -22,6 +23,8 @@ export function formToNewAlbum(v: AlbumFormValues, coverPath: string | null, bar
     mbid: null,
     title: v.title.trim(),
     barcode,
+    catalogNumber: orNull(v.catalogNumber),
+    country: orNull(countryCode(v.country)),
     year: yearOrNull(v.year),
     label: orNull(v.label),
     notes: orNull(v.notes),
@@ -49,6 +52,9 @@ export function formToEdit(v: AlbumFormValues, coverPath: string | null): AlbumE
     coverPath,
     // null = pole nietknięte przy płycie bez sprawdzonych gatunków – nie oznaczamy jej jako „brak gatunków”.
     ...(v.genres !== null ? { genres: parseGenres(v.genres) } : {}),
+    // Puste pole = świadomie bez danych (''), żeby uzupełnianie nie wpisało ich z powrotem.
+    catalogNumber: v.catalogNumber.trim(),
+    country: countryCode(v.country),
     tracks: formTracks(v),
   };
 }
@@ -67,5 +73,7 @@ export function albumToForm(a: AlbumDetails): AlbumFormValues {
     speed: a.speed,
     speedGuessed: a.speedGuessed,
     genres: a.genres ? formatGenres(a.genres) : null,
+    catalogNumber: a.catalogNumber ?? '',
+    country: countryName(a.country) ?? '',
   };
 }

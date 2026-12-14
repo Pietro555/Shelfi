@@ -281,3 +281,22 @@ test('import v4: format Inne, obroty z flagą i strony utworów; starsza kopia b
   expect(getAlbum(db, 'lp')!.tracks[0].side).toBe('B');
   expect(getAlbum(db, 'old')).toMatchObject({ format: 'OTHER', speed: null, speedGuessed: false });
 });
+
+test('import v5: ulubione, numer katalogowy i kraj; starsza kopia bez nich → nie ulubiona i null', () => {
+  const db = createTestDb();
+  const { files } = fakeFiles();
+  importBackup(
+    db,
+    {
+      ...backup([
+        album({ id: 'fav', favorite: true, catalogNumber: 'PCS 7088', country: 'GB' }),
+        album({ id: 'old', title: 'Stara' }),
+      ]),
+      version: 5,
+    },
+    'merge',
+    files,
+  );
+  expect(getAlbum(db, 'fav')).toMatchObject({ favorite: true, catalogNumber: 'PCS 7088', country: 'GB' });
+  expect(getAlbum(db, 'old')).toMatchObject({ favorite: false, catalogNumber: null, country: null });
+});

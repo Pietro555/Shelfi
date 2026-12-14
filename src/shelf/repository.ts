@@ -60,6 +60,9 @@ export function addAlbum(
         genres: album.genres == null ? null : JSON.stringify(album.genres),
         spotifyUrl: album.spotifyUrl ?? null,
         youtubeUrl: album.youtubeUrl ?? null,
+        favorite: album.favorite ?? false,
+        catalogNumber: album.catalogNumber ?? null,
+        country: album.country ?? null,
       })
       .run();
 
@@ -159,6 +162,7 @@ function toShelfItem(row: {
   coverPath: string | null;
   format: ShelfItem['format'];
   addedAt: number;
+  favorite: boolean;
   albumArtists: { joinPhrase: string | null; artist: { name: string; imagePath: string | null } }[];
 }): ShelfItem {
   return {
@@ -175,6 +179,7 @@ function toShelfItem(row: {
     format: row.format,
     addedAt: row.addedAt,
     artistImagePath: row.albumArtists[0]?.artist.imagePath ?? null,
+    favorite: row.favorite,
   };
 }
 
@@ -266,6 +271,9 @@ export function getAlbum(db: ShelfDb, id: string): AlbumDetails | null {
     year: row.year,
     label: row.label,
     barcode: row.barcode,
+    favorite: row.favorite,
+    catalogNumber: row.catalogNumber,
+    country: row.country,
     format: row.format,
     source: row.source,
     coverPath: row.coverPath,
@@ -321,6 +329,8 @@ export function updateAlbum(db: ShelfDb, id: string, edit: AlbumEdit, now: numbe
         ...(edit.discColor !== undefined ? { discColor: edit.discColor } : {}),
         ...(edit.speed !== undefined ? { speed: edit.speed, speedGuessed: false } : {}),
         ...(edit.genres !== undefined ? { genres: JSON.stringify(edit.genres) } : {}),
+        ...(edit.catalogNumber !== undefined ? { catalogNumber: edit.catalogNumber } : {}),
+        ...(edit.country !== undefined ? { country: edit.country } : {}),
         updatedAt: now,
       })
       .where(eq(albums.id, id))
@@ -350,6 +360,11 @@ export function updateAlbum(db: ShelfDb, id: string, edit: AlbumEdit, now: numbe
     }
     return removedImages;
   });
+}
+
+/** Serduszko płyty (ulubiona); zmiana liczy się jako edycja (przypomnienie o kopii). */
+export function setFavorite(db: ShelfDb, id: string, favorite: boolean, now: number = Date.now()): void {
+  db.update(albums).set({ favorite, updatedAt: now }).where(eq(albums.id, id)).run();
 }
 
 /**

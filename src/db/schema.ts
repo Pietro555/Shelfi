@@ -49,6 +49,12 @@ export const albums = sqliteTable(
     youtubeUrl: text('youtube_url'),
     /** Czas ostatniej edycji (do przypomnienia o kopii); null = bez edycji od dodania. */
     updatedAt: integer('updated_at'),
+    /** Ulubiona płyta (serduszko). */
+    favorite: integer('favorite', { mode: 'boolean' }).notNull().default(false),
+    /** Numer katalogowy wydania; null = nie sprawdzano, '' = MusicBrainz go nie ma. */
+    catalogNumber: text('catalog_number'),
+    /** Kraj wydania: kod MusicBrainz (PL, XE…) albo tekst wpisany ręcznie; null/'' jak przy numerze. */
+    country: text('country'),
   },
   (t) => [index('albums_barcode_idx').on(t.barcode), index('albums_release_group_idx').on(t.releaseGroupMbid)],
 );
