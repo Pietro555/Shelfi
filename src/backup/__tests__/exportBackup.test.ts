@@ -39,7 +39,7 @@ function seed() {
 
 test('eksport zawiera wszystkie albumy z polami, artystami i utworami', async () => {
   const backup = await exportBackup(seed(), async () => 'QkFTRTY0', new Date('2026-12-12T10:00:00Z'));
-  expect(backup).toMatchObject({ app: 'shelfi', version: 5, exportedAt: '2026-12-12T10:00:00.000Z' });
+  expect(backup).toMatchObject({ app: 'shelfi', version: 6, exportedAt: '2026-12-12T10:00:00.000Z' });
   expect(backup.albums).toHaveLength(2);
   const abbey = backup.albums.find((a) => a.title === 'Abbey Road')!;
   expect(abbey).toMatchObject({
@@ -175,4 +175,14 @@ test('ulubione, numer katalogowy i kraj trafiają do kopii (v5)', async () => {
     country: 'GB',
   });
   expect(albums.find((a) => a.title === 'Zwykła')).toMatchObject({ favorite: false, catalogNumber: null, country: null });
+});
+
+test('miejsce na półce i kolor grzbietu trafiają do kopii (v6)', async () => {
+  const db = createTestDb();
+  const base = { source: 'MANUAL' as const, artists: [{ artist: { name: 'X' } }], tracks: [] };
+  addAlbum(db, { ...base, title: 'A', shelfOrder: 3, spineColor: '#aa0000' });
+  addAlbum(db, { ...base, title: 'B', shelfOrder: null });
+  const albums = (await exportBackup(db, async () => null)).albums;
+  expect(albums.find((a) => a.title === 'A')).toMatchObject({ shelfOrder: 3, spineColor: '#aa0000' });
+  expect(albums.find((a) => a.title === 'B')).toMatchObject({ shelfOrder: null, spineColor: null });
 });

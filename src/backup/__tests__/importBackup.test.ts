@@ -300,3 +300,48 @@ test('import v5: ulubione, numer katalogowy i kraj; starsza kopia bez nich → n
   expect(getAlbum(db, 'fav')).toMatchObject({ favorite: true, catalogNumber: 'PCS 7088', country: 'GB' });
   expect(getAlbum(db, 'old')).toMatchObject({ favorite: false, catalogNumber: null, country: null });
 });
+
+describe('import v6: miejsce na półce i kolor grzbietu', () => {
+  const v6 = (albums: BackupAlbum[]): Backup => ({ ...backup(albums), version: 6 });
+  const order = (db: ReturnType<typeof createTestDb>) =>
+    listShelf(db)
+      .filter((a) => a.shelfOrder != null)
+      .sort((a, b) => a.shelfOrder! - b.shelfOrder!)
+      .map((a) => a.title);
+
+  test('zastąpienie odtwarza kolejność i kolory', () => {
+    const db = createTestDb();
+    const { files } = fakeFiles();
+    importBackup(
+      db,
+      v6([
+        album({ id: 'a', title: 'A', shelfOrder: 2, spineColor: '#aa0000' }),
+        album({ id: 'b', title: 'B', shelfOrder: 1 }),
+      ]),
+      'replace',
+      files,
+    );
+    expect(order(db)).toEqual(['B', 'A']);
+    expect(listShelf(db).find((a) => a.title === 'A')!.spineColor).toBe('#aa0000');
+  });
+
+  test('scalanie dokłada płyty z kopii za płytami już ustawionymi, w kolejności z kopii', () => {
+    const db = createTestDb();
+    addAlbum(db, { source: 'MANUAL', title: 'Moja', shelfOrder: 5, artists: [{ artist: { name: 'Z' } }], tracks: [] });
+    const { files } = fakeFiles();
+    importBackup(
+      db,
+      v6([album({ id: 'a', title: 'A', shelfOrder: 2 }), album({ id: 'b', title: 'B', shelfOrder: 1 })]),
+      'merge',
+      files,
+    );
+    expect(order(db)).toEqual(['Moja', 'B', 'A']);
+  });
+
+  test('starsza kopia bez miejsca: płyty bez miejsca, kolor do policzenia', () => {
+    const db = createTestDb();
+    const { files } = fakeFiles();
+    importBackup(db, backup([album({ id: 'a', title: 'A' })]), 'merge', files);
+    expect(listShelf(db)[0]).toMatchObject({ shelfOrder: null, spineColor: null });
+  });
+});

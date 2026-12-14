@@ -50,6 +50,13 @@
       "when": 1797284035948,
       "tag": "0006_bored_boomer",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797285047160,
+      "tag": "0007_worthless_onslaught",
+      "breakpoints": true
     }
   ]
 }

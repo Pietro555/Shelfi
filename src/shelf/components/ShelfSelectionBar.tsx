@@ -19,12 +19,14 @@ interface Props {
   onFormat: (format: AlbumFormat) => void;
   onGenres: (change: GenreChange) => void;
   onDelete: () => void;
+  /** Przesuwanie na półce („Moja kolejność”). */
+  onMove?: () => void;
 }
 
 type Sheet = 'format' | 'genre' | null;
 
-/** Pasek akcji na dole półki w trybie zaznaczania: Format, Gatunek, Usuń (z oknami wyboru). */
-export function ShelfSelectionBar({ genres, onFormat, onGenres, onDelete }: Props) {
+/** Pasek akcji na dole półki w trybie zaznaczania: Format, Gatunek, Przesuń, Usuń (z oknami wyboru). */
+export function ShelfSelectionBar({ genres, onFormat, onGenres, onDelete, onMove }: Props) {
   const styles = useThemedStyles(makeStyles);
   const bottomPadding = useBottomPadding(8);
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -44,6 +46,7 @@ export function ShelfSelectionBar({ genres, onFormat, onGenres, onDelete }: Prop
             setSheet('genre');
           }}
         />
+        {onMove ? <BarButton icon="swap-horizontal-outline" label="Przesuń" onPress={onMove} /> : null}
         <BarButton icon="trash-outline" label="Usuń" danger onPress={onDelete} />
       </View>
       <Modal visible={sheet !== null} transparent animationType="fade" onRequestClose={close}>
@@ -132,6 +135,23 @@ export function ShelfSelectionBar({ genres, onFormat, onGenres, onDelete }: Prop
   );
 }
 
+/** Pasek przesuwania: stuknięta płyta wskazuje miejsce, „Na koniec” stawia płyty za ostatnią. */
+export function ShelfMoveBar({ count, onEnd, onCancel }: { count: number; onEnd: () => void; onCancel: () => void }) {
+  const styles = useThemedStyles(makeStyles);
+  const bottomPadding = useBottomPadding(8);
+  return (
+    <View style={[styles.moveBar, bottomPadding]} testID="move-bar">
+      <Text style={styles.moveText}>
+        {count === 1 ? 'Stuknij płytę, przed którą ma stanąć' : 'Stuknij płytę, przed którą mają stanąć'}
+      </Text>
+      <View style={styles.row}>
+        <Button style={styles.grow} variant="secondary" label="Na koniec" onPress={onEnd} />
+        <Button style={styles.grow} variant="secondary" label="Anuluj" accessibilityLabel="Anuluj przesuwanie" onPress={onCancel} />
+      </View>
+    </View>
+  );
+}
+
 function BarButton({
   icon,
   label,
@@ -166,6 +186,15 @@ const makeStyles = (t: Theme) =>
       borderTopColor: t.colors.border,
       backgroundColor: t.colors.surface,
     },
+    moveBar: {
+      paddingTop: 10,
+      paddingHorizontal: 12,
+      gap: 8,
+      borderTopWidth: 1,
+      borderTopColor: t.colors.border,
+      backgroundColor: t.colors.surface,
+    },
+    moveText: { fontSize: 15, fontWeight: '600', textAlign: 'center' },
     barButton: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 4 },
     pressed: { opacity: 0.6 },
     barIcon: { color: t.colors.text },

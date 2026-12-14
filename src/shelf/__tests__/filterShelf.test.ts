@@ -1,4 +1,4 @@
-import { filterShelf, type ShelfFilter } from '../filterShelf';
+import { DEFAULT_FILTER, filterShelf, type ShelfFilter } from '../filterShelf';
 import type { ShelfItem } from '../types';
 
 function item(
@@ -133,4 +133,13 @@ test('tylko ulubione: płyty z serduszkiem', () => {
   const fav = { ...items[0], id: 'fav', favorite: true };
   const result = filterShelf([fav, ...items], { ...all, favoritesOnly: true });
   expect(result.map((r) => r.id)).toEqual(['fav']);
+});
+
+test('sortowanie „Moja kolejność” wg miejsca na półce', () => {
+  const base = { year: null, coverPath: null, format: 'CD' as const, addedAt: 0, artistImagePath: null };
+  const items = [
+    { ...base, id: '1', title: 'A', artistCredit: 'Abba', shelfOrder: 2 },
+    { ...base, id: '2', title: 'B', artistCredit: 'Beatles', shelfOrder: 1 },
+  ];
+  expect(filterShelf(items, { ...DEFAULT_FILTER, sort: 'manual' }).map((i) => i.id)).toEqual(['2', '1']);
 });

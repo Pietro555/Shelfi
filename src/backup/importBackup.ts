@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, max } from 'drizzle-orm';
 
 import { albums, artists } from '@/db/schema';
 import type { ShelfDb } from '@/db/types';
@@ -69,6 +69,9 @@ export function importBackup(db: ShelfDb, backup: Backup, mode: ImportMode, file
         return artistImages.get(mbid) ?? null;
       };
 
+      // Miejsca z kopii stają za płytami już ustawionymi na półce (przy zastąpieniu półka jest pusta).
+      const lastOrder = tx.select({ last: max(albums.shelfOrder) }).from(albums).get()?.last ?? 0;
+
       let added = 0;
       let skipped = 0;
       for (const a of backup.albums) {
@@ -105,6 +108,9 @@ export function importBackup(db: ShelfDb, backup: Backup, mode: ImportMode, file
             favorite: a.favorite ?? false,
             catalogNumber: a.catalogNumber ?? null,
             country: a.country ?? null,
+            // Bez miejsca w kopii – domyślnie (na końcu, gdy kolejność na półce jest już ustalona).
+            ...(a.shelfOrder != null ? { shelfOrder: lastOrder + a.shelfOrder } : {}),
+            spineColor: a.spineColor ?? null,
             artists: a.artists.map(({ artist: { image, ...artist }, joinPhrase }) => ({
               artist: { ...artist, imagePath: artistImage(artist.mbid, image) },
               joinPhrase,

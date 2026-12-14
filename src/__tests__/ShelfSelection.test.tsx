@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 
 import ShelfScreen from '@/app/index';
 import { getAlbum, listShelf } from '@/shelf/repository';
+import { seedSampleData } from '@/shelf/sampleData';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
@@ -128,4 +129,34 @@ test('w widoku „Artyści” przytrzymanie zaznacza płytę, a artysta jest wte
   await fireEvent(screen.getByRole('button', { name: 'Zespół Znajomych – Demo z piwnicy' }), 'longPress');
   expect(screen.getByText('Zaznaczono: 1')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Artysta: Zespół Znajomych' })).toBeNull();
+});
+
+test('„Przesuń” stawia zaznaczone płyty przed stukniętą i włącza „Moja kolejność”', async () => {
+  seedSampleData(db);
+  const [first, second] = listShelf(db);
+  const FIRST = `${first.artistCredit} – ${first.title}`;
+  const SECOND = `${second.artistCredit} – ${second.title}`;
+  await render(<ShelfScreen />);
+  const order = () =>
+    listShelf(db)
+      .filter((a) => a.shelfOrder != null)
+      .sort((a, b) => a.shelfOrder! - b.shelfOrder!)
+      .map((a) => a.title);
+  await fireEvent(screen.getByRole('button', { name: SECOND }), 'longPress');
+  await fireEvent.press(screen.getByRole('button', { name: 'Przesuń' }));
+  expect(screen.getByText('Przesuń: 1')).toBeOnTheScreen();
+  expect(screen.getByTestId('move-bar')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: FIRST }));
+  expect(screen.getByText('Przesunięto: 1 płyta')).toBeOnTheScreen();
+  expect(screen.queryByTestId('move-bar')).toBeNull();
+  const titles = order();
+  expect(titles.indexOf(second.title)).toBe(titles.indexOf(first.title) - 1);
+
+  await fireEvent(screen.getByRole('button', { name: SECOND }), 'longPress');
+  await fireEvent.press(screen.getByRole('button', { name: 'Przesuń' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Anuluj przesuwanie' }));
+  expect(screen.getByTestId('selection-bar')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Przesuń' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Na koniec' }));
+  expect(order().at(-1)).toBe(second.title);
 });

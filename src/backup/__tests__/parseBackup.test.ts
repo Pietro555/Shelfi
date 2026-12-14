@@ -39,7 +39,7 @@ test.each([
 });
 
 test('wersja 6 → nowsza wersja', () => {
-  expect(() => parseBackup(JSON.stringify({ ...valid, version: 6 }))).toThrow(
+  expect(() => parseBackup(JSON.stringify({ ...valid, version: 7 }))).toThrow(
     'Ta kopia pochodzi z nowszej wersji Shelfi.',
   );
 });
@@ -138,5 +138,24 @@ describe('kopia v5 (ulubione, numer katalogowy, kraj)', () => {
 
   test.each([{ favorite: 'tak' }, { catalogNumber: 5 }, { country: ['PL'] }])('zepsute pole %p → uszkodzony plik', (album) => {
     expect(() => parseBackup(v5(album))).toThrow('Uszkodzony plik kopii (płyta nr 1).');
+  });
+});
+
+describe('kopia v6 (miejsce na półce, kolor grzbietu)', () => {
+  const v6 = (album: object) => JSON.stringify({ ...valid, version: 6, albums: [{ ...valid.albums[0], ...album }] });
+
+  test('przyjmuje miejsce i kolor', () => {
+    expect(parseBackup(v6({ shelfOrder: 4, spineColor: '#a1b2c3' })).albums[0]).toMatchObject({
+      shelfOrder: 4,
+      spineColor: '#a1b2c3',
+    });
+  });
+
+  test('nieznany kolor nie psuje importu – zostanie policzony od nowa', () => {
+    expect(parseBackup(v6({ spineColor: 'czerwony' })).albums[0].spineColor).toBeNull();
+  });
+
+  test.each([{ shelfOrder: 'pierwsza' }, { shelfOrder: 1.5 }])('zepsute pole %p → uszkodzony plik', (album) => {
+    expect(() => parseBackup(v6(album))).toThrow('Uszkodzony plik kopii (płyta nr 1).');
   });
 });
