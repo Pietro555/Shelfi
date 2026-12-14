@@ -12,8 +12,13 @@ Bez uprzedniej pisemnej zgody właściciela zabronione jest:
   3. sprzedaż, wynajem, użyczanie i udostępnianie programu osobom trzecim;
   4. wykorzystywanie programu lub jego części w celach komercyjnych.
 
-Dozwolone jest instalowanie i używanie programu na własnych urządzeniach osób, którym właściciel go udostępnił,
-wyłącznie na własny użytek.
+Każdy może pobrać plik instalacyjny (APK) z oficjalnej strony wydań tego repozytorium
+(https://github.com/Pietro555/Shelfi/releases) oraz instalować i używać programu na własnych urządzeniach,
+wyłącznie na własny, niekomercyjny użytek. Wolno też podawać innym link do tej strony.
+
+Kod źródłowy jest publiczny wyłącznie do wglądu. Jego publikacja nie udziela żadnej licencji poza uprawnieniami,
+które Regulamin GitHub (GitHub Terms of Service) daje użytkownikom serwisu, tj. przeglądaniem repozytorium
+i tworzeniem jego kopii (fork) w serwisie GitHub.
 
 Program jest dostarczany „tak jak jest” (AS IS), bez jakichkolwiek gwarancji, wyraźnych ani dorozumianych.
 Właściciel nie odpowiada za szkody wynikłe z używania programu, w tym za utratę danych.
@@ -36,8 +41,12 @@ Without the prior written permission of the owner, you may not:
   3. sell, rent, lend or otherwise make the software available to third parties;
   4. use the software or any part of it for commercial purposes.
 
-Persons to whom the owner has provided the software may install and use it on their own devices
-for personal use only.
+Anyone may download the installation file (APK) from the official releases page of this repository
+(https://github.com/Pietro555/Shelfi/releases) and install and use the software on their own devices for
+personal, non-commercial use only. Sharing a link to that page is allowed.
+
+The source code is public for viewing only. Publishing it grants no license beyond the rights that the
+GitHub Terms of Service give to GitHub users, i.e. viewing the repository and forking it on GitHub.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL THE OWNER
 BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING LOSS OF DATA, ARISING FROM THE USE OF THE SOFTWARE.
