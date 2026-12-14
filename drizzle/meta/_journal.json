@@ -36,6 +36,13 @@
       "when": 1797266353189,
       "tag": "0004_first_omega_flight",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797282828409,
+      "tag": "0005_eager_kabuki",
+      "breakpoints": true
     }
   ]
 }
