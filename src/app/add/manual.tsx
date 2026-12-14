@@ -47,7 +47,8 @@ export default function ManualAddScreen() {
               title: saved?.title ?? values.title,
               artistCredit: saved?.artistCredit,
             });
-            router.back();
+            // Na listę także wtedy, gdy po drodze było wyszukiwanie po tytule.
+            router.dismissTo('/add/batch');
             return;
           }
           router.dismissTo('/');

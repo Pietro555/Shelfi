@@ -35,6 +35,8 @@ export default function BatchScreen() {
   };
   const manual = (item: BatchItem) =>
     router.push({ pathname: '/add/manual', params: { barcode: item.barcode, batchItem: item.id } });
+  const searchByTitle = (item: BatchItem) =>
+    router.push({ pathname: '/add', params: { unmatched: item.barcode, batchItem: item.id } });
   const retry = (item: BatchItem) =>
     item.candidate
       ? batchStore.set(item.id, { status: 'found', candidate: item.candidate })
@@ -62,7 +64,9 @@ export default function BatchScreen() {
         <Text style={styles.muted}>Szukam jeszcze: {summary.searching}. Możesz już dodawać znalezione.</Text>
       ) : null}
       {summary.needsChoice > 0 ? (
-        <Text style={styles.muted}>Do decyzji: {summary.needsChoice} (wybierz wydanie, dodaj ręcznie albo pomiń).</Text>
+        <Text style={styles.muted}>
+          Do decyzji: {summary.needsChoice} (wybierz wydanie, szukaj po tytule, dodaj ręcznie albo pomiń).
+        </Text>
       ) : null}
     </View>
   );
@@ -113,6 +117,9 @@ export default function BatchScreen() {
               icon="list-outline"
               onPress={() => setOpenId(openId === item.id ? null : item.id)}
             />
+          ) : null}
+          {item.status === 'none' || item.status === 'many' ? (
+            <Button label="Szukaj po tytule" variant="secondary" icon="search" onPress={() => searchByTitle(item)} />
           ) : null}
           {item.status === 'none' || item.status === 'many' ? (
             <Button label="Dodaj ręcznie" variant="secondary" icon="create-outline" onPress={() => manual(item)} />
