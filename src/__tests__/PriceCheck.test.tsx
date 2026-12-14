@@ -15,7 +15,7 @@ test('„Sprawdź cenę” rozwija wybór sklepów, wybór otwiera link', async 
   expect(screen.getByLabelText('Sprawdź cenę w Winylownia')).toBeTruthy();
   expect(screen.getByLabelText('Sprawdź cenę w Discogs')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Sprawdź cenę w Empik'));
-  expect(open).toHaveBeenCalledWith('https://www.empik.com/szukaj/produkt?q=The%20Beatles%20Abbey%20Road');
+  expect(open).toHaveBeenCalledWith('https://www.empik.com/szukaj/produkt?q=The%20Beatles%20Abbey%20Road%20winyl');
 
   await fireEvent.press(screen.getByText('Sprawdź cenę'));
   expect(screen.queryByLabelText('Sprawdź cenę w Empik')).toBeNull();
