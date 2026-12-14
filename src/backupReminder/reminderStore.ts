@@ -1,11 +1,6 @@
-import type { KeyValueStore } from '@/theme/themeStorage';
+import { defaultKvStore, type KeyValueStore } from '@/settings/kvStore';
 
-/** Magazyn ustawień przypomnienia (`expo-sqlite/kv-store`, jak motyw); `null`, gdy niedostępny. */
+/** Magazyn ustawień przypomnienia (`expo-sqlite/kv-store`); `null`, gdy niedostępny. */
 export function reminderStore(): KeyValueStore | null {
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require('expo-sqlite/kv-store').Storage as KeyValueStore;
-  } catch {
-    return null;
-  }
+  return defaultKvStore();
 }
