@@ -23,7 +23,8 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 - **Statystyki** – liczba płyt i artystów, podział na formaty i dekady, najczęstsi artyści.
 - **Uzupełnij dane płyt** – dociągnięcie brakujących okładek, zdjęć, gatunków i linków do odsłuchu dla płyt z półki.
 - **Kopia zapasowa** – cała kolekcja z okładkami w jednym pliku (zapis w folderze lub udostępnienie),
-  przeniesienie na inny telefon i opcjonalne przypomnienie o zrobieniu kopii.
+  przeniesienie na inny telefon, automatyczna kopia do wybranego folderu (z limitem starszych kopii)
+  i opcjonalne przypomnienie o zrobieniu kopii.
 - **Pamięć** – ile miejsca zajmują dane Shelfi i zwalnianie go według kategorii.
 - **Aktualizacje** – raz na dobę sprawdzenie, czy w GitHub Releases jest nowsza wersja, z linkiem do pobrania.
 - **Wygląd** – motyw automatyczny (jak system), jasny, ciemny i różowy.

@@ -1,9 +1,12 @@
 import { File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Stack } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
+import { AutoBackupCard } from '@/autoBackup/AutoBackupCard';
+import { pickAutoBackupFolder, runDeviceAutoBackup } from '@/autoBackup/autoBackupNative';
+import { safName } from '@/autoBackup/safNames';
 import { saveBackupToFolder, saveImageBase64, writeBackupFile } from '@/backup/backupFiles';
 import { importBackup, type ImportMode } from '@/backup/importBackup';
 import { BackupFormatError, parseBackup } from '@/backup/parseBackup';
@@ -31,6 +34,7 @@ export default function BackupScreen() {
   const db = useDb();
   const [busy, setBusy] = useState<Busy>(null);
   const [message, setMessage] = useState<ActionResult<Action> | null>(null);
+  const store = useMemo(() => (Platform.OS === 'web' ? null : reminderStore()), []);
 
   if (Platform.OS === 'web') {
     return (
@@ -80,7 +84,7 @@ export default function BackupScreen() {
         return null;
       }
       backupDone();
-      return `Kopia zapisana na telefonie (${decodeURIComponent(saved.uri.split('/').pop() ?? '')}). Płyty w kopii: ${saved.count}.`;
+      return `Kopia zapisana na telefonie (${safName(saved.uri)}). Płyty w kopii: ${saved.count}.`;
     });
 
   const doImport = (backup: Backup, mode: ImportMode) =>
@@ -129,6 +133,18 @@ export default function BackupScreen() {
   return (
     <ScrollView contentContainerStyle={[styles.content, bottomPadding]}>
       <Stack.Screen options={{ title: 'Kopia zapasowa' }} />
+
+      {store ? (
+        <AutoBackupCard
+          store={store}
+          pickFolder={pickAutoBackupFolder}
+          runNow={async () => {
+            const result = await runDeviceAutoBackup(db, store, { force: true });
+            if (result.kind === 'done') void refreshBackupReminder(db, store);
+            return result;
+          }}
+        />
+      ) : null}
 
       <View style={styles.card}>
         <Text style={styles.section}>Eksport</Text>

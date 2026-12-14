@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useMemo } from 'react';
 
+import { useAutoBackup } from '@/autoBackup/useAutoBackup';
 import { useBackupReminder } from '@/backupReminder/useBackupReminder';
 import { DbProvider } from '@/db/DbProvider';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
@@ -22,6 +23,7 @@ function ThemedStack() {
   const theme = useTheme();
   const { colors } = theme;
   useBackupReminder();
+  useAutoBackup();
   useStartupUpdateCheck();
 
   // Tło pod ekranami (np. przy przejściach i klawiaturze) – bez białego błysku w ciemnym motywie.
