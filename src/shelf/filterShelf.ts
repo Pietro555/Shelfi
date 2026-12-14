@@ -18,6 +18,8 @@ export interface ShelfFilter {
   decade: ShelfDecade | null;
   sort: ShelfSort;
   view: ShelfView;
+  /** Tylko płyty z serduszkiem. */
+  favoritesOnly: boolean;
 }
 
 export const DEFAULT_FILTER: ShelfFilter = {
@@ -27,6 +29,7 @@ export const DEFAULT_FILTER: ShelfFilter = {
   decade: null,
   sort: 'artist',
   view: 'grid',
+  favoritesOnly: false,
 };
 
 export const SORT_LABEL: Record<ShelfSort, string> = {
@@ -150,7 +153,7 @@ function matchQueryFuzzy(p: Prepared, words: FuzzyWord[]): 'album' | string | nu
 }
 
 /**
- * Wyszukiwanie (każde słowo w tytule, u artysty lub w jednym utworze), filtry formatu, gatunku i dekady
+ * Wyszukiwanie (każde słowo w tytule, u artysty lub w jednym utworze), filtry ulubionych, formatu, gatunku i dekady
  * oraz sortowanie – offline, na liście z półki.
  */
 export function filterShelf(items: ShelfItem[], f: ShelfFilter): ShelfHit[] {
@@ -159,6 +162,7 @@ export function filterShelf(items: ShelfItem[], f: ShelfFilter): ShelfHit[] {
   const hits: ShelfHit[] = [];
   const candidates: { item: ShelfItem; p: Prepared }[] = [];
   for (const item of items) {
+    if (f.favoritesOnly && !item.favorite) continue;
     if (f.format !== 'ALL' && item.format !== f.format) continue;
     if (f.decade === 'NONE' && item.year != null) continue;
     if (typeof f.decade === 'number' && (item.year == null || decadeOf(item.year) !== f.decade)) continue;
@@ -220,13 +224,14 @@ export function activeFilterCount(f: ShelfFilter): number {
   return filterSummaryParts(f).length;
 }
 
-/** „Winyl · rock · lata 90.” – opis zwiniętego panelu filtrów; pusty, gdy wszystko domyślne. */
+/** „Ulubione · Winyl · rock · lata 90.” – opis zwiniętego panelu filtrów; pusty, gdy wszystko domyślne. */
 export function filterSummary(f: ShelfFilter): string {
   return filterSummaryParts(f).join(' · ');
 }
 
 function filterSummaryParts(f: ShelfFilter): string[] {
   const parts: string[] = [];
+  if (f.favoritesOnly) parts.push('Ulubione');
   if (f.format !== 'ALL') parts.push(FORMAT_FILTER_LABEL[f.format]);
   if (f.genre !== null) parts.push(f.genre);
   if (f.decade === 'NONE') parts.push('Bez roku');

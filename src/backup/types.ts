@@ -27,16 +27,21 @@ export interface BackupAlbum {
   /** Od wersji 4: obroty winyla i czy są szacowane (brak = null / false). */
   speed?: VinylSpeed | null;
   speedGuessed?: boolean;
+  /** Od wersji 5: serduszko, numer katalogowy i kraj wydania (brak = nie ulubiona / null). */
+  favorite?: boolean;
+  catalogNumber?: string | null;
+  country?: string | null;
   artists: { artist: BackupArtist; joinPhrase: string | null }[];
   /** Od wersji 4 utwór może mieć `side` (strona winyla). */
   tracks: TrackInput[];
 }
 
 /** Plik kopii zapasowej Shelfi: jeden JSON z danymi i obrazami w base64. Wersja 2 dodaje kolor i zdjęcie płyty,
- * wersja 3 gatunki i linki do odsłuchu, wersja 4 format „Inne”, obroty i strony winyla. */
+ * wersja 3 gatunki i linki do odsłuchu, wersja 4 format „Inne”, obroty i strony winyla,
+ * wersja 5 ulubione, numer katalogowy i kraj wydania. */
 export interface Backup {
   app: 'shelfi';
-  version: 1 | 2 | 3 | 4;
+  version: 1 | 2 | 3 | 4 | 5;
   exportedAt: string;
   albums: BackupAlbum[];
 }

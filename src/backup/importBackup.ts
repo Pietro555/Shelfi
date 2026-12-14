@@ -102,6 +102,9 @@ export function importBackup(db: ShelfDb, backup: Backup, mode: ImportMode, file
             youtubeUrl: a.youtubeUrl ?? null,
             speed: a.speed ?? null,
             speedGuessed: a.speedGuessed ?? false,
+            favorite: a.favorite ?? false,
+            catalogNumber: a.catalogNumber ?? null,
+            country: a.country ?? null,
             artists: a.artists.map(({ artist: { image, ...artist }, joinPhrase }) => ({
               artist: { ...artist, imagePath: artistImage(artist.mbid, image) },
               joinPhrase,

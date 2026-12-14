@@ -89,3 +89,10 @@ test('„Artyści” przełącza widok', async () => {
   await fireEvent.press(screen.getByText('Artyści'));
   expect(onChange).toHaveBeenCalledWith({ ...value, view: 'artists' });
 });
+
+test('chip „Tylko ulubione” włącza i wyłącza filtr ulubionych', async () => {
+  const onChange = jest.fn();
+  await renderToolbar({ onChange });
+  await fireEvent.press(screen.getByText('♥ Tylko ulubione'));
+  expect(onChange).toHaveBeenLastCalledWith({ ...value, favoritesOnly: true });
+});

@@ -39,7 +39,7 @@ function seed() {
 
 test('eksport zawiera wszystkie albumy z polami, artystami i utworami', async () => {
   const backup = await exportBackup(seed(), async () => 'QkFTRTY0', new Date('2026-12-12T10:00:00Z'));
-  expect(backup).toMatchObject({ app: 'shelfi', version: 4, exportedAt: '2026-12-12T10:00:00.000Z' });
+  expect(backup).toMatchObject({ app: 'shelfi', version: 5, exportedAt: '2026-12-12T10:00:00.000Z' });
   expect(backup.albums).toHaveLength(2);
   const abbey = backup.albums.find((a) => a.title === 'Abbey Road')!;
   expect(abbey).toMatchObject({
@@ -154,4 +154,25 @@ test('obroty i strony winyla trafiają do kopii (v4); utwór bez strony bez pola
     { discNo: 1, side: 'A', position: 1, title: 'A1', lengthMs: null },
     { discNo: 1, position: 2, title: 'Bez strony', lengthMs: null },
   ]);
+});
+
+test('ulubione, numer katalogowy i kraj trafiają do kopii (v5)', async () => {
+  const db = createTestDb();
+  addAlbum(db, {
+    source: 'MUSICBRAINZ',
+    title: 'Fav',
+    favorite: true,
+    catalogNumber: 'PCS 7088',
+    country: 'GB',
+    artists: [{ artist: { name: 'X' } }],
+    tracks: [],
+  });
+  addAlbum(db, { source: 'MANUAL', title: 'Zwykła', artists: [{ artist: { name: 'Y' } }], tracks: [] });
+  const albums = (await exportBackup(db, async () => null)).albums;
+  expect(albums.find((a) => a.title === 'Fav')).toMatchObject({
+    favorite: true,
+    catalogNumber: 'PCS 7088',
+    country: 'GB',
+  });
+  expect(albums.find((a) => a.title === 'Zwykła')).toMatchObject({ favorite: false, catalogNumber: null, country: null });
 });

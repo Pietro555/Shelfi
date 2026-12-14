@@ -43,6 +43,13 @@
       "when": 1797282828409,
       "tag": "0005_eager_kabuki",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797284035948,
+      "tag": "0006_bored_boomer",
+      "breakpoints": true
     }
   ]
 }

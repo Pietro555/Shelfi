@@ -43,6 +43,11 @@ const VIEWS: { value: ShelfView; label: string }[] = [
   { value: 'artists', label: 'Artyści' },
 ];
 
+const FAVORITES: { value: 'ALL' | 'FAV'; label: string }[] = [
+  { value: 'ALL', label: 'Wszystkie płyty' },
+  { value: 'FAV', label: '♥ Tylko ulubione' },
+];
+
 const SORTS = (Object.keys(SORT_LABEL) as ShelfSort[]).map((value) => ({ value, label: SORT_LABEL[value] }));
 
 /**
@@ -68,7 +73,7 @@ export function ShelfSearch({ query, onChange }: { query: string; onChange: (que
 }
 
 /**
- * Widok półki, liczba płyt i zwijany panel: format, gatunek, dekada, sortowanie.
+ * Widok półki, liczba płyt i zwijany panel: ulubione, format, gatunek, dekada, sortowanie.
  * Zaznaczenie zmienia tylko kolor, więc nic nie skacze.
  */
 export function ShelfToolbar({
@@ -125,6 +130,13 @@ export function ShelfToolbar({
       ) : null}
       {expanded ? (
         <View style={styles.panel}>
+          <Section label="Ulubione">
+            <Chips
+              options={FAVORITES}
+              selected={value.favoritesOnly ? 'FAV' : 'ALL'}
+              onSelect={(v) => onChange({ ...value, favoritesOnly: v === 'FAV' })}
+            />
+          </Section>
           <Section label="Format">
             <Chips options={FORMATS} selected={value.format} onSelect={(format) => onChange({ ...value, format })} />
           </Section>

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FORMAT_LABEL } from '../albumMeta';
 import type { AlbumDetails } from '../types';
 import { ArtistAvatar } from './ArtistAvatar';
+import { releaseInfoLine, totalDuration } from '@/details/releaseInfo';
 import { CoverWithDisc } from '@/disc/CoverWithDisc';
 import { ListenButtons } from '@/listen/ListenButtons';
 import { listenLinks } from '@/listen/listenLinks';
@@ -22,6 +23,8 @@ interface Props {
   actions?: React.ReactNode;
   /** Stuknięcie w artystę (ekran artysty); brak – artysta jako zwykły tekst (np. podgląd przed dodaniem). */
   onArtistPress?: () => void;
+  /** Przełączenie serduszka (nowa wartość); brak – bez serduszka (podgląd przed dodaniem). */
+  onToggleFavorite?: (favorite: boolean) => void;
 }
 
 /** Czas utworu w formacie m:ss. */
@@ -52,11 +55,13 @@ export function trackGroups(
   });
 }
 
-export function AlbumDetailsView({ album, onDelete, actions, onArtistPress }: Props) {
+export function AlbumDetailsView({ album, onDelete, actions, onArtistPress, onToggleFavorite }: Props) {
   const styles = useThemedStyles(makeStyles);
   const groups = trackGroups(album.tracks);
   const speed = album.format === 'VINYL' && album.speed ? `${album.speed} obr./min` : null;
   const meta = [album.year, album.label, FORMAT_LABEL[album.format], speed].filter(Boolean).join(' · ');
+  const release = releaseInfoLine(album);
+  const total = totalDuration(album.tracks);
   const bios = album.artists.filter((a) => a.bio);
   const links = listenLinks(album);
   // Dolny margines na pasek nawigacji systemu (Android edge-to-edge), żeby nic go nie zasłaniał.
@@ -82,6 +87,7 @@ export function AlbumDetailsView({ album, onDelete, actions, onArtistPress }: Pr
           <Text style={styles.artist}>{album.artistCredit}</Text>
         )}
         {meta ? <Text style={styles.meta}>{meta}</Text> : null}
+        {release ? <Text style={styles.meta}>{release}</Text> : null}
         {speed && album.speedGuessed ? (
           <Text style={styles.note}>Obroty szacowane – mogą być nieprawidłowe.</Text>
         ) : null}
@@ -94,6 +100,22 @@ export function AlbumDetailsView({ album, onDelete, actions, onArtistPress }: Pr
             ))}
           </View>
         ) : null}
+        {onToggleFavorite ? (
+          <Pressable
+            style={[styles.favorite, album.favorite && styles.favoriteOn]}
+            onPress={() => onToggleFavorite(!album.favorite)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={album.favorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
+          >
+            <Ionicons
+              name={album.favorite ? 'heart' : 'heart-outline'}
+              size={18}
+              style={album.favorite ? styles.favoriteIconOn : styles.favoriteText}
+            />
+            <Text style={styles.favoriteText}>{album.favorite ? 'Ulubiona' : 'Dodaj do ulubionych'}</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       {actions}
@@ -101,7 +123,10 @@ export function AlbumDetailsView({ album, onDelete, actions, onArtistPress }: Pr
       <ListenButtons links={links} />
       <PriceCheck album={album} />
 
-      <Text style={styles.section}>Utwory</Text>
+      <View style={styles.sectionRow}>
+        <Text style={styles.section}>Utwory</Text>
+        {total ? <Text style={styles.total}>Łącznie {total}</Text> : null}
+      </View>
       <View style={styles.card}>
         {album.tracks.map((t, i) => (
           <View key={`${t.discNo}-${t.position}`}>
@@ -168,6 +193,22 @@ const makeStyles = (t: Theme) =>
       marginBottom: 6,
       marginLeft: 4,
     },
+    sectionRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+    total: { color: t.colors.textMuted, fontSize: 13, fontVariant: ['tabular-nums'], marginRight: 4 },
+    favorite: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginTop: 10,
+      paddingHorizontal: 14,
+      paddingVertical: 6,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+    },
+    favoriteOn: { borderColor: t.colors.accent },
+    favoriteText: { color: t.colors.text, fontSize: 14 },
+    favoriteIconOn: { color: t.colors.accent },
     card: {
       backgroundColor: t.colors.surface,
       borderRadius: t.radius.l,

@@ -19,7 +19,7 @@ const items: ShelfItem[] = [
   item('none', 'Bez roku', 'Anonim', null, 4),
 ];
 
-const all: ShelfFilter = { query: '', format: 'ALL', genre: null, decade: null, sort: 'artist', view: 'grid' };
+const all: ShelfFilter = { query: '', format: 'ALL', genre: null, decade: null, sort: 'artist', view: 'grid', favoritesOnly: false };
 const ids = (r: ShelfItem[]) => r.map((i) => i.id);
 
 test('puste zapytanie i ALL zwracają wszystko w kolejności artysty', () => {
@@ -127,4 +127,10 @@ describe('literówki na półce', () => {
   test('filtry działają też dla podobnych', () => {
     expect(ids(filterShelf(items, { ...all, query: 'beatels', format: 'VINYL' }))).toEqual(['help']);
   });
+});
+
+test('tylko ulubione: płyty z serduszkiem', () => {
+  const fav = { ...items[0], id: 'fav', favorite: true };
+  const result = filterShelf([fav, ...items], { ...all, favoritesOnly: true });
+  expect(result.map((r) => r.id)).toEqual(['fav']);
 });

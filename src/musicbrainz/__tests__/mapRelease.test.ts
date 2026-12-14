@@ -1,6 +1,6 @@
 import full from '../__fixtures__/release-full.json';
 import minimal from '../__fixtures__/release-minimal.json';
-import { mapRelease } from '../mapRelease';
+import { mapCandidate, mapRelease } from '../mapRelease';
 
 test('mapRelease (pełny): utwory z discNo, czasy, artyści, grupa, wytwórnia, kod', () => {
   const album = mapRelease(full);
@@ -110,4 +110,20 @@ test('mapRelease: obroty szacowane – 7" → 45, opis „45 RPM” → 45, inny
 
 test('mapRelease: obroty tylko dla winyla', () => {
   expect(mapRelease(full)).toMatchObject({ speed: null, speedGuessed: false });
+});
+
+test('mapRelease: numer katalogowy i kraj wydania; brak w MB → pusty tekst (sprawdzone)', () => {
+  expect(mapRelease(full)).toMatchObject({ catalogNumber: 'SHDW 411', country: 'GB' });
+  expect(mapRelease(minimal)).toMatchObject({ catalogNumber: '', country: '' });
+});
+
+test('mapRelease: pierwszy niepusty numer katalogowy, „[none]” to brak numeru', () => {
+  const release = (labelInfo: unknown[]) => mapRelease({ id: 'r', 'label-info': labelInfo });
+  expect(release([{ 'catalog-number': '[none]' }, { 'catalog-number': ' 123-4 ' }]).catalogNumber).toBe('123-4');
+  expect(release([{ 'catalog-number': '[none]' }]).catalogNumber).toBe('');
+});
+
+test('mapCandidate: numer katalogowy wydania na liście', () => {
+  expect(mapCandidate({ id: 'r', 'label-info': [{ 'catalog-number': 'PCS 7088' }] }).catalogNumber).toBe('PCS 7088');
+  expect(mapCandidate({ id: 'r' }).catalogNumber).toBeNull();
 });

@@ -11,6 +11,7 @@ const candidate: ReleaseCandidate = {
   year: 1987,
   country: 'XE',
   label: 'Parlophone',
+  catalogNumber: 'CDP 7 46446 2',
   barcode: null,
   formats: ['CD'],
   trackCount: 17,
@@ -21,7 +22,7 @@ test('SearchResults pokazuje meta i wybór', async () => {
   const onSelect = jest.fn();
   await render(<SearchResults results={[candidate]} onSelect={onSelect} onManual={jest.fn()} />);
   expect(screen.getByText('The Beatles')).toBeOnTheScreen();
-  expect(screen.getByText('1987 · XE · CD · Parlophone')).toBeOnTheScreen();
+  expect(screen.getByText('1987 · Europa · CD · Parlophone · Nr kat. CDP 7 46446 2')).toBeOnTheScreen();
   await fireEvent.press(screen.getByText('Abbey Road'));
   expect(onSelect).toHaveBeenCalledWith('rel-1');
 });

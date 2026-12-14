@@ -112,6 +112,7 @@ test('mapuje kandydata: tytuł, artistCredit z joinphrase, rok, kraj, wytwórnia
     year: 1970,
     country: 'US',
     label: null,
+    catalogNumber: null,
     barcode: null,
     formats: ['CD', 'CD'],
     trackCount: 13,

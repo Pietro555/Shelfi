@@ -41,7 +41,7 @@ test('kilka wydań: lista do wyboru, podgląd wraca do artysty', async () => {
   await flush();
   expect(mockBrowse).toHaveBeenCalledWith('rg-met');
   expect(screen.getByText('Wybierz wydanie, które masz (2).')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByText('2003 · US · 12" Vinyl'));
+  await fireEvent.press(screen.getByText('2003 · USA · 12" Vinyl'));
   expect(router.push).toHaveBeenCalledWith({
     pathname: '/add/release/[mbid]',
     params: { mbid: 'lp', artist: 'Linkin Park' },

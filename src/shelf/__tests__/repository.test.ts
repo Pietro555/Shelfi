@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { createTestDb } from '@/db/testing/testDb';
 import type { ShelfDb } from '@/db/types';
 
-import { addAlbum, deleteAlbum, findAlbumByBarcode, getAlbum, listShelf, updateAlbum } from '../repository';
+import { addAlbum, deleteAlbum, findAlbumByBarcode, getAlbum, listShelf, setFavorite, updateAlbum } from '../repository';
 import { DuplicateAlbumError, type NewAlbum } from '../types';
 
 function sampleAlbum(overrides: Partial<NewAlbum> = {}): NewAlbum {
@@ -556,5 +556,35 @@ describe('winyl: strony i obroty, format Inne', () => {
     expect(album.tracks[0].side).toBe('C');
     updateAlbum(db, id, { ...edit, speed: null });
     expect(getAlbum(db, id)).toMatchObject({ speed: null, speedGuessed: false });
+  });
+});
+
+describe('ulubione i dane wydania', () => {
+  test('addAlbum zapisuje ulubione, numer katalogowy i kraj; getAlbum i listShelf je zwracają', () => {
+    const id = addAlbum(db, sampleAlbum({ favorite: true, catalogNumber: 'PCS 7088', country: 'GB' }));
+    expect(getAlbum(db, id)).toMatchObject({ favorite: true, catalogNumber: 'PCS 7088', country: 'GB' });
+    expect(listShelf(db)[0].favorite).toBe(true);
+  });
+
+  test('bez tych pól: nie ulubiona, numer i kraj null (nie sprawdzano)', () => {
+    const id = addAlbum(db, sampleAlbum());
+    expect(getAlbum(db, id)).toMatchObject({ favorite: false, catalogNumber: null, country: null });
+  });
+
+  test('setFavorite przełącza serduszko i ustawia znacznik zmiany', () => {
+    const id = addAlbum(db, sampleAlbum(), 1000);
+    setFavorite(db, id, true, 5000);
+    expect(getAlbum(db, id)).toMatchObject({ favorite: true, updatedAt: 5000 });
+    setFavorite(db, id, false, 6000);
+    expect(getAlbum(db, id)).toMatchObject({ favorite: false, updatedAt: 6000 });
+  });
+
+  test('updateAlbum zmienia numer i kraj, gdy podane; pominięte zostają', () => {
+    const id = addAlbum(db, sampleAlbum({ catalogNumber: 'A1', country: 'PL', favorite: true }));
+    const base = { title: 'Abbey Road', year: 1969, label: null, notes: null, format: 'CD' as const };
+    updateAlbum(db, id, base);
+    expect(getAlbum(db, id)).toMatchObject({ catalogNumber: 'A1', country: 'PL', favorite: true });
+    updateAlbum(db, id, { ...base, catalogNumber: 'B2', country: null });
+    expect(getAlbum(db, id)).toMatchObject({ catalogNumber: 'B2', country: null, favorite: true });
   });
 });

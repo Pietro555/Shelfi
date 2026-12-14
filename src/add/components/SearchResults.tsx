@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlatList, Image, Pressable, StyleSheet, View } from 'react-native';
 
+import { countryName } from '@/details/releaseInfo';
 import type { ReleaseCandidate } from '@/musicbrainz/types';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { Theme } from '@/theme/themes';
@@ -21,8 +22,10 @@ interface Props {
   ownedGroups?: Set<string>;
 }
 
+/** „1987 · Europa · CD · Parlophone · Nr kat. CDP 7 46446 2” – dane do rozróżniania wydań. */
 export function candidateMeta(c: ReleaseCandidate): string {
-  return [c.year, c.country, c.formats.join(' + ') || null, c.label].filter(Boolean).join(' · ');
+  const catalog = c.catalogNumber ? `Nr kat. ${c.catalogNumber}` : null;
+  return [c.year, countryName(c.country), c.formats.join(' + ') || null, c.label, catalog].filter(Boolean).join(' · ');
 }
 
 /** Lista wydań znalezionych w MusicBrainz. */

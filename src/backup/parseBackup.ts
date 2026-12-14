@@ -39,7 +39,7 @@ export function parseBackup(text: string): Backup {
   if (typeof data.version !== 'number' || !Number.isInteger(data.version) || data.version < 1) {
     throw new BackupFormatError(NOT_BACKUP);
   }
-  if (data.version > 4) {
+  if (data.version > 5) {
     throw new BackupFormatError('Ta kopia pochodzi z nowszej wersji Shelfi.');
   }
   data.albums.forEach((album, i) => {
@@ -50,6 +50,9 @@ export function parseBackup(text: string): Backup {
       (album.source === 'MUSICBRAINZ' || album.source === 'MANUAL') &&
       (album.format === 'CD' || album.format === 'VINYL' || album.format === 'OTHER') &&
       (album.speedGuessed === undefined || typeof album.speedGuessed === 'boolean') &&
+      (album.favorite === undefined || typeof album.favorite === 'boolean') &&
+      isOptionalString(album.catalogNumber) &&
+      isOptionalString(album.country) &&
       typeof album.addedAt === 'number' &&
       isImage(album.cover) &&
       (album.disc === undefined || isImage(album.disc)) &&
@@ -74,6 +77,8 @@ export function parseBackup(text: string): Backup {
   });
   return data as unknown as Backup;
 }
+
+const isOptionalString = (v: unknown) => v == null || typeof v === 'string';
 
 /** Brak albo adres https (link otwierany przyciskiem – nic innego nie przechodzi). */
 function isOptionalHttpsUrl(value: unknown): boolean {

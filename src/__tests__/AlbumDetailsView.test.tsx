@@ -13,6 +13,9 @@ function album(overrides: Partial<AlbumDetails> = {}): AlbumDetails {
     year: 1969,
     label: 'Apple',
     barcode: null,
+    favorite: false,
+    catalogNumber: null,
+    country: null,
     format: 'CD',
     source: 'MUSICBRAINZ',
     coverPath: null,
@@ -171,4 +174,33 @@ describe('winyl: strony i obroty', () => {
     await render(<AlbumDetailsView album={album({ format: 'OTHER' })} />);
     expect(screen.getByText('1969 · Apple · Inne')).toBeOnTheScreen();
   });
+});
+
+test('dane wydania: numer katalogowy i kraj po polsku, łączny czas utworów', async () => {
+  await render(
+    <AlbumDetailsView
+      album={album({
+        catalogNumber: 'PCS 7088',
+        country: 'GB',
+        tracks: [
+          { discNo: 1, side: null, position: 1, title: 'A', lengthMs: 185000 },
+          { discNo: 1, side: null, position: 2, title: 'B', lengthMs: 60000 },
+        ],
+      })}
+    />,
+  );
+  expect(screen.getByText('Nr kat. PCS 7088 · Wielka Brytania')).toBeOnTheScreen();
+  expect(screen.getByText('Łącznie 4:05')).toBeOnTheScreen();
+});
+
+test('serduszko: bez onToggleFavorite go nie ma, z nim przełącza ulubione', async () => {
+  const onToggle = jest.fn();
+  const view = await render(<AlbumDetailsView album={album()} />);
+  expect(screen.queryByRole('button', { name: /ulubion/ })).toBeNull();
+  await view.rerender(<AlbumDetailsView album={album()} onToggleFavorite={onToggle} />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Dodaj do ulubionych' }));
+  expect(onToggle).toHaveBeenCalledWith(true);
+  await view.rerender(<AlbumDetailsView album={album({ favorite: true })} onToggleFavorite={onToggle} />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Usuń z ulubionych' }));
+  expect(onToggle).toHaveBeenLastCalledWith(false);
 });

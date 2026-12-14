@@ -69,3 +69,8 @@ test('filterSummary: krótki opis aktywnych filtrów', () => {
   );
   expect(filterSummary({ ...DEFAULT_FILTER, decade: 'NONE', sort: 'added' })).toBe('Bez roku · Ostatnio dodane');
 });
+
+test('„Tylko ulubione” liczy się jako filtr i trafia do podsumowania', () => {
+  expect(activeFilterCount({ ...DEFAULT_FILTER, favoritesOnly: true })).toBe(1);
+  expect(filterSummary({ ...DEFAULT_FILTER, favoritesOnly: true, format: 'CD' })).toBe('Ulubione · CD');
+});

@@ -48,7 +48,7 @@ export interface MbRelease {
   barcode?: string | null;
   'artist-credit'?: MbArtistCredit[];
   'release-group'?: { id?: string };
-  'label-info'?: { label?: { name?: string } | null }[];
+  'label-info'?: { 'catalog-number'?: string | null; label?: { name?: string } | null }[];
   media?: MbMedium[];
   'track-count'?: number;
   genres?: MbGenre[];
@@ -63,6 +63,8 @@ export interface ReleaseCandidate {
   year: number | null;
   country: string | null;
   label: string | null;
+  /** Numer katalogowy (pierwszy z wytwórni); brak/null = nie ma. */
+  catalogNumber?: string | null;
   barcode: string | null;
   formats: string[];
   trackCount: number;

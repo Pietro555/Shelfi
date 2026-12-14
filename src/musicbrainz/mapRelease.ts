@@ -49,6 +49,15 @@ function firstLabel(release: MbRelease): string | null {
   return release['label-info']?.find((li) => li.label?.name)?.label?.name ?? null;
 }
 
+/** Pierwszy prawdziwy numer katalogowy wydania („[none]” w MB oznacza brak numeru) albo null. */
+export function firstCatalogNumber(release: Pick<MbRelease, 'label-info'>): string | null {
+  for (const li of release['label-info'] ?? []) {
+    const value = li['catalog-number']?.trim();
+    if (value && value.toLowerCase() !== '[none]') return value;
+  }
+  return null;
+}
+
 export function thumbnailUrl(mbid: string): string {
   return `https://coverartarchive.org/release/${mbid}/front-250`;
 }
@@ -63,6 +72,7 @@ export function mapCandidate(release: MbRelease): ReleaseCandidate {
     year: yearFromDate(release.date),
     country: release.country ?? null,
     label: firstLabel(release),
+    catalogNumber: firstCatalogNumber(release),
     barcode: release.barcode || null,
     formats: media.map((m) => m.format ?? 'Nieznany nośnik'),
     trackCount: release['track-count'] ?? media.reduce((sum, m) => sum + (m['track-count'] ?? 0), 0),
@@ -86,6 +96,9 @@ export function mapRelease(json: unknown): NewAlbum {
     year: yearFromDate(release.date),
     label: firstLabel(release),
     barcode: release.barcode || null,
+    // Pusty tekst = sprawdzone, MB nie ma danych (uzupełnianie nie pyta ponownie).
+    catalogNumber: firstCatalogNumber(release) ?? '',
+    country: release.country || '',
     format,
     discColor: isVinyl ? guessDiscColor(release.disambiguation) : null,
     speed: isVinyl ? guessSpeed(release) : null,
