@@ -329,7 +329,11 @@ function Spine({
           },
         ]}
       >
-        <Text style={[styles.text, vinyl && styles.textSmall]} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+        <Text
+          style={[styles.text, vinyl && styles.textSmall]}
+          numberOfLines={1}
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
+        >
           {vinyl ? (
             <>
               <Text style={styles.artist}>{item.artistCredit}</Text> · {item.title}
