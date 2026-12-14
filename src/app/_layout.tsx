@@ -62,6 +62,7 @@ function ThemedStack() {
         <Stack.Screen name="album/[id]/edit" options={{ title: 'Edytuj album' }} />
         <Stack.Screen name="add/index" options={{ title: 'Dodaj płytę' }} />
         <Stack.Screen name="add/release/[mbid]" options={{ title: 'Płyta' }} />
+        <Stack.Screen name="add/edition/[group]" options={{ title: 'Wybierz wydanie' }} />
         <Stack.Screen name="add/manual" options={{ title: 'Dodaj ręcznie' }} />
         <Stack.Screen name="add/scan" options={{ title: 'Skanuj kod' }} />
         <Stack.Screen name="add/batch" options={{ title: 'Lista skanów' }} />

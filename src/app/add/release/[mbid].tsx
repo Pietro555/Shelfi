@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { loadExtras } from '@/add/releaseExtras';
+import { findSameAlbum, sameAlbumLabel } from '@/add/sameAlbum';
 import { withScannedBarcode } from '@/add/scannedBarcode';
 import { extrasDeps, loadRelease } from '@/add/services';
 import { useReleasePreview } from '@/add/useReleasePreview';
@@ -21,7 +22,8 @@ import { Text } from '@/ui/Text';
 export default function ReleasePreviewScreen() {
   const styles = useThemedStyles(makeStyles);
   // `barcode` – zeskanowany kod spoza MusicBrainz, zapisywany przy wydaniu bez własnego kodu.
-  const { mbid, barcode } = useLocalSearchParams<{ mbid: string; barcode?: string }>();
+  // `artist` – podgląd otwarty z ekranu artysty: po dodaniu powrót tam zamiast na półkę.
+  const { mbid, barcode, artist } = useLocalSearchParams<{ mbid: string; barcode?: string; artist?: string }>();
   const db = useDb();
   const deps = useMemo(() => {
     const extras = extrasDeps(db);
@@ -37,6 +39,13 @@ export default function ReleasePreviewScreen() {
   const [addError, setAddError] = useState<string | null>(null);
   // Blokada natychmiastowa: `disabled` działa dopiero po ponownym renderze, a dwa stuknięcia mogą przyjść wcześniej.
   const addingNow = useRef(false);
+  // Ten album na półce (to samo wydanie albo inne z tej samej grupy) – liczone raz po pobraniu wydania.
+  const albumMbid = album?.mbid ?? null;
+  const releaseGroupMbid = album?.releaseGroupMbid ?? null;
+  const same = useMemo(
+    () => findSameAlbum(db, { mbid: albumMbid, releaseGroupMbid }),
+    [db, albumMbid, releaseGroupMbid],
+  );
 
   if (error) {
     return (
@@ -69,7 +78,11 @@ export default function ReleasePreviewScreen() {
     try {
       addAlbum(db, withScannedBarcode(complete, barcode), Date.now(), deleteCoverFile);
       markAdded();
-      router.dismissTo('/');
+      if (artist) {
+        router.dismissTo({ pathname: '/artist/[name]', params: { name: artist } });
+      } else {
+        router.dismissTo('/');
+      }
     } catch (e) {
       addingNow.current = false;
       setAdding(false);
@@ -82,17 +95,24 @@ export default function ReleasePreviewScreen() {
     }
   };
 
-  const actions = duplicateId ? (
+  const showAlbum = (id: string) => router.push({ pathname: '/album/[id]', params: { id } });
+  const exactId = duplicateId ?? same.exact?.id ?? null;
+  const editions = same.editions;
+
+  const actions = exactId ? (
     <View style={styles.duplicate}>
       <Text style={styles.duplicateText}>Ta płyta jest już na półce.</Text>
-      <Button
-        label="Pokaż"
-        variant="secondary"
-        onPress={() => router.push({ pathname: '/album/[id]', params: { id: duplicateId } })}
-      />
+      <Button label="Pokaż" variant="secondary" onPress={() => showAlbum(exactId)} />
     </View>
   ) : (
     <View>
+      {editions.length > 0 ? (
+        <View style={styles.duplicate}>
+          <Text style={styles.duplicateText}>Masz już ten album na półce: {sameAlbumLabel(editions)}</Text>
+          <Text style={styles.duplicateHint}>Możesz dodać także to wydanie.</Text>
+          <Button label="Pokaż" variant="secondary" onPress={() => showAlbum(editions[0].id)} />
+        </View>
+      ) : null}
       {extrasLoading ? (
         <View style={styles.loading}>
           <ActivityIndicator size="small" />
@@ -174,7 +194,8 @@ const makeStyles = (t: Theme) =>
       padding: 24,
     },
     muted: { color: t.colors.textMuted },
-    duplicateText: { color: t.colors.warningText, fontWeight: '600' },
+    duplicateText: { color: t.colors.warningText, fontWeight: '600', textAlign: 'center' },
+    duplicateHint: { color: t.colors.warningText, textAlign: 'center' },
     addButton: { marginTop: 8 },
     addError: { marginTop: 8, textAlign: 'center', color: t.colors.danger },
     loading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 8 },

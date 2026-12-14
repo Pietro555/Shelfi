@@ -317,3 +317,22 @@ test('getReleaseGroupLinks: linki z wszystkich wydań grupy (np. cyfrowego, gdy 
     youtubeUrl: 'https://music.youtube.com/playlist?list=y',
   });
 });
+
+test('browseGroupReleases: wydania grupy z nośnikami i wytwórniami, CD na górze', async () => {
+  const { fetch, calls } = fakeFetch({
+    releases: [
+      { id: 'lp', title: 'Meteora', date: '2013', media: [{ format: '12" Vinyl' }] },
+      { id: 'cd', title: 'Meteora', date: '2003-03-25', country: 'US', media: [{ format: 'CD', 'track-count': 13 }] },
+    ],
+  });
+  const results = await createMusicBrainzClient({ fetch, ...noWait() }).browseGroupReleases('rg-met');
+  const url = new URL(calls[0].url);
+  expect(url.pathname).toBe('/ws/2/release');
+  expect(url.searchParams.get('release-group')).toBe('rg-met');
+  expect(url.searchParams.get('inc')).toBe('labels media artist-credits');
+  expect(url.searchParams.get('limit')).toBe('100');
+  expect(results.map((r) => [r.mbid, r.year, r.releaseGroupMbid])).toEqual([
+    ['cd', 2003, 'rg-met'],
+    ['lp', 2013, 'rg-met'],
+  ]);
+});

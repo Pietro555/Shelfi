@@ -222,6 +222,17 @@ export function createMusicBrainzClient(opts: Options = {}) {
       return streamingLinks((json.releases ?? []).flatMap((r) => r.relations ?? []));
     },
 
+    /** Wydania jednej grupy (albumu) do wyboru przy dodawaniu z ekranu artysty; CD na górze. */
+    async browseGroupReleases(releaseGroupMbid: string): Promise<ReleaseCandidate[]> {
+      const json = (await getJson('release', {
+        'release-group': releaseGroupMbid,
+        inc: 'labels media artist-credits',
+        limit: '100',
+      })) as { releases?: MbRelease[] };
+      const candidates = (json.releases ?? []).map((r) => ({ ...mapCandidate(r), releaseGroupMbid }));
+      return sortCandidates(candidates.sort((a, b) => (a.year ?? Infinity) - (b.year ?? Infinity)));
+    },
+
     /** Gatunki grupy wydań (zwykle pełniejsze niż gatunki pojedynczego wydania). */
     async getReleaseGroupGenres(mbid: string): Promise<MbGenre[]> {
       const json = (await getJson(`release-group/${encodeURIComponent(mbid)}`, { inc: 'genres' })) as {

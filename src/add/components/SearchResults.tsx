@@ -1,6 +1,8 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlatList, Image, Pressable, StyleSheet, View } from 'react-native';
 
 import type { ReleaseCandidate } from '@/musicbrainz/types';
+import { useTheme } from '@/theme/ThemeProvider';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Button } from '@/ui/Button';
@@ -15,6 +17,8 @@ interface Props {
   manualLabel?: string;
   /** Tekst przy braku wyników (domyślnie „Nic nie znaleziono”). */
   emptyText?: string;
+  /** Grupy wydań z półki: wydania tych albumów dostają znaczek „Masz ten album”. */
+  ownedGroups?: Set<string>;
 }
 
 export function candidateMeta(c: ReleaseCandidate): string {
@@ -28,9 +32,11 @@ export function SearchResults({
   onManual,
   manualLabel = 'Dodaj ręcznie',
   emptyText = 'Nic nie znaleziono',
+  ownedGroups,
 }: Props) {
   const styles = useThemedStyles(makeStyles);
   const bottomPadding = useBottomPadding(16);
+  const { colors } = useTheme();
   if (results.length === 0) {
     return (
       <View style={styles.empty}>
@@ -45,20 +51,34 @@ export function SearchResults({
       keyExtractor={(c) => c.mbid}
       contentContainerStyle={bottomPadding}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
-      renderItem={({ item }) => (
-        <Pressable style={styles.row} onPress={() => onSelect(item.mbid)} accessibilityRole="button">
-          <Image source={{ uri: item.thumbnailUrl }} style={styles.thumb} />
-          <View style={styles.texts}>
-            <Text style={styles.title} numberOfLines={2}>
-              {item.title}
-            </Text>
-            <Text numberOfLines={1}>{item.artistCredit}</Text>
-            <Text style={styles.meta} numberOfLines={1}>
-              {candidateMeta(item)}
-            </Text>
-          </View>
-        </Pressable>
-      )}
+      renderItem={({ item }) => {
+        const owned = item.releaseGroupMbid !== null && (ownedGroups?.has(item.releaseGroupMbid) ?? false);
+        return (
+          <Pressable
+            style={styles.row}
+            onPress={() => onSelect(item.mbid)}
+            accessibilityRole="button"
+            accessibilityLabel={owned ? `${item.title}, masz ten album` : undefined}
+          >
+            <Image source={{ uri: item.thumbnailUrl }} style={styles.thumb} />
+            <View style={styles.texts}>
+              <Text style={styles.title} numberOfLines={2}>
+                {item.title}
+              </Text>
+              <Text numberOfLines={1}>{item.artistCredit}</Text>
+              <Text style={styles.meta} numberOfLines={1}>
+                {candidateMeta(item)}
+              </Text>
+              {owned ? (
+                <View style={styles.owned}>
+                  <Ionicons name="checkmark-circle" size={14} color={colors.accent} />
+                  <Text style={styles.ownedText}>Masz ten album</Text>
+                </View>
+              ) : null}
+            </View>
+          </Pressable>
+        );
+      }}
     />
   );
 }
@@ -76,6 +96,8 @@ const makeStyles = (t: Theme) =>
     texts: { flex: 1, gap: 2 },
     title: { fontWeight: '600' },
     meta: { color: t.colors.textMuted, fontSize: 12 },
+    owned: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    ownedText: { color: t.colors.accent, fontSize: 12, fontWeight: '600' },
     separator: {
       height: StyleSheet.hairlineWidth,
       backgroundColor: t.colors.border,

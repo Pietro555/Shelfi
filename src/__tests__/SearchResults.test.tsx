@@ -42,3 +42,17 @@ test('SearchResults bez wyników pokazuje własną etykietę ręcznego dodania',
   await fireEvent.press(screen.getByText('Dodaj ręcznie z tym kodem'));
   expect(onManual).toHaveBeenCalled();
 });
+
+test('SearchResults oznacza wydania albumów, które są już na półce', async () => {
+  const other = { ...candidate, mbid: 'rel-2', releaseGroupMbid: 'rg-other', title: 'Let It Be' };
+  await render(
+    <SearchResults
+      results={[candidate, other]}
+      onSelect={jest.fn()}
+      onManual={jest.fn()}
+      ownedGroups={new Set(['rg'])}
+    />,
+  );
+  expect(screen.getAllByText('Masz ten album')).toHaveLength(1);
+  expect(screen.getByLabelText('Abbey Road, masz ten album')).toBeOnTheScreen();
+});
