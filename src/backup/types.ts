@@ -1,4 +1,4 @@
-import type { AlbumFormat, AlbumSource, ArtistInput, DiscColor, TrackInput } from '@/shelf/types';
+import type { AlbumFormat, AlbumSource, ArtistInput, DiscColor, TrackInput, VinylSpeed } from '@/shelf/types';
 
 /** Artysta w kopii: dane jak w bazie, a zdjęcie jako base64 zamiast ścieżki do pliku. */
 export type BackupArtist = Omit<ArtistInput, 'imagePath'> & { image: string | null };
@@ -24,15 +24,19 @@ export interface BackupAlbum {
   genres?: string[] | null;
   spotifyUrl?: string | null;
   youtubeUrl?: string | null;
+  /** Od wersji 4: obroty winyla i czy są szacowane (brak = null / false). */
+  speed?: VinylSpeed | null;
+  speedGuessed?: boolean;
   artists: { artist: BackupArtist; joinPhrase: string | null }[];
+  /** Od wersji 4 utwór może mieć `side` (strona winyla). */
   tracks: TrackInput[];
 }
 
 /** Plik kopii zapasowej Shelfi: jeden JSON z danymi i obrazami w base64. Wersja 2 dodaje kolor i zdjęcie płyty,
- * wersja 3 gatunki i linki do odsłuchu. */
+ * wersja 3 gatunki i linki do odsłuchu, wersja 4 format „Inne”, obroty i strony winyla. */
 export interface Backup {
   app: 'shelfi';
-  version: 1 | 2 | 3;
+  version: 1 | 2 | 3 | 4;
   exportedAt: string;
   albums: BackupAlbum[];
 }

@@ -64,3 +64,10 @@ test('etykieta jest tylko na przycisku (bez zagnieżdżonych elementów dostępn
   await renderWith(true, { discColor: 'red' });
   expect(screen.getAllByLabelText('Płyta winylowa, kolor: Czerwony')).toHaveLength(1);
 });
+
+test('format Inne: sama okładka, bez płyty (chyba że jest zdjęcie płyty)', async () => {
+  await renderWith(false, { format: 'OTHER' });
+  expect(screen.queryByTestId('disc')).toBeNull();
+  await renderWith(false, { format: 'OTHER', discImagePath: 'file:///d.jpg' });
+  expect(screen.getByTestId('disc-photo')).toBeOnTheScreen();
+});

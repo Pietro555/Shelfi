@@ -38,8 +38,8 @@ test.each([
   expect(() => parseBackup(text)).toThrow(new BackupFormatError('To nie jest plik kopii Shelfi.'));
 });
 
-test('wersja 4 → nowsza wersja', () => {
-  expect(() => parseBackup(JSON.stringify({ ...valid, version: 4 }))).toThrow(
+test('wersja 5 → nowsza wersja', () => {
+  expect(() => parseBackup(JSON.stringify({ ...valid, version: 5 }))).toThrow(
     'Ta kopia pochodzi z nowszej wersji Shelfi.',
   );
 });
@@ -97,4 +97,30 @@ describe('kopia v3 (gatunki i linki)', () => {
       expect(() => parseBackup(v3(album))).toThrow('Uszkodzony plik kopii (płyta nr 1).');
     },
   );
+});
+
+describe('kopia v4 (format Inne, obroty, strony)', () => {
+  const v4 = (album: object) => JSON.stringify({ ...valid, version: 4, albums: [{ ...valid.albums[0], ...album }] });
+
+  test('przyjmuje format Inne, obroty i strony utworów', () => {
+    const parsed = parseBackup(
+      v4({ format: 'VINYL', speed: 45, speedGuessed: true, tracks: [{ position: 1, side: 'A', title: 'A1' }] }),
+    );
+    expect(parsed.albums[0]).toMatchObject({ format: 'VINYL', speed: 45, speedGuessed: true });
+    expect(parsed.albums[0].tracks[0].side).toBe('A');
+    expect(parseBackup(v4({ format: 'OTHER' })).albums[0].format).toBe('OTHER');
+  });
+
+  test('nieznane obroty → null, a nie błąd', () => {
+    expect(parseBackup(v4({ format: 'VINYL', speed: 16 })).albums[0].speed).toBeNull();
+  });
+
+  test.each([
+    { format: 'KASETA' },
+    { speedGuessed: 'tak' },
+    { tracks: [{ position: 1, side: 5, title: 'x' }] },
+    { tracks: [{ position: 1, side: 'AB', title: 'x' }] },
+  ])('zepsute pole %p → uszkodzony plik', (album) => {
+    expect(() => parseBackup(v4(album))).toThrow('Uszkodzony plik kopii (płyta nr 1).');
+  });
 });

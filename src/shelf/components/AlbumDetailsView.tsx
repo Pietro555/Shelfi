@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FORMAT_LABEL } from '../albumMeta';
 import type { AlbumDetails } from '../types';
 import { ArtistAvatar } from './ArtistAvatar';
 import { CoverWithDisc } from '@/disc/CoverWithDisc';
@@ -23,18 +24,39 @@ interface Props {
   onArtistPress?: () => void;
 }
 
-const FORMAT_LABEL = { CD: 'CD', VINYL: 'Winyl' } as const;
-
 /** Czas utworu w formacie m:ss. */
 export function formatDuration(ms: number): string {
   const total = Math.round(ms / 1000);
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
+/**
+ * Nagłówki i numery utworów: winyl ze stronami – „Strona A” i numery „A1”, „A2”; bez stron – „Płyta N”
+ * (tylko przy kilku płytach) i pozycja na płycie.
+ */
+export function trackGroups(
+  tracks: AlbumDetails['tracks'],
+): { header: string | null; number: string }[] {
+  const bySide = tracks.some((t) => t.side);
+  const multiDisc = new Set(tracks.map((t) => t.discNo)).size > 1;
+  let inSide = 0;
+  return tracks.map((t, i) => {
+    const prev = tracks[i - 1];
+    if (bySide) {
+      const newSide = !prev || prev.side !== t.side;
+      inSide = newSide ? 1 : inSide + 1;
+      return { header: newSide && t.side ? `Strona ${t.side}` : null, number: `${t.side ?? ''}${inSide}` };
+    }
+    const newDisc = multiDisc && (!prev || prev.discNo !== t.discNo);
+    return { header: newDisc ? `Płyta ${t.discNo}` : null, number: String(t.position) };
+  });
+}
+
 export function AlbumDetailsView({ album, onDelete, actions, onArtistPress }: Props) {
   const styles = useThemedStyles(makeStyles);
-  const multiDisc = new Set(album.tracks.map((t) => t.discNo)).size > 1;
-  const meta = [album.year, album.label, FORMAT_LABEL[album.format]].filter(Boolean).join(' · ');
+  const groups = trackGroups(album.tracks);
+  const speed = album.format === 'VINYL' && album.speed ? `${album.speed} obr./min` : null;
+  const meta = [album.year, album.label, FORMAT_LABEL[album.format], speed].filter(Boolean).join(' · ');
   const bios = album.artists.filter((a) => a.bio);
   const links = listenLinks(album);
   // Dolny margines na pasek nawigacji systemu (Android edge-to-edge), żeby nic go nie zasłaniał.
@@ -60,6 +82,9 @@ export function AlbumDetailsView({ album, onDelete, actions, onArtistPress }: Pr
           <Text style={styles.artist}>{album.artistCredit}</Text>
         )}
         {meta ? <Text style={styles.meta}>{meta}</Text> : null}
+        {speed && album.speedGuessed ? (
+          <Text style={styles.note}>Obroty szacowane – mogą być nieprawidłowe.</Text>
+        ) : null}
         {album.genres?.length ? (
           <View style={styles.genres}>
             {album.genres.map((g) => (
@@ -80,11 +105,11 @@ export function AlbumDetailsView({ album, onDelete, actions, onArtistPress }: Pr
       <View style={styles.card}>
         {album.tracks.map((t, i) => (
           <View key={`${t.discNo}-${t.position}`}>
-            {multiDisc && (i === 0 || album.tracks[i - 1].discNo !== t.discNo) ? (
-              <Text style={[styles.disc, i > 0 && styles.divider]}>Płyta {t.discNo}</Text>
+            {groups[i].header ? (
+              <Text style={[styles.disc, i > 0 && styles.divider]}>{groups[i].header}</Text>
             ) : null}
             <View style={[styles.track, i > 0 && styles.divider]}>
-              <Text style={styles.trackNo}>{t.position}</Text>
+              <Text style={styles.trackNo}>{groups[i].number}</Text>
               <Text style={styles.trackTitle}>{t.title}</Text>
               {t.lengthMs != null ? <Text style={styles.trackLength}>{formatDuration(t.lengthMs)}</Text> : null}
             </View>
@@ -122,6 +147,7 @@ const makeStyles = (t: Theme) =>
     artistLink: { flexDirection: 'row', alignItems: 'center', gap: 2 },
     artist: { fontSize: 16, textAlign: 'center', color: t.colors.accent, fontWeight: '600' },
     meta: { color: t.colors.textMuted },
+    note: { color: t.colors.textMuted, fontSize: 12, fontStyle: 'italic', textAlign: 'center' },
     genres: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 6 },
     genre: {
       fontSize: 13,

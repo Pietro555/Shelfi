@@ -9,6 +9,8 @@ export interface ShelfStats {
   total: number;
   cd: number;
   vinyl: number;
+  /** Format „Inne” (cyfrowe, kasety…). */
+  other: number;
   /** Dekady z płytami, rosnąco (1970 = lata 70.). */
   decades: { decade: number; count: number }[];
   noYear: number;
@@ -37,6 +39,7 @@ export function computeStats(items: ShelfItem[]): ShelfStats {
     total: items.length,
     cd: items.filter((i) => i.format === 'CD').length,
     vinyl: items.filter((i) => i.format === 'VINYL').length,
+    other: items.filter((i) => i.format === 'OTHER').length,
     decades: [...byDecade].sort(([a], [b]) => a - b).map(([decade, count]) => ({ decade, count })),
     noYear,
   };

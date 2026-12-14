@@ -1,4 +1,6 @@
-export type AlbumFormat = 'CD' | 'VINYL';
+export type AlbumFormat = 'CD' | 'VINYL' | 'OTHER';
+/** Obroty winyla (obr./min). */
+export type VinylSpeed = 33 | 45 | 78;
 export type AlbumSource = 'MUSICBRAINZ' | 'MANUAL';
 
 /** Kolor płyty winylowej (lista i nazwy w `@/disc/discColors`). */
@@ -21,6 +23,8 @@ export interface ArtistInput {
 
 export interface TrackInput {
   discNo?: number;
+  /** Strona winyla (litera A–Z); brak = bez stron. */
+  side?: string | null;
   position: number;
   title: string;
   lengthMs?: number | null;
@@ -40,6 +44,10 @@ export interface NewAlbum {
   coverPath?: string | null;
   discImagePath?: string | null;
   discColor?: DiscColor | null;
+  /** Obroty winyla; brak/null = nie wiadomo. */
+  speed?: VinylSpeed | null;
+  /** Obroty zgadnięte (np. z formatu nośnika MusicBrainz), a nie wybrane. */
+  speedGuessed?: boolean;
   notes?: string | null;
   /** Gatunki (maks. 3); null/brak = nie sprawdzano, [] = brak gatunków. */
   genres?: string[] | null;
@@ -70,6 +78,8 @@ export interface AlbumDetails extends ShelfItem {
   mbid: string | null;
   discImagePath: string | null;
   discColor: DiscColor | null;
+  speed: VinylSpeed | null;
+  speedGuessed: boolean;
   label: string | null;
   barcode: string | null;
   source: AlbumSource;
@@ -90,6 +100,7 @@ export interface AlbumDetails extends ShelfItem {
   }[];
   tracks: {
     discNo: number;
+    side: string | null;
     position: number;
     title: string;
     lengthMs: number | null;
@@ -108,6 +119,8 @@ export interface AlbumEdit {
   coverPath?: string | null;
   /** Podane (także `null`) – zastępuje kolor płyty; pominięte – bez zmian. */
   discColor?: DiscColor | null;
+  /** Podane (także `null`) – zastępuje obroty i kasuje flagę „szacowane”; pominięte – bez zmian. */
+  speed?: VinylSpeed | null;
   /** Podane (także `[]`) – zastępuje gatunki; pominięte – bez zmian. */
   genres?: string[];
   /** Podane – zastępuje wszystkie utwory; pominięte – bez zmian. */

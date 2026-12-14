@@ -62,6 +62,8 @@ test('AlbumDetailsView bez onDelete nie pokazuje Usuń', async () => {
         coverPath: null,
         discImagePath: null,
         discColor: null,
+        speed: null,
+        speedGuessed: false,
         notes: null,
         genres: null,
         spotifyUrl: null,
@@ -108,4 +110,35 @@ test('AlbumForm: anulowane zdjęcie nie zmienia okładki', async () => {
   await fireEvent.press(screen.getByText('Zrób zdjęcie'));
   expect(takePhoto).toHaveBeenCalled();
   expect(screen.queryByText('Usuń okładkę')).toBeNull();
+});
+
+test('format Inne do wyboru; obroty tylko dla winyla', async () => {
+  const onSubmit = jest.fn();
+  await render(<AlbumForm onSubmit={onSubmit} submitLabel="Zapisz" initial={{ title: 'X', artistName: 'Y' }} />);
+  expect(screen.queryByText('Obroty')).toBeNull();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Inne' }));
+  expect(screen.queryByText('Obroty')).toBeNull();
+  await fireEvent.press(screen.getByText('Zapisz'));
+  expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ format: 'OTHER' }));
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'Winyl' }));
+  await fireEvent.press(screen.getByRole('radio', { name: '45 obr./min' }));
+  await fireEvent.press(screen.getByText('Zapisz'));
+  expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ format: 'VINYL', speed: 45, speedGuessed: false }));
+});
+
+test('szacowane obroty: uwaga w formularzu, znika po wyborze', async () => {
+  const onSubmit = jest.fn();
+  await render(
+    <AlbumForm
+      onSubmit={onSubmit}
+      submitLabel="Zapisz"
+      initial={{ title: 'X', artistName: 'Y', format: 'VINYL', speed: 33, speedGuessed: true }}
+    />,
+  );
+  expect(screen.getByText(/szacowane/)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('radio', { name: '33 obr./min' }));
+  expect(screen.queryByText(/szacowane/)).toBeNull();
+  await fireEvent.press(screen.getByText('Zapisz'));
+  expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ speed: 33, speedGuessed: false }));
 });

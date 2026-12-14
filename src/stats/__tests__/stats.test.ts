@@ -51,6 +51,7 @@ test('computeStats: płyty, formaty, dekady rosnąco i bez roku', () => {
     total: 6,
     cd: 4,
     vinyl: 2,
+    other: 0,
     decades: [
       { decade: 1970, count: 3 },
       { decade: 1980, count: 1 },
@@ -62,7 +63,7 @@ test('computeStats: płyty, formaty, dekady rosnąco i bez roku', () => {
 
 test('pusta półka → zera', () => {
   const db = createTestDb();
-  expect(computeStats(listShelf(db))).toEqual({ total: 0, cd: 0, vinyl: 0, decades: [], noYear: 0 });
+  expect(computeStats(listShelf(db))).toEqual({ total: 0, cd: 0, vinyl: 0, other: 0, decades: [], noYear: 0 });
   expect(topArtists(db)).toEqual([]);
   expect(countArtists(db)).toBe(0);
 });
@@ -84,4 +85,13 @@ test('ręcznie dodane płyty tego samego artysty (bez mbid, różna wielkość l
     { name: 'Queen', count: 1 },
   ]);
   expect(countArtists(db)).toBe(2);
+});
+
+test('computeStats liczy format Inne', () => {
+  const item = { id: 'x', title: 'X', artistCredit: 'A', year: null, coverPath: null, addedAt: 0, artistImagePath: null };
+  const stats = computeStats([
+    { ...item, format: 'OTHER' },
+    { ...item, format: 'CD' },
+  ]);
+  expect(stats).toMatchObject({ total: 2, cd: 1, vinyl: 0, other: 1 });
 });

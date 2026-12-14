@@ -1,9 +1,9 @@
 import type { AlbumFormat, ShelfItem } from './types';
 
-export const FORMAT_LABEL: Record<AlbumFormat, string> = { CD: 'CD', VINYL: 'Winyl' };
+export const FORMAT_LABEL: Record<AlbumFormat, string> = { CD: 'CD', VINYL: 'Winyl', OTHER: 'Inne' };
 
 /** Etykiety formatów w filtrach (liczba mnoga). Nowy format = nowy wpis tutaj i w `FORMAT_LABEL`. */
-export const FORMAT_FILTER_LABEL: Record<AlbumFormat, string> = { CD: 'CD', VINYL: 'Winyle' };
+export const FORMAT_FILTER_LABEL: Record<AlbumFormat, string> = { CD: 'CD', VINYL: 'Winyle', OTHER: 'Inne' };
 
 /** Wszystkie formaty w stałej kolejności (chipy filtrów). */
 export const ALBUM_FORMATS = Object.keys(FORMAT_LABEL) as AlbumFormat[];

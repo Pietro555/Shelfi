@@ -1,14 +1,13 @@
+import { formatFromMedia } from '@/musicbrainz/mapRelease';
 import type { ReleaseCandidate } from '@/musicbrainz/types';
 import { foldText } from '@/shelf/filterShelf';
 
 export type CandidateKind = 'CD' | 'VINYL' | 'OTHER';
-export type KindFilter = 'ALL' | 'CD' | 'VINYL';
+export type KindFilter = 'ALL' | CandidateKind;
 
-/** Nośnik wydania: winyl, gdy jest choć jeden krążek winylowy (jak przy zapisie na półkę), CD dla odmian CD. */
+/** Nośnik wydania – ta sama reguła co przy zapisie na półkę (`formatFromMedia`). */
 export function candidateKind(c: ReleaseCandidate): CandidateKind {
-  if (c.formats.some((f) => /vinyl/i.test(f))) return 'VINYL';
-  if (c.formats.some((f) => /CD/i.test(f))) return 'CD';
-  return 'OTHER';
+  return formatFromMedia(c.formats.map((format) => ({ format })));
 }
 
 export function filterByKind(results: ReleaseCandidate[], kind: KindFilter): ReleaseCandidate[] {

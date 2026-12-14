@@ -75,3 +75,17 @@ test('zmiana formatu czyści wynik', async () => {
   expect(screen.queryByText('Otwórz płytę')).toBeNull();
   expect(screen.getByText('Naciśnij „Losuj”, a Shelfi wybierze płytę')).toBeOnTheScreen();
 });
+
+test('wybór „Tylko inne” tylko, gdy na półce są płyty w formacie Inne', async () => {
+  const view = await render(<RandomScreen />);
+  expect(screen.queryByText('Tylko inne')).toBeNull();
+  await view.unmount();
+  const { useDb } = jest.requireMock('@/db/DbProvider');
+  const { addAlbum } = jest.requireActual('@/shelf/repository');
+  addAlbum(useDb(), { source: 'MANUAL', title: 'Mixtape', format: 'OTHER', artists: [{ artist: { name: 'X' } }], tracks: [] });
+  await render(<RandomScreen />);
+  expect(screen.getByText('Wszystkie')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByText('Tylko inne'));
+  await spin();
+  expect(screen.getByText('X')).toBeOnTheScreen();
+});

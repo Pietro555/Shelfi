@@ -70,7 +70,7 @@ test('merge do pustej bazy dodaje wszystko z id, addedAt, artystami, utworami i 
   const a = getAlbum(db, 'abbey')!;
   expect(a).toMatchObject({ title: 'Abbey Road', addedAt: 42, coverPath: 'file:///img/1-COVER.jpg' });
   expect(a.artists[0]).toMatchObject({ name: 'The Beatles', bio: 'Opis', imagePath: 'file:///img/2-FACE.jpg' });
-  expect(a.tracks).toEqual([{ discNo: 1, position: 1, title: 'Come Together', lengthMs: 1000 }]);
+  expect(a.tracks).toEqual([{ discNo: 1, side: null, position: 1, title: 'Come Together', lengthMs: 1000 }]);
 });
 
 test('merge pomija płyty już obecne (to samo mbid, a dla ręcznych to samo id) i je liczy', () => {
@@ -254,4 +254,30 @@ test('import odtwarza gatunki i linki; kopia bez tych pól (v1/v2) daje null', (
   );
   expect(getAlbum(db, 'g')).toMatchObject({ genres: ['rock'], youtubeUrl: 'https://music.youtube.com/x' });
   expect(getAlbum(db, 'old')).toMatchObject({ genres: null, spotifyUrl: null, youtubeUrl: null });
+});
+
+test('import v4: format Inne, obroty z flagą i strony utworów; starsza kopia bez nich → null', () => {
+  const db = createTestDb();
+  const { files } = fakeFiles();
+  importBackup(
+    db,
+    {
+      ...backup([
+        album({
+          id: 'lp',
+          format: 'VINYL',
+          speed: 33,
+          speedGuessed: true,
+          tracks: [{ position: 1, side: 'B', title: 'B1' }],
+        }),
+        album({ id: 'old', title: 'Stara', format: 'OTHER' }),
+      ]),
+      version: 4,
+    },
+    'merge',
+    files,
+  );
+  expect(getAlbum(db, 'lp')).toMatchObject({ speed: 33, speedGuessed: true });
+  expect(getAlbum(db, 'lp')!.tracks[0].side).toBe('B');
+  expect(getAlbum(db, 'old')).toMatchObject({ format: 'OTHER', speed: null, speedGuessed: false });
 });

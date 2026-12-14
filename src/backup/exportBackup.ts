@@ -1,12 +1,12 @@
 import type { ShelfDb } from '@/db/types';
-import type { DiscColor } from '@/shelf/types';
+import type { DiscColor, VinylSpeed } from '@/shelf/types';
 import { parseGenresColumn } from '@/shelf/repository';
 
 import type { BackupAlbum, Backup } from './types';
 
 export type ReadImage = (path: string) => Promise<string | null>;
 
-export const BACKUP_VERSION = 3;
+export const BACKUP_VERSION = 4;
 
 /** Nagłówek kopii (wszystko poza listą płyt). */
 export function backupHeader(now: Date): Omit<Backup, 'albums'> {
@@ -79,8 +79,16 @@ export async function* backupAlbums(db: ShelfDb, readImage: ReadImage): AsyncGen
       genres: parseGenresColumn(row.genres),
       spotifyUrl: row.spotifyUrl,
       youtubeUrl: row.youtubeUrl,
+      speed: row.speed as VinylSpeed | null,
+      speedGuessed: row.speedGuessed,
       artists,
-      tracks: row.tracks.map((t) => ({ discNo: t.discNo, position: t.position, title: t.title, lengthMs: t.lengthMs })),
+      tracks: row.tracks.map((t) => ({
+        discNo: t.discNo,
+        ...(t.side ? { side: t.side } : {}),
+        position: t.position,
+        title: t.title,
+        lengthMs: t.lengthMs,
+      })),
     };
   }
 }

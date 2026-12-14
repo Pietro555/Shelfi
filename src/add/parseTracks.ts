@@ -1,32 +1,69 @@
 import type { TrackInput } from '@/shelf/types';
 
 const TRAILING_TIME = /\s+(\d{1,3}):([0-5]\d)$/;
+/** Nagłówek strony winyla: „Strona A” (też „Side A”). */
+const SIDE_HEADER = /^(?:strona|side)\s+([a-z])$/i;
+/** Nagłówek kolejnej płyty w zestawie: „Płyta 2” (też „Plyta 2”, „CD 2”, „Disc 2”). */
+const DISC_HEADER = /^(?:płyta|plyta|cd|disc)\s+(\d{1,2})$/i;
 
-/** Lista utworów wpisana ręcznie: jedna linia = jeden utwór, opcjonalny czas „m:ss” na końcu. */
+/**
+ * Lista utworów wpisana ręcznie: jedna linia = jeden utwór, opcjonalny czas „m:ss” na końcu.
+ * Linie „Strona A” ustawiają stronę winyla kolejnych utworów, a „Płyta 2” zaczyna kolejną płytę (pozycje od 1).
+ */
 export function parseTracks(text: string): TrackInput[] {
-  return text
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line, i) => {
-      const match = TRAILING_TIME.exec(line);
-      return {
-        position: i + 1,
-        title: match ? line.slice(0, match.index).trim() : line,
-        lengthMs: match ? (Number(match[1]) * 60 + Number(match[2])) * 1000 : null,
-      };
+  const result: TrackInput[] = [];
+  let discNo: number | undefined;
+  let side: string | undefined;
+  let position = 0;
+  for (const line of text.split('\n').map((l) => l.trim())) {
+    if (!line) continue;
+    const disc = DISC_HEADER.exec(line);
+    if (disc) {
+      discNo = Number(disc[1]);
+      position = 0;
+      continue;
+    }
+    const sideMatch = SIDE_HEADER.exec(line);
+    if (sideMatch) {
+      side = sideMatch[1].toUpperCase();
+      continue;
+    }
+    const match = TRAILING_TIME.exec(line);
+    position++;
+    result.push({
+      ...(discNo !== undefined ? { discNo } : {}),
+      position,
+      ...(side !== undefined ? { side } : {}),
+      title: match ? line.slice(0, match.index).trim() : line,
+      lengthMs: match ? (Number(match[1]) * 60 + Number(match[2])) * 1000 : null,
     });
+  }
+  return result;
 }
 
-/** Odwrotność `parseTracks` – do wypełnienia formularza edycji. */
-export function formatTracks(tracks: { title: string; lengthMs: number | null }[]): string {
-  return tracks
-    .map((t) => {
-      if (t.lengthMs == null) {
-        return t.title;
-      }
-      const s = Math.round(t.lengthMs / 1000);
-      return `${t.title} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-    })
-    .join('\n');
+interface FormattableTrack {
+  discNo?: number;
+  position?: number;
+  side?: string | null;
+  title: string;
+  lengthMs: number | null;
+}
+
+/** Odwrotność `parseTracks` – do wypełnienia formularza edycji (nagłówki płyt tylko przy kilku płytach). */
+export function formatTracks(tracks: FormattableTrack[]): string {
+  const multiDisc = new Set(tracks.map((t) => t.discNo ?? 1)).size > 1;
+  const lines: string[] = [];
+  tracks.forEach((t, i) => {
+    const prev = tracks[i - 1];
+    const newDisc = multiDisc && (!prev || (prev.discNo ?? 1) !== (t.discNo ?? 1));
+    if (newDisc) lines.push(`Płyta ${t.discNo ?? 1}`);
+    if (t.side && (newDisc || !prev || prev.side !== t.side)) lines.push(`Strona ${t.side}`);
+    lines.push(t.lengthMs == null ? t.title : `${t.title} ${formatLength(t.lengthMs)}`);
+  });
+  return lines.join('\n');
+}
+
+function formatLength(ms: number): string {
+  const s = Math.round(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }

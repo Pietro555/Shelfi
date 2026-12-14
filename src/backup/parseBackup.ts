@@ -9,6 +9,8 @@ export class BackupFormatError extends Error {
   }
 }
 
+const VINYL_SPEEDS: unknown[] = [33, 45, 78];
+
 const NOT_BACKUP = 'To nie jest plik kopii Shelfi.';
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
@@ -18,6 +20,7 @@ const isTrack = (t: unknown) =>
   typeof t.title === 'string' &&
   typeof t.position === 'number' &&
   (t.discNo === undefined || typeof t.discNo === 'number') &&
+  (t.side == null || (typeof t.side === 'string' && /^[A-Z]$/.test(t.side))) &&
   (t.lengthMs === undefined || t.lengthMs === null || typeof t.lengthMs === 'number');
 
 const isImage = (v: unknown) => v === null || (isObject(v) && typeof v.base64 === 'string');
@@ -36,7 +39,7 @@ export function parseBackup(text: string): Backup {
   if (typeof data.version !== 'number' || !Number.isInteger(data.version) || data.version < 1) {
     throw new BackupFormatError(NOT_BACKUP);
   }
-  if (data.version > 3) {
+  if (data.version > 4) {
     throw new BackupFormatError('Ta kopia pochodzi z nowszej wersji Shelfi.');
   }
   data.albums.forEach((album, i) => {
@@ -45,7 +48,8 @@ export function parseBackup(text: string): Backup {
       typeof album.id === 'string' &&
       typeof album.title === 'string' &&
       (album.source === 'MUSICBRAINZ' || album.source === 'MANUAL') &&
-      (album.format === 'CD' || album.format === 'VINYL') &&
+      (album.format === 'CD' || album.format === 'VINYL' || album.format === 'OTHER') &&
+      (album.speedGuessed === undefined || typeof album.speedGuessed === 'boolean') &&
       typeof album.addedAt === 'number' &&
       isImage(album.cover) &&
       (album.disc === undefined || isImage(album.disc)) &&
@@ -62,6 +66,10 @@ export function parseBackup(text: string): Backup {
     // Nieznany kolor (np. z nowszej wersji) nie psuje importu – płyta będzie czarna.
     if (album.discColor !== undefined && !DISC_COLORS.some((c) => c.id === album.discColor)) {
       album.discColor = null;
+    }
+    // Nieznane obroty – tak samo: „nie wiadomo”.
+    if (album.speed != null && !VINYL_SPEEDS.includes(album.speed as number)) {
+      album.speed = null;
     }
   });
   return data as unknown as Backup;

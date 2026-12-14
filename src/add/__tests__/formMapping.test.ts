@@ -11,6 +11,8 @@ const values: AlbumFormValues = {
   notes: ' ',
   coverUri: '/c.jpg',
   discColor: 'red',
+  speed: 45,
+  speedGuessed: false,
   genres: 'rock, pop',
 };
 
@@ -25,6 +27,7 @@ test('formToNewAlbum tworzy album MANUAL bez mbid', () => {
     notes: null,
     format: 'VINYL',
     discColor: 'red',
+    speed: 45,
     coverPath: '/saved.jpg',
     genres: ['rock', 'pop'],
     artists: [{ artist: { name: 'Zespół' } }],
@@ -57,6 +60,8 @@ test('albumToForm odtwarza wartości formularza', () => {
     coverPath: null,
     discImagePath: null,
     discColor: null,
+    speed: null,
+    speedGuessed: false,
     notes: null,
     genres: null,
     spotifyUrl: null,
@@ -65,7 +70,7 @@ test('albumToForm odtwarza wartości formularza', () => {
     addedAt: 0,
     artistImagePath: null,
     artists: [],
-    tracks: [{ discNo: 1, position: 1, title: 'A', lengthMs: 60000 }],
+    tracks: [{ discNo: 1, side: null, position: 1, title: 'A', lengthMs: 60000 }],
   });
   expect(form).toEqual({
     title: 'Demo',
@@ -77,6 +82,8 @@ test('albumToForm odtwarza wartości formularza', () => {
     notes: '',
     coverUri: null,
     discColor: null,
+    speed: null,
+    speedGuessed: false,
     genres: null,
   });
 });
@@ -101,5 +108,27 @@ describe('gatunki w formularzu', () => {
     expect(formToEdit(values, null).genres).toEqual(['rock', 'pop']);
     expect(formToEdit({ ...values, genres: '' }, null).genres).toEqual([]);
     expect(formToEdit({ ...values, genres: null }, null)).not.toHaveProperty('genres');
+  });
+});
+
+describe('winyl: obroty i strony', () => {
+  test('obroty zapisywane tylko dla winyla', () => {
+    expect(formToNewAlbum(values, null).speed).toBe(45);
+    expect(formToNewAlbum({ ...values, format: 'CD', speed: 45 }, null).speed).toBeNull();
+    expect(formToEdit({ ...values, format: 'OTHER', speed: 45 }, null).speed).toBeNull();
+  });
+
+  test('edycja: nietknięte szacowane obroty nie są nadpisywane (zostaje uwaga „szacowane”)', () => {
+    expect(formToEdit({ ...values, speed: 33, speedGuessed: true }, null)).not.toHaveProperty('speed');
+    expect(formToEdit({ ...values, speed: 33, speedGuessed: false }, null).speed).toBe(33);
+  });
+
+  test('strony z nagłówków tylko dla winyla', () => {
+    const text = 'Strona A\nJeden\nStrona B\nDwa';
+    expect(formToNewAlbum({ ...values, tracksText: text }, null).tracks.map((t) => t.side)).toEqual(['A', 'B']);
+    expect(formToEdit({ ...values, format: 'CD', tracksText: text }, null).tracks!.map((t) => t.side)).toEqual([
+      undefined,
+      undefined,
+    ]);
   });
 });
