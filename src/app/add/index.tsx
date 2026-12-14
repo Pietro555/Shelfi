@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { barcodeOutcome } from '@/add/barcodeOutcome';
 import { SearchResults } from '@/add/components/SearchResults';
-import { candidateKind, filterByKind, needsFuzzyRetry, rankCandidates, type KindFilter } from '@/add/searchRanking';
+import { filterByKind, kindsOf, needsFuzzyRetry, rankCandidates, type KindFilter } from '@/add/searchRanking';
 import { musicBrainz } from '@/add/services';
 import { normalizeBarcode } from '@/barcode/normalize';
 import { batchStore } from '@/batch/batchStore';
@@ -22,7 +22,8 @@ import { Text, TextInput } from '@/ui/Text';
 type State =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'done'; results: ReleaseCandidate[]; total: number; similar?: boolean }
+  // `filter`: nośnik, do którego zawężono wyszukiwanie tekstowe (`null` przy kodzie kreskowym).
+  | { status: 'done'; results: ReleaseCandidate[]; total: number; similar?: boolean; filter: KindFilter | null }
   | { status: 'error'; message: string; offline: boolean };
 
 export default function AddScreen() {
@@ -45,6 +46,8 @@ export default function AddScreen() {
   // Kod, którego nie ma w MusicBrainz (częste przy edycjach specjalnych): dopisywany do wydania znalezionego po tytule.
   const [unmatchedCode, setUnmatchedCode] = useState<string | null>(params.unmatched ?? null);
   const [kind, setKind] = useState<KindFilter>('ALL');
+  // Tekst ostatniego wyszukiwania po tytule – zmiana nośnika po wyszukaniu ponawia je z nowym filtrem.
+  const lastText = useRef<string | null>(null);
   const manualCode = searchedCode ?? unmatchedCode;
   const goManual = () =>
     batchItem && unmatchedCode
@@ -67,15 +70,26 @@ export default function AddScreen() {
     });
   };
 
-  const search = async (codeOverride?: string) => {
-    if (state.status === 'loading') {
+  /** `rerun`: ponowienie ostatniego wyszukiwania po tytule z innym nośnikiem (także w trakcie poprzedniego). */
+  const selectKind = (k: KindFilter) => {
+    if (k === kind) return;
+    setKind(k);
+    if (lastText.current !== null && state.status !== 'idle') {
+      void search(undefined, { text: lastText.current, filter: k });
+    }
+  };
+
+  const search = async (codeOverride?: string, rerun?: { text: string; filter: KindFilter }) => {
+    if (state.status === 'loading' && !rerun) {
       return;
     }
     if (codeOverride !== undefined) {
       setText('');
       setBarcode(codeOverride);
     }
-    const code = (codeOverride ?? barcode).trim();
+    const code = rerun ? '' : (codeOverride ?? barcode).trim();
+    const query = rerun?.text ?? text;
+    const filter = rerun?.filter ?? kind;
     if (code && !normalizeBarcode(code)) {
       setState({
         status: 'error',
@@ -84,9 +98,12 @@ export default function AddScreen() {
       });
       return;
     }
-    if (!code && !text.trim()) {
+    if (!code && !query.trim()) {
       return;
     }
+    lastText.current = code ? null : query;
+    // Nośnik zawęża tylko wyszukiwanie po tytule; kod kreskowy wskazuje konkretne wydanie.
+    const formats = !code && filter !== 'ALL' ? { formats: kindsOf(filter) } : {};
     const id = ++requestId.current;
     const shelfHit = code ? findAlbumByBarcode(db, code) : null;
     // Kod bez spacji i myślników – w takiej postaci trafia na półkę.
@@ -95,16 +112,18 @@ export default function AddScreen() {
     setSearchedCode(cleanCode);
     setState({ status: 'loading' });
     try {
-      let { results: found, total } = await musicBrainz.searchReleasesPage(code ? { barcode: code } : { text });
+      let { results: found, total } = await musicBrainz.searchReleasesPage(
+        code ? { barcode: code } : { text: query, ...formats },
+      );
       if (id !== requestId.current) {
         return;
       }
       // Literówka: żaden wynik nie ma wszystkich słów – drugie zapytanie z tolerancją. Gdy się nie uda albo
       // nic nie zwróci, zostają wyniki pierwszego.
       let similar = false;
-      if (!code && needsFuzzyRetry(text, found)) {
+      if (!code && needsFuzzyRetry(query, found)) {
         try {
-          const fuzzy = await musicBrainz.searchReleasesPage({ text, fuzzy: true });
+          const fuzzy = await musicBrainz.searchReleasesPage({ text: query, fuzzy: true, ...formats });
           if (id !== requestId.current) {
             return;
           }
@@ -119,8 +138,10 @@ export default function AddScreen() {
           return;
         }
       }
-      const results = code ? sortCandidates(found) : rankCandidates(text, found);
-      setState({ status: 'done', results, total, similar });
+      // MusicBrainz zwraca wydanie, jeśli którykolwiek nośnik pasuje (np. CD + winyl przy „Tylko CD”); lista
+      // pokazuje tylko te, które na półce miałyby wybrany format.
+      const results = code ? sortCandidates(found) : rankCandidates(query, filterByKind(found, filter));
+      setState({ status: 'done', results, total, similar, filter: code ? null : filter });
       if (code) {
         setUnmatchedCode(results.length === 0 ? cleanCode : null);
       }
@@ -161,7 +182,6 @@ export default function AddScreen() {
   const scanId = params.scanId;
   useEffect(() => {
     if (scannedBarcode) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       void search(scannedBarcode);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -201,6 +221,7 @@ export default function AddScreen() {
             keyboardType="number-pad"
           />
         )}
+        <Chips options={KIND_OPTIONS} selected={kind} onSelect={selectKind} />
         <View style={styles.buttons}>
           <Pressable
             style={[styles.primary, state.status === 'loading' && styles.disabled]}
@@ -249,11 +270,6 @@ export default function AddScreen() {
       ) : null}
       {state.status === 'done' ? (
         <>
-          {state.results.length > 0 ? (
-            <View style={styles.kinds}>
-              <Chips options={kindOptions(state.results)} selected={kind} onSelect={setKind} />
-            </View>
-          ) : null}
           {state.similar ? (
             <Text style={styles.hint}>Nie znaleziono dokładnie tych słów – pokazuję wyniki o podobnej pisowni.</Text>
           ) : null}
@@ -263,11 +279,11 @@ export default function AddScreen() {
             </Text>
           ) : null}
           <SearchResults
-            results={filterByKind(state.results, kind)}
+            results={state.results}
             onSelect={openRelease}
             onManual={goManual}
             manualLabel={manualCode ? 'Dodaj ręcznie z tym kodem' : 'Dodaj ręcznie'}
-            emptyText={state.results.length > 0 && kind !== 'ALL' ? EMPTY_KIND[kind] : undefined}
+            emptyText={state.filter && state.filter !== 'ALL' ? EMPTY_KIND[state.filter] : undefined}
           />
         </>
       ) : null}
@@ -276,21 +292,20 @@ export default function AddScreen() {
 }
 
 const EMPTY_KIND = {
-  CD: 'Brak płyt CD wśród wyników',
-  VINYL: 'Brak winyli wśród wyników',
-  OTHER: 'Brak innych nośników wśród wyników',
+  CD_VINYL: 'Nie znaleziono płyt CD ani winyli',
+  CD: 'Nie znaleziono płyt CD',
+  VINYL: 'Nie znaleziono winyli',
+  OTHER: 'Nie znaleziono innych nośników',
 } as const;
 
-/** Filtr nośnika z liczbą wyników przy każdej opcji. */
-function kindOptions(results: ReleaseCandidate[]): { value: KindFilter; label: string }[] {
-  const count = (k: Exclude<KindFilter, 'ALL'>) => results.filter((c) => candidateKind(c) === k).length;
-  return [
-    { value: 'ALL', label: `Wszystkie (${results.length})` },
-    { value: 'CD', label: `CD (${count('CD')})` },
-    { value: 'VINYL', label: `Winyle (${count('VINYL')})` },
-    { value: 'OTHER', label: `Inne (${count('OTHER')})` },
-  ];
-}
+/** Nośnik wybierany przed szukaniem; zawęża zapytanie do MusicBrainz. */
+const KIND_OPTIONS: { value: KindFilter; label: string }[] = [
+  { value: 'ALL', label: 'Wszystko' },
+  { value: 'CD_VINYL', label: 'CD i winyle' },
+  { value: 'CD', label: 'Tylko CD' },
+  { value: 'VINYL', label: 'Tylko winyle' },
+  { value: 'OTHER', label: 'Inne' },
+];
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
@@ -331,7 +346,6 @@ const makeStyles = (t: Theme) =>
     onShelfText: { textAlign: 'center', fontWeight: '600', color: t.colors.warningText },
     or: { textAlign: 'center', color: t.colors.textMuted, fontSize: 13, marginVertical: 4 },
     spinner: { marginTop: 24 },
-    kinds: { paddingHorizontal: 12, paddingBottom: 8 },
     hint: { marginHorizontal: 12, marginBottom: 8, color: t.colors.textMuted, fontSize: 13 },
     message: { padding: 16 },
     messageText: { textAlign: 'center', color: t.colors.textMuted },
