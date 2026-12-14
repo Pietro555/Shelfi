@@ -24,6 +24,12 @@ const FORMATS: { value: RandomFormat; label: string }[] = [
   { value: 'VINYL', label: 'Tylko winyle' },
   { value: 'CD', label: 'Tylko CD' },
 ];
+/** Gdy na półce są płyty w formacie „Inne” – dodatkowy wybór. */
+const FORMATS_WITH_OTHER: { value: RandomFormat; label: string }[] = [
+  { value: 'ALL', label: 'Wszystkie' },
+  ...FORMATS.slice(1),
+  { value: 'OTHER', label: 'Tylko inne' },
+];
 
 /** Liczba okładek przewijanych w animacji (ok. 2 s). */
 const SPIN_FRAMES = 14;
@@ -111,7 +117,7 @@ export default function RandomScreen() {
 
   return (
     <ScrollView contentContainerStyle={[styles.content, bottomPadding]}>
-      <Chips options={FORMATS} selected={format} onSelect={changeFormat} />
+      <Chips options={items.some((i) => i.format === 'OTHER') ? FORMATS_WITH_OTHER : FORMATS} selected={format} onSelect={changeFormat} />
       {candidates.length === 0 ? (
         <EmptyState text="Brak płyt w tym formacie" />
       ) : (

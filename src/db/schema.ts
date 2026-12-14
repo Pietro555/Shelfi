@@ -26,9 +26,13 @@ export const albums = sqliteTable('albums', {
   year: integer('year'),
   label: text('label'),
   barcode: text('barcode'),
-  format: text('format', { enum: ['CD', 'VINYL'] })
+  format: text('format', { enum: ['CD', 'VINYL', 'OTHER'] })
     .notNull()
     .default('CD'),
+  /** Obroty winyla (33/45/78); null = nie wiadomo, dla CD i „Inne” zawsze null. */
+  speed: integer('speed'),
+  /** Obroty zgadnięte z danych MusicBrainz (ekran pokazuje, że są szacowane). */
+  speedGuessed: integer('speed_guessed', { mode: 'boolean' }).notNull().default(false),
   coverPath: text('cover_path'),
   /** Lokalny plik zdjęcia płyty (Cover Art Archive, typ „Medium”) albo null. */
   discImagePath: text('disc_image_path'),
@@ -66,6 +70,8 @@ export const tracks = sqliteTable('tracks', {
     .notNull()
     .references(() => albums.id, { onDelete: 'cascade' }),
   discNo: integer('disc_no').notNull().default(1),
+  /** Strona winyla (jedna litera A–Z); null = brak stron (CD, „Inne”, winyl bez danych). */
+  side: text('side'),
   position: integer('position').notNull(),
   title: text('title').notNull(),
   lengthMs: integer('length_ms'),

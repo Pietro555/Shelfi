@@ -11,7 +11,7 @@ type DiscAlbum = Pick<AlbumDetails, 'title' | 'coverPath' | 'format' | 'discColo
 const SLIDE_MS = 600;
 const SPIN_MS = 500;
 
-/** Okładka z płytą, która przy wejściu wysuwa się w prawo z lekkim obrotem. Stuknięcie płyty ją obraca. */
+/** Okładka z płytą (dla formatu „Inne” bez zdjęcia nośnika – sama okładka), która przy wejściu wysuwa się w prawo z lekkim obrotem. Stuknięcie płyty ją obraca. */
 export function CoverWithDisc({ album, size }: { album: DiscAlbum; size: number }) {
   const [slide] = useState(() => new Animated.Value(0));
   const [spin] = useState(() => new Animated.Value(0));
@@ -53,6 +53,11 @@ export function CoverWithDisc({ album, size }: { album: DiscAlbum; size: number 
   const translateX = slide.interpolate({ inputRange: [0, 1], outputRange: [0, size * 0.5] });
   const rotate = slide.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] });
   const spinRotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+
+  // „Inne” (cyfrowe, kaseta…) nie ma rysunku płyty – sama okładka, chyba że jest zdjęcie nośnika.
+  if (album.format === 'OTHER' && !album.discImagePath) {
+    return <AlbumCover title={album.title} coverPath={album.coverPath} size={size} />;
+  }
 
   return (
     // Szerokość = okładka + wysunięta połowa płyty, więc całość jest wyśrodkowana.

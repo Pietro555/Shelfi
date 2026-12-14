@@ -103,3 +103,10 @@ describe('candidateKind i filterByKind', () => {
     expect(filterByKind(results, 'VINYL').map((x) => x.title)).toEqual(['b']);
   });
 });
+
+test('candidateKind: „CDr”/„VCD”-podobne nazwy nie są brane za CD, a filtr Inne działa', () => {
+  expect(candidateKind(c('t', 'a', ['VCD']))).toBe('OTHER');
+  expect(candidateKind(c('t', 'a', ['CD-R']))).toBe('CD');
+  const list = [c('a', 'x', ['CD']), c('b', 'x', ['Cassette'])];
+  expect(filterByKind(list, 'OTHER').map((r) => r.title)).toEqual(['b']);
+});

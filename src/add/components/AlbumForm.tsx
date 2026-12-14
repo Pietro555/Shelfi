@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AlbumCover } from '@/shelf/components/AlbumCover';
 import { DISC_COLORS } from '@/disc/discColors';
-import type { AlbumFormat, DiscColor } from '@/shelf/types';
+import { FORMAT_LABEL } from '@/shelf/albumMeta';
+import type { AlbumFormat, DiscColor, VinylSpeed } from '@/shelf/types';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Text, TextInput } from '@/ui/Text';
@@ -21,6 +22,10 @@ export interface AlbumFormValues {
   coverUri: string | null;
   /** Kolor winylu; null = czarny. Zapisywany tylko dla winyli. */
   discColor: DiscColor | null;
+  /** Obroty winyla; null = nie wiadomo. Zapisywane tylko dla winyli. */
+  speed: VinylSpeed | null;
+  /** Obroty zgadnięte z MusicBrainz i jeszcze nie wybrane w formularzu. */
+  speedGuessed: boolean;
   /** Gatunki oddzielone przecinkami; null = płyta bez sprawdzonych gatunków i pole nietknięte. */
   genres: string | null;
 }
@@ -47,8 +52,18 @@ const EMPTY: AlbumFormValues = {
   notes: '',
   coverUri: null,
   discColor: null,
+  speed: null,
+  speedGuessed: false,
   genres: '',
 };
+
+const FORMATS: AlbumFormat[] = ['CD', 'VINYL', 'OTHER'];
+const SPEEDS: { value: VinylSpeed | null; label: string; a11y: string }[] = [
+  { value: 33, label: '33', a11y: '33 obr./min' },
+  { value: 45, label: '45', a11y: '45 obr./min' },
+  { value: 78, label: '78', a11y: '78 obr./min' },
+  { value: null, label: 'Nie wiem', a11y: 'Obroty nieznane' },
+];
 
 async function pickFromLibrary(): Promise<string | null> {
   const result = await ImagePicker.launchImageLibraryAsync({
@@ -179,20 +194,22 @@ export function AlbumForm({
 
       <Text style={styles.label}>Format</Text>
       <View style={styles.formatRow}>
-        {(['CD', 'VINYL'] as const).map((f) => (
+        {FORMATS.map((f) => (
           <Pressable
             key={f}
             accessibilityRole="radio"
+            accessibilityLabel={FORMAT_LABEL[f]}
             accessibilityState={{ selected: values.format === f }}
             style={[styles.formatOption, values.format === f && styles.formatSelected]}
             onPress={() => set('format', f)}
           >
-            <Text style={values.format === f ? styles.formatSelectedText : undefined}>
-              {f === 'CD' ? 'CD' : 'Winyl'}
-            </Text>
+            <Text style={values.format === f ? styles.formatSelectedText : undefined}>{FORMAT_LABEL[f]}</Text>
           </Pressable>
         ))}
       </View>
+      {values.format === 'OTHER' ? (
+        <Text style={styles.hint}>Np. wydanie cyfrowe, kaseta, DVD</Text>
+      ) : null}
 
       {values.format === 'VINYL' ? (
         <>
@@ -215,12 +232,38 @@ export function AlbumForm({
               );
             })}
           </View>
+
+          <Text style={styles.label}>Obroty</Text>
+          <View style={styles.formatRow} accessibilityRole="radiogroup">
+            {SPEEDS.map((sp) => {
+              const selected = values.speed === sp.value;
+              return (
+                <Pressable
+                  key={sp.label}
+                  accessibilityRole="radio"
+                  accessibilityLabel={sp.a11y}
+                  accessibilityState={{ selected }}
+                  style={[styles.formatOption, selected && styles.formatSelected]}
+                  onPress={() => setValues((v) => ({ ...v, speed: sp.value, speedGuessed: false }))}
+                >
+                  <Text style={selected ? styles.formatSelectedText : undefined}>{sp.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {values.speedGuessed && values.speed != null ? (
+            <Text style={styles.hint}>Obroty szacowane z danych MusicBrainz – mogą być nieprawidłowe.</Text>
+          ) : null}
         </>
       ) : null}
 
       <Field
         label="Utwory (jeden w linii)"
-        hint="Opcjonalnie czas na końcu, np. „Intro 3:05”"
+        hint={
+          values.format === 'VINYL'
+            ? 'Opcjonalnie czas na końcu, np. „Intro 3:05”. Strony: linia „Strona A”, „Strona B” przed utworami.'
+            : 'Opcjonalnie czas na końcu, np. „Intro 3:05”. Kolejna płyta: linia „Płyta 2”.'
+        }
         value={values.tracksText}
         onChange={(t) => set('tracksText', t)}
         multiline

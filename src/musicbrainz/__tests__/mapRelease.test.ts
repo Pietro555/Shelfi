@@ -56,3 +56,58 @@ test('mapRelease podpowiada kolor winylu z opisu wydania, ale nie dla CD', () =>
   expect(mapRelease(vinyl).discColor).toBe('red');
   expect(mapRelease({ ...full, disambiguation: 'red vinyl' }).discColor).toBeNull();
 });
+
+const medium = (format: string | null, numbers: string[], position = 1) => ({
+  position,
+  format,
+  tracks: numbers.map((n, i) => ({ position: i + 1, number: n, title: `T${n}`, length: null })),
+});
+
+test('mapRelease: format Inne dla wydań, które nie są CD ani winylem', () => {
+  expect(mapRelease({ ...full, media: [medium('Digital Media', ['1'])] }).format).toBe('OTHER');
+  expect(mapRelease({ ...full, media: [medium('Cassette', ['A1'])] }).format).toBe('OTHER');
+  expect(mapRelease({ ...full, media: [medium(null, ['1'])] }).format).toBe('OTHER');
+  expect(mapRelease({ ...full, media: [] }).format).toBe('OTHER');
+});
+
+test('mapRelease: odmiany CD (SACD, Enhanced CD, CD-R) i CD+DVD to CD', () => {
+  for (const f of ['SACD', 'Hybrid SACD', 'Enhanced CD', 'SHM-CD', 'Blu-spec CD', 'HDCD', 'CD-R', 'Copy Control CD']) {
+    expect(mapRelease({ ...full, media: [medium(f, ['1'])] }).format).toBe('CD');
+  }
+  expect(mapRelease({ ...full, media: [medium('CD', ['1']), medium('DVD-Video', ['1'], 2)] }).format).toBe('CD');
+});
+
+test('mapRelease: strony winyla z numerów utworów MB', () => {
+  const album = mapRelease({
+    ...full,
+    media: [medium('12" Vinyl', ['A1', 'A2', 'B']), medium('12" Vinyl', ['C1', 'D1'], 2)],
+  });
+  expect(album.tracks.map((t) => [t.discNo, t.side])).toEqual([
+    [1, 'A'],
+    [1, 'A'],
+    [1, 'B'],
+    [2, 'C'],
+    [2, 'D'],
+  ]);
+});
+
+test('mapRelease: bez strony dla CD i dla winyla z numerami bez liter', () => {
+  expect(mapRelease(full).tracks.every((t) => t.side === undefined)).toBe(true);
+  const vinyl = mapRelease({ ...full, media: [medium('12" Vinyl', ['1', '2'])] });
+  expect(vinyl.tracks.every((t) => t.side === undefined)).toBe(true);
+});
+
+test('mapRelease: obroty szacowane – 7" → 45, opis „45 RPM” → 45, inny winyl → 33', () => {
+  const v = (format: string, disambiguation = '') =>
+    mapRelease({ ...full, disambiguation, media: [medium(format, ['A1'])] });
+  expect(v('7" Vinyl')).toMatchObject({ speed: 45, speedGuessed: true });
+  expect(v('12" Vinyl', '45 RPM, red vinyl')).toMatchObject({ speed: 45, speedGuessed: true });
+  expect(v('12" Vinyl', '2LP 45rpm')).toMatchObject({ speed: 45 });
+  expect(v('10" Vinyl', '78 RPM')).toMatchObject({ speed: 78 });
+  expect(v('12" Vinyl')).toMatchObject({ speed: 33, speedGuessed: true });
+  expect(v('Vinyl')).toMatchObject({ speed: 33 });
+});
+
+test('mapRelease: obroty tylko dla winyla', () => {
+  expect(mapRelease(full)).toMatchObject({ speed: null, speedGuessed: false });
+});

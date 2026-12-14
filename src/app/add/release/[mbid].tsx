@@ -135,6 +135,8 @@ function previewDetails(a: NewAlbum): AlbumDetails {
     coverPath: a.coverPath ?? null,
     discImagePath: a.discImagePath ?? null,
     discColor: a.discColor ?? null,
+    speed: a.speed ?? null,
+    speedGuessed: a.speedGuessed ?? false,
     notes: a.notes ?? null,
     genres: a.genres ?? null,
     spotifyUrl: a.spotifyUrl ?? null,
@@ -154,6 +156,7 @@ function previewDetails(a: NewAlbum): AlbumDetails {
     })),
     tracks: a.tracks.map((t) => ({
       discNo: t.discNo ?? 1,
+      side: t.side ?? null,
       position: t.position,
       title: t.title,
       lengthMs: t.lengthMs ?? null,

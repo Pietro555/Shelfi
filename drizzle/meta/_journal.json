@@ -29,6 +29,13 @@
       "when": 1797172501079,
       "tag": "0003_useful_firebird",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797266353189,
+      "tag": "0004_first_omega_flight",
+      "breakpoints": true
     }
   ]
 }

@@ -476,3 +476,45 @@ describe('upsertArtist: pliki i łączenie po nazwie', () => {
     expect(count(db, 'artists')).toBe(2);
   });
 });
+
+describe('winyl: strony i obroty, format Inne', () => {
+  const edit = { title: 'X', year: null, label: null, notes: null, format: 'VINYL' as const };
+
+  test('addAlbum zapisuje strony utworów i obroty z flagą „szacowane”', () => {
+    const id = addAlbum(
+      db,
+      sampleAlbum({
+        format: 'VINYL',
+        speed: 45,
+        speedGuessed: true,
+        tracks: [
+          { position: 1, side: 'A', title: 'A1' },
+          { position: 2, side: 'B', title: 'B1' },
+        ],
+      }),
+    );
+    const album = getAlbum(db, id)!;
+    expect(album).toMatchObject({ format: 'VINYL', speed: 45, speedGuessed: true });
+    expect(album.tracks.map((t) => t.side)).toEqual(['A', 'B']);
+  });
+
+  test('bez stron i obrotów: null i false', () => {
+    const id = addAlbum(db, sampleAlbum({ format: 'OTHER' }));
+    const album = getAlbum(db, id)!;
+    expect(album).toMatchObject({ format: 'OTHER', speed: null, speedGuessed: false });
+    expect(album.tracks[0].side).toBeNull();
+    expect(listShelf(db)[0].format).toBe('OTHER');
+  });
+
+  test('updateAlbum: podane obroty kasują flagę „szacowane”, pominięte zostają; strony z nowych utworów', () => {
+    const id = addAlbum(db, sampleAlbum({ format: 'VINYL', speed: 33, speedGuessed: true }));
+    updateAlbum(db, id, edit);
+    expect(getAlbum(db, id)).toMatchObject({ speed: 33, speedGuessed: true });
+    updateAlbum(db, id, { ...edit, speed: 45, tracks: [{ position: 1, side: 'C', title: 'C1' }] });
+    const album = getAlbum(db, id)!;
+    expect(album).toMatchObject({ speed: 45, speedGuessed: false });
+    expect(album.tracks[0].side).toBe('C');
+    updateAlbum(db, id, { ...edit, speed: null });
+    expect(getAlbum(db, id)).toMatchObject({ speed: null, speedGuessed: false });
+  });
+});

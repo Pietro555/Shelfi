@@ -29,6 +29,7 @@ interface Props {
 /** Opis płyty dla czytnika ekranu (etykietę nosi element, który zawiera płytę). */
 export function discLabel(format: AlbumFormat, color: DiscColor | null, hasPhoto = false): string {
   if (hasPhoto) return 'Zdjęcie płyty';
+  if (format === 'OTHER') return 'Nośnik';
   return format === 'CD' ? 'Płyta CD' : `Płyta winylowa, kolor: ${discColorInfo(color).label}`;
 }
 

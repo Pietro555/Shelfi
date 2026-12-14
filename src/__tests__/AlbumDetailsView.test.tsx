@@ -18,6 +18,8 @@ function album(overrides: Partial<AlbumDetails> = {}): AlbumDetails {
     coverPath: null,
     discImagePath: null,
     discColor: null,
+    speed: null,
+    speedGuessed: false,
     notes: null,
     genres: null,
     spotifyUrl: null,
@@ -38,8 +40,8 @@ function album(overrides: Partial<AlbumDetails> = {}): AlbumDetails {
       },
     ],
     tracks: [
-      { discNo: 1, position: 1, title: 'Come Together', lengthMs: 185000 },
-      { discNo: 1, position: 2, title: 'Something', lengthMs: null },
+      { discNo: 1, side: null, position: 1, title: 'Come Together', lengthMs: 185000 },
+      { discNo: 1, side: null, position: 2, title: 'Something', lengthMs: null },
     ],
     ...overrides,
   };
@@ -128,4 +130,40 @@ test('stuknięcie w artystę otwiera jego ekran; bez obsługi (podgląd) artysta
   await render(<AlbumDetailsView album={album()} />);
   expect(screen.queryByLabelText('Artysta: The Beatles')).toBeNull();
   expect(screen.getByText('The Beatles')).toBeTruthy();
+});
+
+describe('winyl: strony i obroty', () => {
+  const sides = [
+    { discNo: 1, side: 'A', position: 1, title: 'A jeden', lengthMs: null },
+    { discNo: 1, side: 'A', position: 2, title: 'A dwa', lengthMs: null },
+    { discNo: 1, side: 'B', position: 3, title: 'B jeden', lengthMs: null },
+    { discNo: 2, side: 'C', position: 1, title: 'C jeden', lengthMs: null },
+  ];
+
+  test('utwory w stronach zamiast płyt, numery „A1”, „B1”', async () => {
+    await render(<AlbumDetailsView album={album({ format: 'VINYL', tracks: sides })} />);
+    expect(screen.getByText('Strona A')).toBeOnTheScreen();
+    expect(screen.getByText('Strona B')).toBeOnTheScreen();
+    expect(screen.getByText('Strona C')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Płyta \d/)).toBeNull();
+    expect(screen.getByText('A2')).toBeOnTheScreen();
+    expect(screen.getByText('B1')).toBeOnTheScreen();
+  });
+
+  test('obroty w linii z danymi; szacowane z uwagą', async () => {
+    await render(<AlbumDetailsView album={album({ format: 'VINYL', speed: 45, speedGuessed: true })} />);
+    expect(screen.getByText('1969 · Apple · Winyl · 45 obr./min')).toBeOnTheScreen();
+    expect(screen.getByText(/szacowane/)).toBeOnTheScreen();
+  });
+
+  test('obroty wybrane – bez uwagi; format Inne', async () => {
+    await render(<AlbumDetailsView album={album({ format: 'VINYL', speed: 33 })} />);
+    expect(screen.getByText('1969 · Apple · Winyl · 33 obr./min')).toBeOnTheScreen();
+    expect(screen.queryByText(/szacowane/)).toBeNull();
+  });
+
+  test('format Inne w linii z danymi', async () => {
+    await render(<AlbumDetailsView album={album({ format: 'OTHER' })} />);
+    expect(screen.getByText('1969 · Apple · Inne')).toBeOnTheScreen();
+  });
 });

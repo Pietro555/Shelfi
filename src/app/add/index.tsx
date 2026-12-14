@@ -252,15 +252,20 @@ export default function AddScreen() {
   );
 }
 
-const EMPTY_KIND = { CD: 'Brak płyt CD wśród wyników', VINYL: 'Brak winyli wśród wyników' } as const;
+const EMPTY_KIND = {
+  CD: 'Brak płyt CD wśród wyników',
+  VINYL: 'Brak winyli wśród wyników',
+  OTHER: 'Brak innych nośników wśród wyników',
+} as const;
 
 /** Filtr nośnika z liczbą wyników przy każdej opcji. */
 function kindOptions(results: ReleaseCandidate[]): { value: KindFilter; label: string }[] {
-  const count = (k: 'CD' | 'VINYL') => results.filter((c) => candidateKind(c) === k).length;
+  const count = (k: Exclude<KindFilter, 'ALL'>) => results.filter((c) => candidateKind(c) === k).length;
   return [
     { value: 'ALL', label: `Wszystkie (${results.length})` },
     { value: 'CD', label: `CD (${count('CD')})` },
     { value: 'VINYL', label: `Winyle (${count('VINYL')})` },
+    { value: 'OTHER', label: `Inne (${count('OTHER')})` },
   ];
 }
 

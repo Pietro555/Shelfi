@@ -13,12 +13,15 @@ export interface MbArtistCredit {
 
 export interface MbTrack {
   position?: number;
+  /** Numer z okładki, np. „3” na CD albo „A1” na winylu. */
+  number?: string;
   title?: string;
   length?: number | null;
 }
 
 export interface MbMedium {
   position?: number;
+  title?: string;
   format?: string | null;
   'track-count'?: number;
   tracks?: MbTrack[];

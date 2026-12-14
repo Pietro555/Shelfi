@@ -1,4 +1,4 @@
-import { parseTracks } from '../parseTracks';
+import { formatTracks, parseTracks } from '../parseTracks';
 
 test('parseTracks pomija puste linie i numeruje', () => {
   expect(parseTracks('Intro\n\n  Druga  \n')).toEqual([
@@ -13,4 +13,39 @@ test('parseTracks czyta czas m:ss z końca linii', () => {
     { position: 2, title: 'Outro', lengthMs: 720000 },
     { position: 3, title: 'Bez czasu 3:5', lengthMs: null },
   ]);
+});
+
+test('parseTracks: linie „Strona A/B” ustawiają stronę kolejnych utworów (numeracja ciągła)', () => {
+  expect(parseTracks('Strona A\nJeden 3:00\nDwa\nstrona b\nTrzy')).toEqual([
+    { position: 1, side: 'A', title: 'Jeden', lengthMs: 180000 },
+    { position: 2, side: 'A', title: 'Dwa', lengthMs: null },
+    { position: 3, side: 'B', title: 'Trzy', lengthMs: null },
+  ]);
+});
+
+test('parseTracks: „Płyta 2” zaczyna kolejną płytę od pozycji 1', () => {
+  expect(parseTracks('Płyta 1\nJeden\nPłyta 2\nDwa\nTrzy')).toEqual([
+    { discNo: 1, position: 1, title: 'Jeden', lengthMs: null },
+    { discNo: 2, position: 1, title: 'Dwa', lengthMs: null },
+    { discNo: 2, position: 2, title: 'Trzy', lengthMs: null },
+  ]);
+});
+
+test('parseTracks: utwór o tytule zaczynającym się od „Strona” to nie nagłówek', () => {
+  expect(parseTracks('Strona miasta')).toEqual([{ position: 1, title: 'Strona miasta', lengthMs: null }]);
+});
+
+test('formatTracks: nagłówki stron i płyt; parseTracks odtwarza te same utwory', () => {
+  const tracks = [
+    { discNo: 1, side: 'A', position: 1, title: 'Jeden', lengthMs: 180000 },
+    { discNo: 1, side: 'B', position: 2, title: 'Dwa', lengthMs: null },
+    { discNo: 2, side: 'C', position: 1, title: 'Trzy', lengthMs: null },
+  ];
+  const text = formatTracks(tracks);
+  expect(text).toBe('Płyta 1\nStrona A\nJeden 3:00\nStrona B\nDwa\nPłyta 2\nStrona C\nTrzy');
+  expect(parseTracks(text)).toEqual(tracks);
+});
+
+test('formatTracks: jedna płyta bez stron – bez nagłówków (jak dotąd)', () => {
+  expect(formatTracks([{ discNo: 1, side: null, position: 1, title: 'Jeden', lengthMs: null }])).toBe('Jeden');
 });

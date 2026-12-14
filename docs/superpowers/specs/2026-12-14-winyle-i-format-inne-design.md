@@ -11,6 +11,8 @@ Data: 2026-12-14. Punkty 7 i 8 z listy Seby (fala 2).
 
 - `albums.format`: enum `CD | VINYL | OTHER` (enum Drizzle to tylko typ TS, SQLite nic nie sprawdza – istniejące dane bez zmian).
 - `albums.speed` (integer, null): obroty winyla `33 | 45 | 78`; null = nie wiadomo. Dla CD/Inne zawsze null.
+- `albums.speed_guessed` (integer 0/1): obroty zgadnięte z danych MusicBrainz (pokazujemy ostrzeżenie);
+  wybór w formularzu zeruje flagę.
 - `tracks.side` (text, null): strona winyla, jedna litera `A`–`Z`; null = brak (CD, Inne, stare winyle).
 
 ## MusicBrainz
@@ -20,7 +22,8 @@ Data: 2026-12-14. Punkty 7 i 8 z listy Seby (fala 2).
   Płyta CD+DVD zostaje CD.
 - Strona: z numeru utworu MB (`track.number`, dla winyli „A1”, „B3”, „C”) – litera na początku. Brak litery → null.
 - Obroty: MB nie ma takiego pola, więc zgadujemy: „45 RPM”/„33⅓”/„78” w opisie wydania (disambiguation) lub nazwie nośnika
-  → ta wartość; nośnik 7" → 45; inny winyl (LP, 12") → 33. Zawsze można poprawić w edycji.
+  → ta wartość; nośnik 7" → 45; inny winyl (LP, 12") → 33. Zawsze można poprawić w edycji. Zgadnięte obroty mają w szczegółach płyty małą uwagę
+  „Obroty szacowane, mogą być nieprawidłowe” (zmiana Seby, 2026-12-14).
 - Wyszukiwanie przy dodawaniu: chip „Inne (n)” obok „CD” i „Winyle” (podział wyników już to rozpoznaje).
 
 ## Ekrany
@@ -40,7 +43,7 @@ Data: 2026-12-14. Punkty 7 i 8 z listy Seby (fala 2).
 
 ## Kopia zapasowa
 
-- Wersja 4: `format` może być `OTHER`, płyta ma `speed`, utwór `side`. Import v1–v3 bez zmian (brak = null).
+- Wersja 4: `format` może być `OTHER`, płyta ma `speed` i `speedGuessed`, utwór `side`. Import v1–v3 bez zmian (brak = null).
 - Plik z nieznanym formatem (np. z nowszej wersji) nadal odrzucany jako uszkodzony; v5+ – „nowsza wersja Shelfi”.
 
 ## Poza zakresem

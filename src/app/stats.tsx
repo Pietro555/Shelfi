@@ -49,6 +49,7 @@ export default function StatsScreen() {
       <View style={styles.tiles}>
         <Tile label="CD" value={stats.cd} />
         <Tile label="Winyle" value={stats.vinyl} />
+        {stats.other > 0 ? <Tile label="Inne" value={stats.other} /> : null}
       </View>
 
       {top.length > 0 ? (

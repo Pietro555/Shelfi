@@ -1,4 +1,4 @@
-import type { AlbumDetails, AlbumEdit, NewAlbum } from '@/shelf/types';
+import type { AlbumDetails, AlbumEdit, NewAlbum, TrackInput } from '@/shelf/types';
 
 import type { AlbumFormValues } from './components/AlbumForm';
 import { formatGenres, parseGenres } from './parseGenres';
@@ -7,6 +7,13 @@ import { formatTracks, parseTracks } from './parseTracks';
 const orNull = (s: string) => s.trim() || null;
 /** Kolor ma sens tylko dla winyli; dla CD zapisujemy null. */
 const vinylColor = (v: AlbumFormValues) => (v.format === 'VINYL' ? v.discColor : null);
+/** Obroty też tylko dla winyli. */
+const vinylSpeed = (v: AlbumFormValues) => (v.format === 'VINYL' ? v.speed : null);
+/** Utwory z pola tekstowego; strony (nagłówki „Strona A”) zostają tylko dla winyli. */
+function formTracks(v: AlbumFormValues): TrackInput[] {
+  const tracks = parseTracks(v.tracksText);
+  return v.format === 'VINYL' ? tracks : tracks.map(({ side: _side, ...t }) => t);
+}
 const yearOrNull = (s: string) => (s.trim() ? Number(s.trim()) : null);
 
 export function formToNewAlbum(v: AlbumFormValues, coverPath: string | null, barcode: string | null = null): NewAlbum {
@@ -20,10 +27,11 @@ export function formToNewAlbum(v: AlbumFormValues, coverPath: string | null, bar
     notes: orNull(v.notes),
     format: v.format,
     discColor: vinylColor(v),
+    speed: vinylSpeed(v),
     coverPath,
     genres: v.genres?.trim() ? parseGenres(v.genres) : null,
     artists: [{ artist: { name: v.artistName.trim() } }],
-    tracks: parseTracks(v.tracksText),
+    tracks: formTracks(v),
   };
 }
 
@@ -36,10 +44,12 @@ export function formToEdit(v: AlbumFormValues, coverPath: string | null): AlbumE
     notes: orNull(v.notes),
     format: v.format,
     discColor: vinylColor(v),
+    // Szacowane obroty bez zmiany w formularzu zostają w bazie razem z uwagą „szacowane”.
+    ...(v.format === 'VINYL' && v.speedGuessed ? {} : { speed: vinylSpeed(v) }),
     coverPath,
     // null = pole nietknięte przy płycie bez sprawdzonych gatunków – nie oznaczamy jej jako „brak gatunków”.
     ...(v.genres !== null ? { genres: parseGenres(v.genres) } : {}),
-    tracks: parseTracks(v.tracksText),
+    tracks: formTracks(v),
   };
 }
 
@@ -54,6 +64,8 @@ export function albumToForm(a: AlbumDetails): AlbumFormValues {
     notes: a.notes ?? '',
     coverUri: a.coverPath,
     discColor: a.discColor,
+    speed: a.speed,
+    speedGuessed: a.speedGuessed,
     genres: a.genres ? formatGenres(a.genres) : null,
   };
 }

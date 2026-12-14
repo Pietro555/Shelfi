@@ -10,6 +10,7 @@ import { downloadCover } from '@/covers/covers';
 import { coverFillMessage, fillMissingCovers } from '@/covers/fillMissingCovers';
 import { useDb } from '@/db/DbProvider';
 import { detailsFillMessage, fillMissingDetails } from '@/details/fillMissingDetails';
+import { fillVinylSides, vinylSidesMessage } from '@/details/fillVinylSides';
 import { discFillMessage, fillMissingDiscImages } from '@/disc/fillMissingDiscImages';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
@@ -18,10 +19,10 @@ import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { useBottomPadding } from '@/ui/useBottomPadding';
 
-type Action = 'covers' | 'images' | 'discs' | 'details';
+type Action = 'covers' | 'images' | 'discs' | 'details' | 'sides';
 type Busy = null | Action;
 
-/** Uzupełnianie danych płyt z internetu: okładki, zdjęcia artystów i płyt, gatunki i linki do odsłuchu. */
+/** Uzupełnianie danych płyt z internetu: okładki, zdjęcia artystów i płyt, gatunki, linki, strony winyli. */
 export default function EnrichScreen() {
   const styles = useThemedStyles(makeStyles);
   const bottomPadding = useBottomPadding(16);
@@ -29,6 +30,7 @@ export default function EnrichScreen() {
   const [busy, setBusy] = useState<Busy>(null);
   const [message, setMessage] = useState<ActionResult<Action> | null>(null);
   const [detailsProgress, setDetailsProgress] = useState<string | null>(null);
+  const [sidesProgress, setSidesProgress] = useState<string | null>(null);
 
   const run = async (kind: Action, job: () => Promise<string>) => {
     setBusy(kind);
@@ -81,6 +83,18 @@ export default function EnrichScreen() {
         return detailsFillMessage(report);
       } finally {
         setDetailsProgress(null);
+      }
+    });
+
+  const fillSides = () =>
+    run('sides', async () => {
+      try {
+        const report = await fillVinylSides(db, { getRelease: musicBrainz.getRelease }, (done, total) =>
+          setSidesProgress(total > 0 ? `Uzupełniam ${done} z ${total}…` : null),
+        );
+        return vinylSidesMessage(report);
+      } finally {
+        setSidesProgress(null);
       }
     });
 
@@ -157,6 +171,24 @@ export default function EnrichScreen() {
         />
         {detailsProgress ? <Text style={styles.text}>{detailsProgress}</Text> : null}
         <ActionMessage text={textFor(message, 'details')} />
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.section}>Strony i obroty winyli</Text>
+        <Text style={styles.text}>
+          Pobiera z MusicBrainz podział utworów na strony (A, B, C…) i szacowane obroty dla winyli dodanych wcześniej
+          (wymaga internetu, ok. 1 s na płytę).
+        </Text>
+        <Button
+          label="Uzupełnij strony winyli"
+          icon="disc-outline"
+          variant="secondary"
+          busy={busy === 'sides'}
+          disabled={busy !== null}
+          onPress={fillSides}
+        />
+        {sidesProgress ? <Text style={styles.text}>{sidesProgress}</Text> : null}
+        <ActionMessage text={textFor(message, 'sides')} />
       </View>
     </ScrollView>
   );
