@@ -5,7 +5,7 @@ import { newId } from '@/db/id';
 import { albumArtists, albums, artists, tracks } from '@/db/schema';
 import type { ShelfDb } from '@/db/types';
 
-import { compareByArtist } from './filterShelf';
+import { compareByArtist, foldText } from './filterShelf';
 import {
   DuplicateAlbumError,
   type AlbumDetails,
@@ -18,9 +18,18 @@ import {
 
 type Tx = Parameters<Parameters<ShelfDb['transaction']>[0]>[0];
 
-/** Dodaje album wraz z artystami i utworami w jednej transakcji. Zwraca id albumu. */
-export function addAlbum(db: ShelfDb, album: NewAlbum, now: number = Date.now()): string {
-  return db.transaction((tx) => {
+/**
+ * Dodaje album wraz z artystami i utworami w jednej transakcji. Zwraca id albumu.
+ * `onReplacedFile` dostaje po udanym zapisie pliki zastąpione nowymi (stare zdjęcie artysty) do usunięcia.
+ */
+export function addAlbum(
+  db: ShelfDb,
+  album: NewAlbum,
+  now: number = Date.now(),
+  onReplacedFile?: (path: string) => void,
+): string {
+  const replaced: string[] = [];
+  const albumId = db.transaction((tx) => {
     if (album.mbid) {
       const existing = tx.select({ id: albums.id }).from(albums).where(eq(albums.mbid, album.mbid)).get();
       if (existing) {
@@ -52,7 +61,7 @@ export function addAlbum(db: ShelfDb, album: NewAlbum, now: number = Date.now())
       .run();
 
     album.artists.forEach(({ artist, joinPhrase }, position) => {
-      const artistId = upsertArtist(tx, artist, now);
+      const artistId = upsertArtist(tx, artist, now, replaced);
       tx.insert(albumArtists)
         .values({ albumId, artistId, position, joinPhrase: joinPhrase ?? null })
         .run();
@@ -73,9 +82,27 @@ export function addAlbum(db: ShelfDb, album: NewAlbum, now: number = Date.now())
 
     return albumId;
   });
+  if (onReplacedFile) replaced.forEach(onReplacedFile);
+  return albumId;
 }
 
-function upsertArtist(tx: Tx, artist: ArtistInput, now: number): string {
+/** Artysta o tej samej nazwie (bez względu na wielkość liter, ogonki i spacje); z MusicBrainz ma pierwszeństwo. */
+function findArtistByName(tx: Tx, name: string): { id: string; mbid: string | null } | null {
+  const key = foldText(name.trim());
+  const matches = tx
+    .select({ id: artists.id, mbid: artists.mbid, name: artists.name })
+    .from(artists)
+    .all()
+    .filter((a) => foldText(a.name.trim()) === key);
+  const match = matches.find((a) => a.mbid) ?? matches[0];
+  return match ? { id: match.id, mbid: match.mbid } : null;
+}
+
+/**
+ * Artysta z MusicBrainz – po `mbid`; nowy przejmuje ręcznego artystę o tej samej nazwie. Ręczny (bez `mbid`)
+ * – po nazwie, żeby ręczne płyty nie tworzyły duplikatów. Zastąpione zdjęcie trafia do `replaced`.
+ */
+function upsertArtist(tx: Tx, artist: ArtistInput, now: number, replaced: string[]): string {
   const values = {
     name: artist.name,
     sortName: artist.sortName ?? null,
@@ -88,13 +115,29 @@ function upsertArtist(tx: Tx, artist: ArtistInput, now: number): string {
     imagePath: artist.imagePath ?? null,
     updatedAt: now,
   };
+  const update = (id: string, extra: { mbid?: string } = {}) => {
+    const old = tx.select({ imagePath: artists.imagePath }).from(artists).where(eq(artists.id, id)).get();
+    if (old?.imagePath && values.imagePath && old.imagePath !== values.imagePath) {
+      replaced.push(old.imagePath);
+    }
+    // Aktualizujemy tylko pola, które przyszły z wartością – brak danych nie kasuje zapisanych.
+    const updates = Object.fromEntries(Object.entries({ ...values, ...extra }).filter(([, v]) => v != null));
+    tx.update(artists).set(updates).where(eq(artists.id, id)).run();
+    return id;
+  };
   if (artist.mbid) {
     const existing = tx.select({ id: artists.id }).from(artists).where(eq(artists.mbid, artist.mbid)).get();
     if (existing) {
-      // Aktualizujemy tylko pola, które przyszły z wartością – brak danych nie kasuje zapisanych.
-      const updates = Object.fromEntries(Object.entries(values).filter(([, v]) => v != null));
-      tx.update(artists).set(updates).where(eq(artists.id, existing.id)).run();
-      return existing.id;
+      return update(existing.id);
+    }
+    const manual = findArtistByName(tx, artist.name);
+    if (manual && !manual.mbid) {
+      return update(manual.id, { mbid: artist.mbid });
+    }
+  } else {
+    const sameName = findArtistByName(tx, artist.name);
+    if (sameName) {
+      return sameName.id;
     }
   }
   const id = newId();

@@ -1,7 +1,12 @@
-import { saveBackupToFolder } from '../backupFiles';
+import { createTestDb } from '@/db/testing/testDb';
+import { addAlbum } from '@/shelf/repository';
 
-const mockWritten: { name: string; mime: string | null; content: string }[] = [];
+import { saveBackupToFolder } from '../backupFiles';
+import { parseBackup } from '../parseBackup';
+
+const mockFiles: { name: string; mime: string | null; chunks: string[]; deleted: boolean }[] = [];
 const mockPick = jest.fn();
+let mockFailWrite = false;
 jest.mock('expo-file-system', () => {
   class Directory {
     static pickDirectoryAsync = (...args: unknown[]) => mockPick(...args);
@@ -12,24 +17,52 @@ jest.mock('expo-file-system', () => {
 function pickedDir() {
   return {
     createFile(name: string, mime: string | null) {
+      const entry = { name, mime, chunks: [] as string[], deleted: false };
+      mockFiles.push(entry);
       return {
         uri: `content://folder/${name}`,
-        writeSync: (content: string) => mockWritten.push({ name, mime, content }),
+        get exists() {
+          return !entry.deleted;
+        },
+        delete: () => {
+          entry.deleted = true;
+        },
+        write: async (content: string, options?: { append?: boolean }) => {
+          if (mockFailWrite) throw new Error('brak miejsca');
+          if (!options?.append) entry.chunks.length = 0;
+          entry.chunks.push(content);
+        },
       };
     },
   };
 }
 
+function seededDb() {
+  const db = createTestDb();
+  addAlbum(db, { source: 'MANUAL', title: 'Demo', artists: [{ artist: { name: 'A' } }], tracks: [] });
+  return db;
+}
+
 beforeEach(() => {
-  mockWritten.length = 0;
+  mockFiles.length = 0;
   mockPick.mockReset();
+  mockFailWrite = false;
 });
 
 test('zapisuje kopię w wybranym folderze pod nazwą z datą', async () => {
   mockPick.mockResolvedValue(pickedDir());
-  const uri = await saveBackupToFolder('{"a":1}', new Date('2026-12-12T10:00:00Z'));
-  expect(uri).toBe('content://folder/shelfi-kopia-2026-12-12.json');
-  expect(mockWritten).toEqual([{ name: 'shelfi-kopia-2026-12-12.json', mime: 'application/json', content: '{"a":1}' }]);
+  const result = await saveBackupToFolder(seededDb(), new Date('2026-12-12T10:00:00Z'));
+  expect(result).toEqual({ uri: 'content://folder/shelfi-kopia-2026-12-12.json', count: 1 });
+  expect(mockFiles).toHaveLength(1);
+  expect(mockFiles[0]).toMatchObject({ name: 'shelfi-kopia-2026-12-12.json', mime: 'application/json' });
+  expect(parseBackup(mockFiles[0].chunks.join('')).albums.map((a) => a.title)).toEqual(['Demo']);
+});
+
+test('błąd zapisu usuwa niedokończony plik', async () => {
+  mockPick.mockResolvedValue(pickedDir());
+  mockFailWrite = true;
+  await expect(saveBackupToFolder(seededDb(), new Date())).rejects.toThrow('brak miejsca');
+  expect(mockFiles[0].deleted).toBe(true);
 });
 
 test('anulowanie wyboru folderu zwraca null', async () => {
@@ -38,11 +71,11 @@ test('anulowanie wyboru folderu zwraca null', async () => {
       code: 'ERR_PICKER_CANCELLED',
     }),
   );
-  await expect(saveBackupToFolder('{}', new Date())).resolves.toBeNull();
-  expect(mockWritten).toEqual([]);
+  await expect(saveBackupToFolder(seededDb(), new Date())).resolves.toBeNull();
+  expect(mockFiles).toEqual([]);
 });
 
 test('inny błąd wyboru folderu jest przekazywany dalej', async () => {
   mockPick.mockRejectedValue(new Error('boom'));
-  await expect(saveBackupToFolder('{}', new Date())).rejects.toThrow('boom');
+  await expect(saveBackupToFolder(seededDb(), new Date())).rejects.toThrow('boom');
 });

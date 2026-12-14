@@ -45,8 +45,8 @@ test('z listy skanów: płyta z kodem na półce, pozycja „Dodano”, powrót 
     title: 'Demo',
     artistCredit: 'Zespół',
   });
-  expect(mockRouter.back).toHaveBeenCalled();
-  expect(mockRouter.dismissTo).not.toHaveBeenCalled();
+  // Wraca do listy także wtedy, gdy po drodze było wyszukiwanie po tytule.
+  expect(mockRouter.dismissTo).toHaveBeenCalledWith('/add/batch');
 });
 
 test('bez listy skanów: powrót na półkę', async () => {

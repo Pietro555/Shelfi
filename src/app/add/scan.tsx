@@ -6,6 +6,7 @@ import { ActivityIndicator, AppState, Linking, Platform, Pressable, StyleSheet, 
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { scanFeedback } from '@/barcode/scanFeedback';
 import { createScanGate } from '@/barcode/scanGate';
 import { batchStore, useBatchItems } from '@/batch/batchStore';
 import { searchItem } from '@/batch/resolveItem';
@@ -54,12 +55,14 @@ export default function ScanScreen() {
 
   const onCode = (code: string) => {
     if (!serial) {
+      void scanFeedback('accepted');
       // Wraca do istniejącego ekranu „Dodaj” albo go otwiera (gdy skaner wywołano z półki).
       router.dismissTo({ pathname: '/add', params: { barcode: code, scanId: String(Date.now()) } });
       return;
     }
     const item = batchStore.add(code);
     if (item) void searchItem(batchStore, item, deps);
+    void scanFeedback(item ? 'accepted' : 'duplicate');
     setNotice(item ? `Dodano do listy: ${code}` : 'Ten kod jest już na liście');
     if (pauseTimer.current) clearTimeout(pauseTimer.current);
     pauseTimer.current = setTimeout(() => {

@@ -59,6 +59,9 @@ Log kroku „Podpis APK” pokazuje odcisk SHA-256 certyfikatu – przy każdym 
 
 ## 3. Instalacja na telefonie
 
+APK zawiera tylko kod dla 64-bitowych procesorów ARM (`arm64-v8a`), czyli każdego współczesnego telefonu;
+na bardzo starych telefonach 32-bitowych się nie zainstaluje.
+
 1. Na telefonie otwórz stronę wydania na GitHubie i pobierz `shelfi-X.Y.Z.apk`.
 2. Otwórz pobrany plik. Android zapyta o zgodę na instalację z tego źródła (przeglądarka / Moje pliki) – zezwól.
 3. Aktualizacja: pobierz nowszy APK i zainstaluj go na istniejącą aplikację – dane zostają.
@@ -68,7 +71,10 @@ Log kroku „Podpis APK” pokazuje odcisk SHA-256 certyfikatu – przy każdym 
 Aplikacja przy starcie (najwyżej raz na dobę) sprawdza najnowsze wydanie przez GitHub API
 (`releases/latest`, bez szkiców i prerelease). Gdy tag `vX.Y.Z` jest nowszy od zainstalowanej wersji, na kole
 zębatym półki pojawia się kropka, a w Ustawieniach → O aplikacji karta „Dostępna wersja X.Y.Z” z przyciskiem
-**Pobierz** (otwiera plik APK w przeglądarce). Przycisk **Sprawdź aktualizacje** pyta GitHub od razu.
+**Pobierz i zainstaluj**: aplikacja pobiera APK (z postępem) i otwiera instalator Androida. Za pierwszym razem
+Android poprosi o zgodę „Zezwól na instalację z Shelfi” (uprawnienie `REQUEST_INSTALL_PACKAGES`). Pobrany plik
+jest usuwany przy następnym uruchomieniu. Przy błędzie jest przycisk **Pobierz w przeglądarce**, a w Expo Go
+zamiast tego zwykłe **Pobierz** (link w przeglądarce). Przycisk **Sprawdź aktualizacje** pyta GitHub od razu.
 
 - Wymaga **publicznego** repo – dla prywatnego GitHub zwraca 404 i aplikacja niczego nie pokaże.
 - Do wydania musi być dołączony plik `*.apk` (robi to workflow); bez niego „Pobierz” otwiera stronę wydania.

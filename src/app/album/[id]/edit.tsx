@@ -1,10 +1,11 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { AlbumForm } from '@/add/components/AlbumForm';
 import { albumToForm, formToEdit } from '@/add/formMapping';
 import { deleteCoverFile, saveCoverFromDevice } from '@/covers/coverFiles';
+import { withCoverFile } from '@/covers/withCoverFile';
 import { useDb } from '@/db/DbProvider';
 import { getAlbum, updateAlbum } from '@/shelf/repository';
 import type { Theme } from '@/theme/themes';
@@ -34,17 +35,28 @@ export default function EditAlbumScreen() {
         submitLabel="Zapisz"
         artistEditable={album.source === 'MANUAL'}
         onSubmit={(values) => {
-          let coverPath = album.coverPath;
-          if (values.coverUri !== album.coverPath) {
-            coverPath = values.coverUri ? saveCoverFromDevice(values.coverUri) : null;
-            deleteCoverFile(album.coverPath);
+          try {
+            // Stara okładka jest usuwana dopiero po udanym zapisie; przy błędzie znika nowa kopia.
+            withCoverFile(
+              {
+                current: album.coverPath,
+                chosen: values.coverUri,
+                save: saveCoverFromDevice,
+                remove: deleteCoverFile,
+              },
+              (coverPath) => {
+                const edit = formToEdit(values, coverPath);
+                // Lista utworów bez zmian – nie nadpisujemy (zachowuje podział na płyty z MusicBrainz).
+                if (values.tracksText === initial.tracksText) {
+                  delete edit.tracks;
+                }
+                updateAlbum(db, album.id, edit);
+              },
+            );
+          } catch (e) {
+            Alert.alert('Nie udało się zapisać zmian', e instanceof Error ? e.message : String(e));
+            return;
           }
-          const edit = formToEdit(values, coverPath);
-          // Lista utworów bez zmian – nie nadpisujemy (zachowuje podział na płyty z MusicBrainz).
-          if (values.tracksText === initial.tracksText) {
-            delete edit.tracks;
-          }
-          updateAlbum(db, album.id, edit);
           router.back();
         }}
       />

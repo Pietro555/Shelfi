@@ -67,7 +67,7 @@ export default function ReleasePreviewScreen() {
     const complete = await waitForExtras();
     if (!complete) return; // ekran zamknięty w międzyczasie
     try {
-      addAlbum(db, withScannedBarcode(complete, barcode));
+      addAlbum(db, withScannedBarcode(complete, barcode), Date.now(), deleteCoverFile);
       markAdded();
       router.dismissTo('/');
     } catch (e) {

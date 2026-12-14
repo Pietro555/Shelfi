@@ -87,3 +87,25 @@ test('kolor płyty tylko dla winylu; wybór trafia do danych formularza', async 
   await fireEvent.press(screen.getByText('Zapisz'));
   expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ format: 'VINYL', discColor: 'red' }));
 });
+
+test('AlbumForm: „Zrób zdjęcie” ustawia okładkę z aparatu', async () => {
+  const onSubmit = jest.fn();
+  const takePhoto = jest.fn().mockResolvedValue('file:///cache/photo.jpg');
+  await render(<AlbumForm onSubmit={onSubmit} submitLabel="Zapisz" takePhoto={takePhoto} />);
+  expect(screen.queryByText('Usuń okładkę')).toBeNull();
+  await fireEvent.press(screen.getByText('Zrób zdjęcie'));
+  expect(takePhoto).toHaveBeenCalled();
+  expect(await screen.findByText('Usuń okładkę')).toBeOnTheScreen();
+  await fill('Tytuł', 'X');
+  await fill('Artysta', 'Y');
+  await fireEvent.press(screen.getByText('Zapisz'));
+  expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ coverUri: 'file:///cache/photo.jpg' }));
+});
+
+test('AlbumForm: anulowane zdjęcie nie zmienia okładki', async () => {
+  const takePhoto = jest.fn().mockResolvedValue(null);
+  await render(<AlbumForm onSubmit={jest.fn()} submitLabel="Zapisz" takePhoto={takePhoto} />);
+  await fireEvent.press(screen.getByText('Zrób zdjęcie'));
+  expect(takePhoto).toHaveBeenCalled();
+  expect(screen.queryByText('Usuń okładkę')).toBeNull();
+});

@@ -31,6 +31,19 @@ function setup(codes: string[]) {
 }
 
 describe('addFoundItems', () => {
+  it('kod z listy zapisuje się przy wydaniu bez własnego kodu (wybranym po tytule)', async () => {
+    const { store, deps, added } = setup(['5901234123457']);
+    await addFoundItems(store, deps, () => {});
+    expect(added[0].barcode).toBe('5901234123457');
+  });
+
+  it('własny kod wydania ma pierwszeństwo', async () => {
+    const { store, deps, added } = setup(['5901234123457']);
+    deps.loadRelease = async (mbid) => ({ ...album(mbid), barcode: '111' });
+    await addFoundItems(store, deps, () => {});
+    expect(added[0].barcode).toBe('111');
+  });
+
   it('dodaje znalezione po kolei z okładką i raportuje postęp', async () => {
     const { store, deps, added } = setup(['1', '2']);
     const progress: [number, number][] = [];

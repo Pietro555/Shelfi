@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
+import { ApkInstallError, type ApkInstaller } from '@/update/apkInstall';
 import type { UpdateCheckResult } from '@/update/updateCheck';
 import { UpdateCard } from '@/update/UpdateCard';
 import { setUpdate } from '@/update/updateState';
@@ -11,7 +12,7 @@ afterEach(() => setUpdate(null));
 test('dostępna wersja – „Pobierz” otwiera link do APK', async () => {
   setUpdate({ version: '9.0.0', url: URL });
   const openUrl = jest.fn();
-  await render(<UpdateCard check={jest.fn()} openUrl={openUrl} />);
+  await render(<UpdateCard check={jest.fn()} openUrl={openUrl} installerFor={() => null} />);
   expect(screen.getByText('Dostępna wersja 9.0.0')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Pobierz wersję 9.0.0' }));
   expect(openUrl).toHaveBeenCalledWith(URL);
@@ -49,4 +50,65 @@ test('w trakcie sprawdzania przycisk jest wyłączony', async () => {
   expect(busy.props.accessibilityState).toMatchObject({ disabled: true });
   await act(async () => resolve({ status: 'none' }));
   expect(screen.getByRole('button', { name: 'Sprawdź aktualizacje' })).toBeTruthy();
+});
+
+describe('instalacja z aplikacji', () => {
+  const fakeInstaller = (impl: ApkInstaller['downloadAndInstall']): ApkInstaller => ({
+    downloadAndInstall: jest.fn(impl),
+  });
+
+  test('„Pobierz i zainstaluj” pobiera z postępem i otwiera instalator', async () => {
+    setUpdate({ version: '9.0.0', url: URL });
+    let progress!: (p: number | null) => void;
+    let finish!: () => void;
+    const installer = fakeInstaller((_u, _v, onProgress) => {
+      progress = onProgress;
+      return new Promise<void>((r) => (finish = r));
+    });
+    const openUrl = jest.fn();
+    await render(<UpdateCard check={jest.fn()} openUrl={openUrl} installerFor={() => installer} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Pobierz i zainstaluj wersję 9.0.0' }));
+    expect(installer.downloadAndInstall).toHaveBeenCalledWith(URL, '9.0.0', expect.any(Function));
+    await act(async () => progress(0.5));
+    expect(screen.getByText('Pobieram… 50%')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Pobieram…' }).props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
+    await act(async () => progress(null));
+    expect(screen.getByText('Pobieram…')).toBeTruthy();
+    await act(async () => finish());
+    expect(screen.getByText(/Otwarto instalator Androida/)).toBeTruthy();
+    expect(openUrl).not.toHaveBeenCalled();
+  });
+
+  test('błąd pobierania: komunikat i zapasowy przycisk przeglądarki', async () => {
+    setUpdate({ version: '9.0.0', url: URL });
+    const installer = fakeInstaller(() => Promise.reject(new ApkInstallError('download', new Error('404'))));
+    const openUrl = jest.fn();
+    await render(<UpdateCard check={jest.fn()} openUrl={openUrl} installerFor={() => installer} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Pobierz i zainstaluj wersję 9.0.0' }));
+    expect(
+      await screen.findByText('Nie udało się pobrać pliku. Sprawdź internet albo pobierz w przeglądarce.'),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pobierz w przeglądarce' }));
+    expect(openUrl).toHaveBeenCalledWith(URL);
+  });
+
+  test('błąd instalatora: osobny komunikat', async () => {
+    setUpdate({ version: '9.0.0', url: URL });
+    const installer = fakeInstaller(() => Promise.reject(new ApkInstallError('install', new Error('x'))));
+    await render(<UpdateCard check={jest.fn()} openUrl={jest.fn()} installerFor={() => installer} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Pobierz i zainstaluj wersję 9.0.0' }));
+    expect(
+      await screen.findByText('Nie udało się otworzyć instalatora. Pobierz plik w przeglądarce i otwórz go.'),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Pobierz w przeglądarce' })).toBeTruthy();
+  });
+
+  test('bez instalatora (Expo Go) zostaje „Pobierz” przez przeglądarkę', async () => {
+    setUpdate({ version: '9.0.0', url: URL });
+    await render(<UpdateCard check={jest.fn()} openUrl={jest.fn()} installerFor={() => null} />);
+    expect(screen.getByRole('button', { name: 'Pobierz wersję 9.0.0' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /zainstaluj/ })).toBeNull();
+  });
 });
