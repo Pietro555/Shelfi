@@ -1,6 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AlbumCover } from '@/shelf/components/AlbumCover';
@@ -32,6 +32,7 @@ interface Props {
   /** Gdy false, pole artysty jest tylko do odczytu (albumy z MusicBrainz). */
   artistEditable?: boolean;
   pickImage?: () => Promise<string | null>;
+  takePhoto?: () => Promise<string | null>;
 }
 
 type Errors = Partial<Record<'title' | 'artistName' | 'year', string>>;
@@ -59,6 +60,22 @@ async function pickFromLibrary(): Promise<string | null> {
   return result.canceled ? null : (result.assets[0]?.uri ?? null);
 }
 
+/** Zdjęcie okładki aparatem, od razu przycięte do kwadratu. Bez zgody na aparat – komunikat i `null`. */
+async function takePhotoWithCamera(): Promise<string | null> {
+  const permission = await ImagePicker.requestCameraPermissionsAsync();
+  if (!permission.granted) {
+    Alert.alert('Brak dostępu do aparatu', 'Zezwól Shelfi na używanie aparatu w ustawieniach telefonu.');
+    return null;
+  }
+  const result = await ImagePicker.launchCameraAsync({
+    mediaTypes: ['images'],
+    allowsEditing: true,
+    aspect: [1, 1],
+    quality: 0.8,
+  });
+  return result.canceled ? null : (result.assets[0]?.uri ?? null);
+}
+
 export function validateAlbumForm(v: AlbumFormValues): Errors {
   const errors: Errors = {};
   if (!v.title.trim()) errors.title = 'Podaj tytuł';
@@ -76,6 +93,7 @@ export function AlbumForm({
   submitLabel,
   artistEditable = true,
   pickImage = pickFromLibrary,
+  takePhoto = takePhotoWithCamera,
 }: Props) {
   const styles = useThemedStyles(makeStyles);
   const [values, setValues] = useState<AlbumFormValues>({
@@ -118,6 +136,16 @@ export function AlbumForm({
             }}
           >
             <Text>Wybierz okładkę</Text>
+          </Pressable>
+          <Pressable
+            style={styles.secondary}
+            accessibilityRole="button"
+            onPress={async () => {
+              const uri = await takePhoto();
+              if (uri) set('coverUri', uri);
+            }}
+          >
+            <Text>Zrób zdjęcie</Text>
           </Pressable>
           {values.coverUri ? (
             <Pressable style={styles.secondary} accessibilityRole="button" onPress={() => set('coverUri', null)}>

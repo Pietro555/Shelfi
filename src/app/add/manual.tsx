@@ -4,6 +4,7 @@ import { Alert, StyleSheet } from 'react-native';
 import { AlbumForm } from '@/add/components/AlbumForm';
 import { formToNewAlbum } from '@/add/formMapping';
 import { deleteCoverFile, saveCoverFromDevice } from '@/covers/coverFiles';
+import { withCoverFile } from '@/covers/withCoverFile';
 import { useDb } from '@/db/DbProvider';
 import { batchStore } from '@/batch/batchStore';
 import { addAlbum, getAlbum } from '@/shelf/repository';
@@ -26,14 +27,15 @@ export default function ManualAddScreen() {
       <AlbumForm
         submitLabel="Dodaj na półkę"
         onSubmit={(values) => {
-          let coverPath: string | null = null;
           let id: string;
           try {
-            coverPath = values.coverUri ? saveCoverFromDevice(values.coverUri) : null;
-            id = addAlbum(db, formToNewAlbum(values, coverPath, barcode || null));
+            // Przy błędzie zapisu skopiowana okładka jest usuwana (bez osieroconego pliku).
+            id = withCoverFile(
+              { current: null, chosen: values.coverUri, save: saveCoverFromDevice, remove: deleteCoverFile },
+              (coverPath) => addAlbum(db, formToNewAlbum(values, coverPath, barcode || null)),
+            );
           } catch (e) {
-            // Bez tego wyjątek z przycisku zamyka aplikację, a skopiowana okładka zostaje osierocona.
-            deleteCoverFile(coverPath);
+            // Bez tego wyjątek z przycisku zamyka aplikację.
             Alert.alert('Nie udało się dodać płyty', e instanceof Error ? e.message : String(e));
             return;
           }
@@ -45,7 +47,8 @@ export default function ManualAddScreen() {
               title: saved?.title ?? values.title,
               artistCredit: saved?.artistCredit,
             });
-            router.back();
+            // Na listę także wtedy, gdy po drodze było wyszukiwanie po tytule.
+            router.dismissTo('/add/batch');
             return;
           }
           router.dismissTo('/');

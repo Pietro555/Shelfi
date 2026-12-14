@@ -24,7 +24,7 @@ export function addFoundDeps(db: ShelfDb): AddFoundDeps {
   return {
     loadRelease,
     loadExtras: (album, on) => loadExtras(album, extras, on),
-    addAlbum: (album) => addAlbum(db, album),
+    addAlbum: (album) => addAlbum(db, album, Date.now(), deleteCoverFile),
     deleteFile: deleteCoverFile,
   };
 }

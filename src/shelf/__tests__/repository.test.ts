@@ -93,7 +93,8 @@ test('albumy ręczne bez mbid nie kolidują', () => {
   addAlbum(db, manual);
   addAlbum(db, manual);
   expect(listShelf(db)).toHaveLength(2);
-  expect(count(db, 'artists')).toBe(2);
+  // Ten sam ręczny artysta (po nazwie) – jeden wiersz, bez duplikatu.
+  expect(count(db, 'artists')).toBe(1);
 });
 
 test('artistCredit skleja artystów z joinPhrase', () => {
@@ -380,5 +381,78 @@ describe('gatunki, linki do odsłuchu i znacznik zmian', () => {
     expect(getAlbum(db, id)).toMatchObject({ genres: ['rock'], updatedAt: 5000 });
     updateAlbum(db, id, { title: 'X', year: null, label: null, notes: null, format: 'CD', genres: [] }, 6000);
     expect(getAlbum(db, id)?.genres).toEqual([]);
+  });
+});
+
+describe('upsertArtist: pliki i łączenie po nazwie', () => {
+  const withArtist = (artist: NewAlbum['artists'][number]['artist'], overrides: Partial<NewAlbum> = {}) =>
+    sampleAlbum({ artists: [{ artist }], ...overrides });
+
+  test('nowe zdjęcie artysty zastępuje stare, a stary plik trafia do onReplacedFile po zapisie', () => {
+    addAlbum(db, withArtist({ mbid: 'art-beatles', name: 'The Beatles', imagePath: 'file:///old.jpg' }));
+    const replaced: string[] = [];
+    addAlbum(
+      db,
+      withArtist({ mbid: 'art-beatles', name: 'The Beatles', imagePath: 'file:///new.jpg' }, { title: 'Help!' }),
+      Date.now(),
+      (p) => replaced.push(p),
+    );
+    expect(replaced).toEqual(['file:///old.jpg']);
+    expect(listShelf(db).map((i) => i.artistImagePath)).toEqual(['file:///new.jpg', 'file:///new.jpg']);
+  });
+
+  test('to samo zdjęcie (artysta znany z bazy) nie jest zgłaszane do usunięcia', () => {
+    addAlbum(db, withArtist({ mbid: 'art-beatles', name: 'The Beatles', imagePath: 'file:///same.jpg' }));
+    const replaced: string[] = [];
+    addAlbum(
+      db,
+      withArtist({ mbid: 'art-beatles', name: 'The Beatles', imagePath: 'file:///same.jpg' }, { title: 'Help!' }),
+      Date.now(),
+      (p) => replaced.push(p),
+    );
+    expect(replaced).toEqual([]);
+  });
+
+  test('przy duplikacie płyty nic nie jest zgłaszane', () => {
+    addAlbum(db, withArtist({ mbid: 'art-beatles', name: 'The Beatles', imagePath: 'file:///old.jpg' }, { mbid: 'r1' }));
+    const replaced: string[] = [];
+    expect(() =>
+      addAlbum(
+        db,
+        withArtist({ mbid: 'art-beatles', name: 'The Beatles', imagePath: 'file:///new.jpg' }, { mbid: 'r1' }),
+        Date.now(),
+        (p) => replaced.push(p),
+      ),
+    ).toThrow(DuplicateAlbumError);
+    expect(replaced).toEqual([]);
+  });
+
+  test('ręczny artysta o tej samej nazwie (wielkość liter, ogonki) trafia do istniejącego', () => {
+    addAlbum(db, withArtist({ mbid: 'art-mt', name: 'Myslovitz' }));
+    addAlbum(db, withArtist({ name: 'MYSŁOVITZ' }, { source: 'MANUAL', title: 'Korova' }));
+    expect(count(db, 'artists')).toBe(1);
+    expect(listShelf(db).map((i) => i.artistCredit)).toEqual(['Myslovitz', 'Myslovitz']);
+  });
+
+  test('dwie ręczne płyty tego samego artysty mają jednego artystę', () => {
+    addAlbum(db, withArtist({ name: 'Kult' }, { source: 'MANUAL', title: 'A' }));
+    addAlbum(db, withArtist({ name: 'kult ' }, { source: 'MANUAL', title: 'B' }));
+    expect(count(db, 'artists')).toBe(1);
+  });
+
+  test('artysta z MusicBrainz przejmuje ręcznego o tej samej nazwie', () => {
+    addAlbum(db, withArtist({ name: 'Kult' }, { source: 'MANUAL', title: 'A' }));
+    const id = addAlbum(db, withArtist({ mbid: 'art-kult', name: 'Kult' }, { title: 'B' }));
+    // Artysta z MusicBrainz przejął ręczny wiersz (nadal jeden artysta).
+    expect(count(db, 'artists')).toBe(1);
+    const manual = addAlbum(db, withArtist({ name: 'Kult' }, { source: 'MANUAL', title: 'C' }));
+    expect(getAlbum(db, manual)?.artists[0].mbid).toBe('art-kult');
+    expect(getAlbum(db, id)?.artists[0].mbid).toBe('art-kult');
+  });
+
+  test('artysta z MusicBrainz nie przejmuje innego artysty z MusicBrainz o tej samej nazwie', () => {
+    addAlbum(db, withArtist({ mbid: 'art-a', name: 'Nirvana' }, { title: 'A' }));
+    addAlbum(db, withArtist({ mbid: 'art-b', name: 'Nirvana' }, { title: 'B' }));
+    expect(count(db, 'artists')).toBe(2);
   });
 });

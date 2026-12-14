@@ -7,6 +7,7 @@ import { SearchResults } from '@/add/components/SearchResults';
 import { candidateKind, filterByKind, rankCandidates, type KindFilter } from '@/add/searchRanking';
 import { musicBrainz } from '@/add/services';
 import { normalizeBarcode } from '@/barcode/normalize';
+import { batchStore } from '@/batch/batchStore';
 import { NetworkError, sortCandidates } from '@/musicbrainz/client';
 import { useDb } from '@/db/DbProvider';
 import type { ReleaseCandidate } from '@/musicbrainz/types';
@@ -27,7 +28,10 @@ type State =
 export default function AddScreen() {
   const styles = useThemedStyles(makeStyles);
   // `/add?barcode=…&scanId=…` – kod ze skanera (scanId odróżnia ponowny skan tego samego kodu): wyszukiwanie startuje od razu.
-  const params = useLocalSearchParams<{ barcode?: string; scanId?: string }>();
+  // `/add?unmatched=…&batchItem=…` – z listy skanowania seryjnego: kod bez wyniku, wyszukiwanie po tytule,
+  // a wybrane wydanie wraca na listę jako „znaleziono” (zamiast podglądu).
+  const params = useLocalSearchParams<{ barcode?: string; scanId?: string; unmatched?: string; batchItem?: string }>();
+  const batchItem = params.batchItem;
   const db = useDb();
   const [text, setText] = useState('');
   const [barcode, setBarcode] = useState(params.barcode ?? '');
@@ -39,16 +43,29 @@ export default function AddScreen() {
   // Numer ostatniego wyszukiwania: odpowiedź starszego (np. Enter + „Szukaj”) nie nadpisze nowszej.
   const requestId = useRef(0);
   // Kod, którego nie ma w MusicBrainz (częste przy edycjach specjalnych): dopisywany do wydania znalezionego po tytule.
-  const [unmatchedCode, setUnmatchedCode] = useState<string | null>(null);
+  const [unmatchedCode, setUnmatchedCode] = useState<string | null>(params.unmatched ?? null);
   const [kind, setKind] = useState<KindFilter>('ALL');
   const manualCode = searchedCode ?? unmatchedCode;
   const goManual = () =>
-    manualCode ? router.push({ pathname: '/add/manual', params: { barcode: manualCode } }) : router.push('/add/manual');
-  const openRelease = (mbid: string) =>
+    batchItem && unmatchedCode
+      ? router.push({ pathname: '/add/manual', params: { barcode: unmatchedCode, batchItem } })
+      : manualCode
+        ? router.push({ pathname: '/add/manual', params: { barcode: manualCode } })
+        : router.push('/add/manual');
+  const openRelease = (mbid: string) => {
+    if (batchItem) {
+      const candidate = state.status === 'done' ? state.results.find((r) => r.mbid === mbid) : undefined;
+      if (candidate) {
+        batchStore.set(batchItem, { status: 'found', candidate });
+        router.back();
+      }
+      return;
+    }
     router.push({
       pathname: '/add/release/[mbid]',
       params: !searchedCode && unmatchedCode ? { mbid, barcode: unmatchedCode } : { mbid },
     });
+  };
 
   const search = async (codeOverride?: string) => {
     if (state.status === 'loading') {
@@ -132,10 +149,14 @@ export default function AddScreen() {
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: 'Dodaj płytę' }} />
+      <Stack.Screen options={{ title: batchItem ? 'Szukaj po tytule' : 'Dodaj płytę' }} />
       <View style={styles.form}>
-        <Button label="Skanuj kod kreskowy" icon="barcode-outline" onPress={() => router.push('/add/scan')} />
-        <Text style={styles.or}>albo wyszukaj</Text>
+        {batchItem ? null : (
+          <>
+            <Button label="Skanuj kod kreskowy" icon="barcode-outline" onPress={() => router.push('/add/scan')} />
+            <Text style={styles.or}>albo wyszukaj</Text>
+          </>
+        )}
         <TextInput
           accessibilityLabel="Tytuł lub artysta"
           placeholder="Tytuł lub artysta"
@@ -147,17 +168,19 @@ export default function AddScreen() {
           onSubmitEditing={() => search()}
           returnKeyType="search"
         />
-        <TextInput
-          accessibilityLabel="Kod kreskowy"
-          placeholder="Kod kreskowy"
-          value={barcode}
-          onChangeText={(t) => {
-            setBarcode(t);
-            if (t) setText('');
-          }}
-          onSubmitEditing={() => search()}
-          keyboardType="number-pad"
-        />
+        {batchItem ? null : (
+          <TextInput
+            accessibilityLabel="Kod kreskowy"
+            placeholder="Kod kreskowy"
+            value={barcode}
+            onChangeText={(t) => {
+              setBarcode(t);
+              if (t) setText('');
+            }}
+            onSubmitEditing={() => search()}
+            keyboardType="number-pad"
+          />
+        )}
         <View style={styles.buttons}>
           <Pressable
             style={[styles.primary, state.status === 'loading' && styles.disabled]}
@@ -167,7 +190,11 @@ export default function AddScreen() {
           >
             <Text style={styles.primaryText}>Szukaj</Text>
           </Pressable>
-          <Pressable style={styles.secondary} onPress={() => router.push('/add/manual')} accessibilityRole="button">
+          <Pressable
+            style={styles.secondary}
+            onPress={batchItem ? goManual : () => router.push('/add/manual')}
+            accessibilityRole="button"
+          >
             <Text>Dodaj ręcznie</Text>
           </Pressable>
         </View>

@@ -1,5 +1,6 @@
 import type { ExtrasPatch } from '@/add/releaseExtras';
 import { applyExtrasPatch } from '@/add/releaseExtras';
+import { withScannedBarcode } from '@/add/scannedBarcode';
 import { DuplicateAlbumError, type NewAlbum } from '@/shelf/types';
 
 import type { BatchStore } from './batchStore';
@@ -42,7 +43,8 @@ export async function addFoundItems(
     store.update(item.id, { status: 'adding', error: undefined });
     const files: string[] = [];
     try {
-      let album = await deps.loadRelease(candidate.mbid);
+      // Wydanie wybrane po tytule (kodu nie było w MusicBrainz) dostaje zeskanowany kod.
+      let album = withScannedBarcode(await deps.loadRelease(candidate.mbid), current.barcode);
       await deps.loadExtras(album, {
         patch: (p) => {
           album = applyExtrasPatch(album, p);

@@ -91,6 +91,16 @@ test('nie znaleziono: ręczne dodanie z kodem i pozycją listy albo pominięcie'
   expect(batchStore.getSnapshot()).toHaveLength(0);
 });
 
+test('nie znaleziono: „Szukaj po tytule” otwiera wyszukiwanie z kodem i pozycją listy', async () => {
+  const id = put('5901234123457', { status: 'none' });
+  await render(<BatchScreen />);
+  await fireEvent.press(screen.getByText('Szukaj po tytule'));
+  expect(mockRouter.push).toHaveBeenCalledWith({
+    pathname: '/add',
+    params: { unmatched: '5901234123457', batchItem: id },
+  });
+});
+
 test('błąd dodawania: komunikat i ponowna próba wraca do „Znaleziono”', async () => {
   put('1', { status: 'error', error: 'dysk pełny', candidate: cand('a') });
   await render(<BatchScreen />);
