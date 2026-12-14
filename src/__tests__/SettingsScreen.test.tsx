@@ -104,9 +104,9 @@ test('widok półki: domyślnie Podstawowy, wybór „Półka z grzbietami” za
   const { ui } = setup();
   await render(ui);
   expect(screen.getByRole('radio', { name: 'Podstawowy' }).props.accessibilityState).toMatchObject({ checked: true });
-  await fireEvent.press(screen.getByRole('radio', { name: 'Półka z grzbietami' }));
+  await fireEvent.press(screen.getByRole('radio', { name: 'Półka z grzbietami (Beta)' }));
   expect(Storage.getItemSync('shelfi.shelfStyle')).toBe('spines');
-  expect(screen.getByRole('radio', { name: 'Półka z grzbietami' }).props.accessibilityState).toMatchObject({
+  expect(screen.getByRole('radio', { name: 'Półka z grzbietami (Beta)' }).props.accessibilityState).toMatchObject({
     checked: true,
   });
   expect(screen.getByRole('radio', { name: 'Podstawowy' }).props.accessibilityState).toMatchObject({ checked: false });
