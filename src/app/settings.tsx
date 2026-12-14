@@ -9,6 +9,7 @@ import { refreshBackupReminder, requestNotificationPermission } from '@/backupRe
 import { ReminderSettingsCard } from '@/backupReminder/ReminderSettingsCard';
 import { reminderStore } from '@/backupReminder/reminderStore';
 import { useDb } from '@/db/DbProvider';
+import { SHELF_STYLE_LABELS, type ShelfStyle, useShelfStyle } from '@/shelf/shelfStyle';
 import { useTheme, useThemeChoice } from '@/theme/ThemeProvider';
 import { THEME_LABELS, THEMES, type Theme, type ThemeChoice } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
@@ -44,6 +45,9 @@ const makeStyles = (t: Theme) =>
     },
     divider: { borderTopWidth: 1, borderTopColor: t.colors.border },
     label: { flex: 1, color: t.colors.text, fontSize: 16 },
+    labelBox: { flex: 1, paddingVertical: t.space(2) },
+    labelText: { color: t.colors.text, fontSize: 16 },
+    hint: { color: t.colors.textMuted, fontSize: 13 },
     swatch: {
       width: 28,
       height: 28,
@@ -59,7 +63,12 @@ const makeStyles = (t: Theme) =>
 
 const CHOICES: ThemeChoice[] = ['auto', 'light', 'dark', 'pink'];
 
-/** Ustawienia: motyw, kopia zapasowa, statystyki, pamięć, przypomnienie o kopii, wersja aplikacji i aktualizacje. */
+const SHELF_STYLES: { value: ShelfStyle; icon: React.ComponentProps<typeof Ionicons>['name']; hint: string }[] = [
+  { value: 'basic', icon: 'grid-outline', hint: 'Okładki albo lista' },
+  { value: 'spines', icon: 'library-outline', hint: 'Grzbiety płyt na deskach' },
+];
+
+/** Ustawienia: motyw, widok półki, kopia zapasowa, statystyki, pamięć, przypomnienie o kopii, wersja aplikacji i aktualizacje. */
 export default function SettingsScreen() {
   const theme = useTheme();
   const [choice, setChoice] = useThemeChoice();
@@ -67,6 +76,7 @@ export default function SettingsScreen() {
   const bottomPadding = useBottomPadding(16);
   const db = useDb();
   const store = useMemo(() => (Platform.OS === 'web' ? null : reminderStore()), []);
+  const [shelfStyle, setShelfStyle] = useShelfStyle();
 
   return (
     <ScrollView contentContainerStyle={[styles.content, bottomPadding]}>
@@ -85,6 +95,31 @@ export default function SettingsScreen() {
             >
               <Swatch choice={c} style={styles.swatch} />
               <Text style={styles.label}>{THEME_LABELS[c]}</Text>
+              {selected ? <Ionicons name="checkmark" size={22} color={theme.colors.accent} /> : null}
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <Text style={styles.section}>Widok półki</Text>
+      <View style={styles.card} accessibilityRole="radiogroup">
+        {SHELF_STYLES.map(({ value, icon, hint }, i) => {
+          const selected = value === shelfStyle;
+          return (
+            <Pressable
+              key={value}
+              style={[styles.row, i > 0 && styles.divider]}
+              onPress={() => setShelfStyle(value)}
+              accessibilityRole="radio"
+              accessibilityLabel={SHELF_STYLE_LABELS[value]}
+              accessibilityHint={hint}
+              accessibilityState={{ checked: selected }}
+            >
+              <Ionicons name={icon} size={22} color={theme.colors.accent} />
+              <View style={styles.labelBox}>
+                <Text style={styles.labelText}>{SHELF_STYLE_LABELS[value]}</Text>
+                <Text style={styles.hint}>{hint}</Text>
+              </View>
               {selected ? <Ionicons name="checkmark" size={22} color={theme.colors.accent} /> : null}
             </Pressable>
           );
