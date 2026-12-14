@@ -2,8 +2,9 @@ import { APP_VERSION } from '@/appVersion';
 import { normalizeBarcode } from '@/barcode/normalize';
 import { typoBudget } from '@/search/fuzzy';
 import { foldText } from '@/shelf/filterShelf';
-import type { NewAlbum } from '@/shelf/types';
+import type { AlbumFormat, NewAlbum } from '@/shelf/types';
 
+import { formatClause } from './formatQuery';
 import { topGenres } from './genres';
 import { mapCandidate, mapRelease } from './mapRelease';
 import { streamingLinks } from './streamingLinks';
@@ -49,6 +50,8 @@ export interface SearchQuery {
   barcode?: string;
   /** Tolerancja literówek w wyszukiwaniu tekstowym. */
   fuzzy?: boolean;
+  /** Dozwolone nośniki w wyszukiwaniu tekstowym (kod kreskowy wskazuje konkretne wydanie, więc go to nie dotyczy). */
+  formats?: AlbumFormat[];
 }
 
 export interface SearchPage {
@@ -180,6 +183,8 @@ export function createMusicBrainzClient(opts: Options = {}) {
         // Trafienie w artystę liczy się podwójnie (sam mnożnik, zapytanie nie jest cięższe): przy „linkin park”
         // MusicBrainz podaje wtedy płyty zespołu, a nie głównie składanki z jego nazwą w tytule.
         lucene = `release:(${terms}) OR artist:(${terms})^2`;
+        const clause = query.formats ? formatClause(query.formats) : null;
+        if (clause) lucene = `(${lucene}) AND ${clause}`;
         limit = 50;
       }
       const json = (await getJson('release', { query: lucene, limit: String(limit) }, { limit: '25' })) as {

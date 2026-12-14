@@ -1,6 +1,6 @@
 import type { ReleaseCandidate } from '@/musicbrainz/types';
 
-import { candidateKind, filterByKind, needsFuzzyRetry, rankCandidates } from '../searchRanking';
+import { candidateKind, filterByKind, kindsOf, needsFuzzyRetry, rankCandidates } from '../searchRanking';
 
 function c(
   title: string,
@@ -101,6 +101,15 @@ describe('candidateKind i filterByKind', () => {
     expect(filterByKind(results, 'ALL')).toHaveLength(3);
     expect(filterByKind(results, 'CD').map((x) => x.title)).toEqual(['a']);
     expect(filterByKind(results, 'VINYL').map((x) => x.title)).toEqual(['b']);
+    expect(filterByKind(results, 'CD_VINYL').map((x) => x.title)).toEqual(['a', 'b']);
+  });
+
+  test('kindsOf: nośniki dla wybranej opcji filtra', () => {
+    expect(kindsOf('ALL')).toEqual(['CD', 'VINYL', 'OTHER']);
+    expect(kindsOf('CD_VINYL')).toEqual(['CD', 'VINYL']);
+    expect(kindsOf('CD')).toEqual(['CD']);
+    expect(kindsOf('VINYL')).toEqual(['VINYL']);
+    expect(kindsOf('OTHER')).toEqual(['OTHER']);
   });
 });
 

@@ -4,7 +4,15 @@ import { fuzzyWordMatch, typoBudget } from '@/search/fuzzy';
 import { foldText } from '@/shelf/filterShelf';
 
 export type CandidateKind = 'CD' | 'VINYL' | 'OTHER';
-export type KindFilter = 'ALL' | CandidateKind;
+/** Wybór nośnika w wyszukiwarce: wszystko, CD i winyle, tylko CD, tylko winyle albo inne. */
+export type KindFilter = 'ALL' | 'CD_VINYL' | CandidateKind;
+
+/** Nośniki objęte opcją filtra. */
+export function kindsOf(filter: KindFilter): CandidateKind[] {
+  if (filter === 'ALL') return ['CD', 'VINYL', 'OTHER'];
+  if (filter === 'CD_VINYL') return ['CD', 'VINYL'];
+  return [filter];
+}
 
 /** Nośnik wydania – ta sama reguła co przy zapisie na półkę (`formatFromMedia`). */
 export function candidateKind(c: ReleaseCandidate): CandidateKind {
@@ -12,7 +20,9 @@ export function candidateKind(c: ReleaseCandidate): CandidateKind {
 }
 
 export function filterByKind(results: ReleaseCandidate[], kind: KindFilter): ReleaseCandidate[] {
-  return kind === 'ALL' ? results : results.filter((c) => candidateKind(c) === kind);
+  if (kind === 'ALL') return results;
+  const kinds = kindsOf(kind);
+  return results.filter((c) => kinds.includes(candidateKind(c)));
 }
 
 function words(text: string): string[] {
