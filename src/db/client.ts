@@ -1,8 +1,9 @@
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
-import { openDatabaseAsync, openDatabaseSync } from 'expo-sqlite';
+import { addDatabaseChangeListener, openDatabaseAsync, openDatabaseSync } from 'expo-sqlite';
 
 import migrations from '../../drizzle/migrations';
+import { startChangeTracking } from './changes';
 import * as schema from './schema';
 import type { ShelfDb } from './types';
 
@@ -31,5 +32,6 @@ export async function openShelfDb(): Promise<ShelfDb> {
   if (violations.length > 0) {
     throw new Error(`Migracja zostawiła ${violations.length} naruszeń kluczy obcych`);
   }
+  startChangeTracking(addDatabaseChangeListener);
   return db;
 }
