@@ -4,8 +4,7 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
-import { readImageBase64, saveBackupToFolder, saveImageBase64, writeBackupFile } from '@/backup/backupFiles';
-import { exportBackup } from '@/backup/exportBackup';
+import { saveBackupToFolder, saveImageBase64, writeBackupFile } from '@/backup/backupFiles';
 import { importBackup, type ImportMode } from '@/backup/importBackup';
 import { BackupFormatError, parseBackup } from '@/backup/parseBackup';
 import type { Backup } from '@/backup/types';
@@ -68,22 +67,20 @@ export default function BackupScreen() {
 
   const exportCollection = () =>
     run('export', async () => {
-      const backup = await exportBackup(db, readImageBase64);
-      const file = writeBackupFile(JSON.stringify(backup), new Date());
+      const { file, count } = await writeBackupFile(db, new Date());
       await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Zapisz kopię Shelfi' });
       backupDone();
-      return `Eksport gotowy. Płyty w kopii: ${backup.albums.length}.`;
+      return `Eksport gotowy. Płyty w kopii: ${count}.`;
     });
 
   const saveToPhone = () =>
     run('save', async () => {
-      const backup = await exportBackup(db, readImageBase64);
-      const uri = await saveBackupToFolder(JSON.stringify(backup), new Date());
-      if (!uri) {
+      const saved = await saveBackupToFolder(db, new Date());
+      if (!saved) {
         return null;
       }
       backupDone();
-      return `Kopia zapisana na telefonie (${decodeURIComponent(uri.split('/').pop() ?? '')}). Płyty w kopii: ${backup.albums.length}.`;
+      return `Kopia zapisana na telefonie (${decodeURIComponent(saved.uri.split('/').pop() ?? '')}). Płyty w kopii: ${saved.count}.`;
     });
 
   const doImport = (backup: Backup, mode: ImportMode) =>
