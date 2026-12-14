@@ -35,6 +35,7 @@ export default function EditAlbumScreen() {
         submitLabel="Zapisz"
         artistEditable={album.source === 'MANUAL'}
         onSubmit={(values) => {
+          let orphanedArtistImages: string[] = [];
           try {
             // Stara okładka jest usuwana dopiero po udanym zapisie; przy błędzie znika nowa kopia.
             withCoverFile(
@@ -50,13 +51,14 @@ export default function EditAlbumScreen() {
                 if (values.tracksText === initial.tracksText) {
                   delete edit.tracks;
                 }
-                updateAlbum(db, album.id, edit);
+                orphanedArtistImages = updateAlbum(db, album.id, edit);
               },
             );
           } catch (e) {
             Alert.alert('Nie udało się zapisać zmian', e instanceof Error ? e.message : String(e));
             return;
           }
+          orphanedArtistImages.forEach(deleteCoverFile);
           router.back();
         }}
       />

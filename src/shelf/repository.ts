@@ -1,4 +1,4 @@
-import { and, eq, inArray, notInArray } from 'drizzle-orm';
+import { and, eq, inArray, ne, notInArray } from 'drizzle-orm';
 
 import { normalizeBarcode } from '@/barcode/normalize';
 import { newId } from '@/db/id';
@@ -300,12 +300,15 @@ export function getAlbum(db: ShelfDb, id: string): AlbumDetails | null {
   };
 }
 
-/** Edycja albumu na półce (jedna transakcja). */
-export function updateAlbum(db: ShelfDb, id: string, edit: AlbumEdit, now: number = Date.now()): void {
-  db.transaction((tx) => {
+/**
+ * Edycja albumu na półce (jedna transakcja). Zwraca zdjęcia artystów, którzy zostali bez płyt
+ * (pliki kasuje wywołujący, jak przy `deleteAlbum`).
+ */
+export function updateAlbum(db: ShelfDb, id: string, edit: AlbumEdit, now: number = Date.now()): string[] {
+  return db.transaction((tx) => {
     const album = tx.select({ source: albums.source }).from(albums).where(eq(albums.id, id)).get();
     if (!album) {
-      return;
+      return [];
     }
     tx.update(albums)
       .set({
@@ -323,18 +326,10 @@ export function updateAlbum(db: ShelfDb, id: string, edit: AlbumEdit, now: numbe
       .where(eq(albums.id, id))
       .run();
 
-    if (edit.artistName && album.source === 'MANUAL') {
-      const links = tx
-        .select({ artistId: albumArtists.artistId })
-        .from(albumArtists)
-        .where(eq(albumArtists.albumId, id))
-        .all();
-      if (links.length === 1) {
-        tx.update(artists)
-          .set({ name: edit.artistName, updatedAt: Date.now() })
-          .where(eq(artists.id, links[0].artistId))
-          .run();
-      }
+    let removedImages: string[] = [];
+    const artistName = edit.artistName?.trim();
+    if (artistName && album.source === 'MANUAL') {
+      removedImages = changeManualArtist(tx, id, artistName, now);
     }
 
     if (edit.tracks) {
@@ -353,7 +348,60 @@ export function updateAlbum(db: ShelfDb, id: string, edit: AlbumEdit, now: numbe
           .run();
       }
     }
+    return removedImages;
   });
+}
+
+/**
+ * Zmiana artysty płyty ręcznej (tylko gdy ma jednego). Ręczni artyści są wspólni dla płyt o tej samej
+ * nazwie, więc nowa nazwa przepina tylko tę płytę: do istniejącego artysty o tej nazwie albo do nowego.
+ * Artysta używany wyłącznie przez tę płytę (albo zmiana samej pisowni) jest przemianowany w miejscu.
+ */
+function changeManualArtist(tx: Tx, albumId: string, name: string, now: number): string[] {
+  const links = tx
+    .select({ artistId: albumArtists.artistId })
+    .from(albumArtists)
+    .where(eq(albumArtists.albumId, albumId))
+    .all();
+  if (links.length !== 1) {
+    return [];
+  }
+  const currentId = links[0].artistId;
+  const current = tx.select({ name: artists.name }).from(artists).where(eq(artists.id, currentId)).get();
+  if (!current || current.name === name) {
+    return [];
+  }
+  const renameInPlace = () => {
+    tx.update(artists).set({ name, updatedAt: now }).where(eq(artists.id, currentId)).run();
+    return [];
+  };
+  if (foldText(current.name.trim()) === foldText(name)) {
+    return renameInPlace();
+  }
+  const target = findArtistByName(tx, name);
+  const usedElsewhere = tx
+    .select({ albumId: albumArtists.albumId })
+    .from(albumArtists)
+    .where(and(eq(albumArtists.artistId, currentId), ne(albumArtists.albumId, albumId)))
+    .get();
+  if (!target && !usedElsewhere) {
+    return renameInPlace();
+  }
+  let targetId = target?.id;
+  if (!targetId) {
+    targetId = newId();
+    tx.insert(artists).values({ id: targetId, mbid: null, name, updatedAt: now }).run();
+  }
+  tx.update(albumArtists)
+    .set({ artistId: targetId })
+    .where(and(eq(albumArtists.albumId, albumId), eq(albumArtists.artistId, currentId)))
+    .run();
+  if (usedElsewhere) {
+    return [];
+  }
+  const old = tx.select({ imagePath: artists.imagePath }).from(artists).where(eq(artists.id, currentId)).get();
+  tx.delete(artists).where(eq(artists.id, currentId)).run();
+  return old?.imagePath ? [old.imagePath] : [];
 }
 
 /** Usuwa album i osieroconych artystów. Zwraca ścieżki zdjęć usuniętych artystów (pliki kasuje wywołujący). */
