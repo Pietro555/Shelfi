@@ -12,10 +12,10 @@ jest.mock('expo-router', () => ({
 }));
 
 let mockTotal: number | undefined;
-const mockSearch = jest.fn<Promise<ReleaseCandidate[]>, [{ text?: string; barcode?: string }]>();
+const mockSearch = jest.fn<Promise<ReleaseCandidate[]>, [{ text?: string; barcode?: string; fuzzy?: boolean }]>();
 jest.mock('@/add/services', () => ({
   musicBrainz: {
-    searchReleasesPage: async (q: { text?: string; barcode?: string }) => {
+    searchReleasesPage: async (q: { text?: string; barcode?: string; fuzzy?: boolean }) => {
       const results = await mockSearch(q);
       return { results, total: mockTotal ?? results.length };
     },
@@ -141,4 +141,43 @@ test('pełna lista: bez informacji o limicie', async () => {
   await render(<AddScreen />);
   await searchText('play');
   expect(screen.queryByText(/^Pokazano/)).toBeNull();
+});
+
+describe('literówki', () => {
+  const puppets = c('p', 'Master of Puppets', 'Metallica', ['CD']);
+
+  test('bez pełnego trafienia drugie zapytanie z tolerancją i dopisek o podobnej pisowni', async () => {
+    mockSearch.mockImplementation(async (q) => (q.fuzzy ? [puppets] : []));
+    await render(<AddScreen />);
+    await searchText('metalica pupets');
+    await flush();
+    expect(mockSearch.mock.calls.map(([q]) => q)).toEqual([
+      { text: 'metalica pupets' },
+      { text: 'metalica pupets', fuzzy: true },
+    ]);
+    expect(screen.getByText('Master of Puppets')).toBeTruthy();
+    expect(screen.getByText(/pokazuję wyniki o podobnej pisowni/)).toBeTruthy();
+  });
+
+  test('błąd drugiego zapytania: zostają wyniki pierwszego, bez komunikatu błędu', async () => {
+    const other = c('o', 'Master of Reality', 'Black Sabbath', ['CD']);
+    mockSearch.mockImplementation(async (q) => {
+      if (q.fuzzy) throw new Error('HTTP 503');
+      return [other];
+    });
+    await render(<AddScreen />);
+    await searchText('metalica master');
+    await flush();
+    expect(screen.getByText('Master of Reality')).toBeTruthy();
+    expect(screen.queryByText(/podobnej pisowni/)).toBeNull();
+    expect(screen.queryByText(/nie powiodło się/)).toBeNull();
+  });
+
+  test('pełne trafienie: jedno zapytanie', async () => {
+    mockSearch.mockResolvedValue([puppets]);
+    await render(<AddScreen />);
+    await searchText('metallica puppets');
+    expect(mockSearch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/podobnej pisowni/)).toBeNull();
+  });
 });

@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { barcodeOutcome } from '@/add/barcodeOutcome';
 import { SearchResults } from '@/add/components/SearchResults';
-import { candidateKind, filterByKind, rankCandidates, type KindFilter } from '@/add/searchRanking';
+import { candidateKind, filterByKind, needsFuzzyRetry, rankCandidates, type KindFilter } from '@/add/searchRanking';
 import { musicBrainz } from '@/add/services';
 import { normalizeBarcode } from '@/barcode/normalize';
 import { batchStore } from '@/batch/batchStore';
@@ -22,7 +22,7 @@ import { Text, TextInput } from '@/ui/Text';
 type State =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'done'; results: ReleaseCandidate[]; total: number }
+  | { status: 'done'; results: ReleaseCandidate[]; total: number; similar?: boolean }
   | { status: 'error'; message: string; offline: boolean };
 
 export default function AddScreen() {
@@ -95,12 +95,29 @@ export default function AddScreen() {
     setSearchedCode(cleanCode);
     setState({ status: 'loading' });
     try {
-      const { results: found, total } = await musicBrainz.searchReleasesPage(code ? { barcode: code } : { text });
+      let { results: found, total } = await musicBrainz.searchReleasesPage(code ? { barcode: code } : { text });
       if (id !== requestId.current) {
         return;
       }
+      // Literówka: żaden wynik nie ma wszystkich słów – drugie zapytanie z tolerancją. Gdy się nie uda albo
+      // nic nie zwróci, zostają wyniki pierwszego.
+      let similar = false;
+      if (!code && needsFuzzyRetry(text, found)) {
+        try {
+          const fuzzy = await musicBrainz.searchReleasesPage({ text, fuzzy: true });
+          if (id !== requestId.current) {
+            return;
+          }
+          if (fuzzy.results.length > 0) {
+            ({ results: found, total } = fuzzy);
+            similar = true;
+          }
+        } catch {
+          // Zostają wyniki pierwszego zapytania.
+        }
+      }
       const results = code ? sortCandidates(found) : rankCandidates(text, found);
-      setState({ status: 'done', results, total });
+      setState({ status: 'done', results, total, similar });
       if (code) {
         setUnmatchedCode(results.length === 0 ? cleanCode : null);
       }
@@ -233,6 +250,9 @@ export default function AddScreen() {
             <View style={styles.kinds}>
               <Chips options={kindOptions(state.results)} selected={kind} onSelect={setKind} />
             </View>
+          ) : null}
+          {state.similar ? (
+            <Text style={styles.hint}>Nie znaleziono dokładnie tych słów – pokazuję wyniki o podobnej pisowni.</Text>
           ) : null}
           {state.total > state.results.length ? (
             <Text style={styles.hint}>
