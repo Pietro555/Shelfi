@@ -7,6 +7,7 @@ import { ArtistAvatar } from './ArtistAvatar';
 import { CoverWithDisc } from '@/disc/CoverWithDisc';
 import { ListenButtons } from '@/listen/ListenButtons';
 import { listenLinks } from '@/listen/listenLinks';
+import { PriceCheck } from '@/price/PriceCheck';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Button } from '@/ui/Button';
@@ -73,6 +74,7 @@ export function AlbumDetailsView({ album, onDelete, actions, onArtistPress }: Pr
       {actions}
 
       <ListenButtons links={links} />
+      <PriceCheck album={album} />
 
       <Text style={styles.section}>Utwory</Text>
       <View style={styles.card}>

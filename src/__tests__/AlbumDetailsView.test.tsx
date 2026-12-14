@@ -117,6 +117,11 @@ describe('gatunki i odsłuch', () => {
     expect(open).toHaveBeenLastCalledWith('https://music.youtube.com/search?q=The%20Beatles%20Abbey%20Road');
     open.mockRestore();
   });
+
+  test('ekran płyty ma przycisk „Sprawdź cenę”', async () => {
+    await render(<AlbumDetailsView album={album()} />);
+    expect(screen.getByText('Sprawdź cenę')).toBeOnTheScreen();
+  });
 });
 
 test('stuknięcie w artystę otwiera jego ekran; bez obsługi (podgląd) artysta to zwykły tekst', async () => {
