@@ -51,3 +51,13 @@ describe('alphaIndexKeys', () => {
     expect(alphaIndexKeys('grid', 'added', [a, b], groups)).toBeNull();
   });
 });
+
+test('letterTargets z numerami desek (grzbiety o różnej szerokości)', () => {
+  expect(letterTargets(['Abba', 'Adele', 'Beatles', 'Cher'], [0, 0, 1, 1])).toEqual(
+    new Map([
+      ['A', 0],
+      ['B', 1],
+      ['C', 1],
+    ]),
+  );
+});

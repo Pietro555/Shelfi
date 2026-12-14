@@ -8,9 +8,10 @@ import { ALPHA_INDEX_INSET, AlphaIndexBar } from '@/shelf/components/AlphaIndexB
 import { ShelfByArtist } from '@/shelf/components/ShelfByArtist';
 import { ShelfGrid } from '@/shelf/components/ShelfGrid';
 import { ShelfList } from '@/shelf/components/ShelfList';
-import { ShelfSpines, spinesPerShelfFor } from '@/shelf/components/ShelfSpines';
+import { ShelfSpines, spineRowsFor } from '@/shelf/components/ShelfSpines';
 import type { ScrollableListRef } from '@/shelf/listLayout';
 import { ShelfSearch, ShelfToolbar } from '@/shelf/components/ShelfToolbar';
+import { rowIndexes } from '@/shelf/spines';
 import { useShelfDensity } from '@/shelf/density';
 import {
   activeFilterCount,
@@ -58,7 +59,16 @@ export default function ShelfScreen() {
   );
   const showAlpha = alphaKeys !== null && alphaKeys.length >= ALPHA_INDEX_MIN_ITEMS;
   const rightInset = showAlpha ? ALPHA_INDEX_INSET : 0;
-  const columns = spines ? spinesPerShelfFor(width, rightInset) : filter.view === 'grid' && density === 'normal' ? 2 : 1;
+  // Grzbiety mają różną szerokość (CD, winyl), więc dla półki numer deski każdej płyty.
+  const columns = useMemo(
+    () =>
+      spines
+        ? rowIndexes(spineRowsFor(visible, width, rightInset))
+        : filter.view === 'grid' && density === 'normal'
+          ? 2
+          : 1,
+    [spines, visible, width, rightInset, filter.view, density],
+  );
   const alphaTargets = useMemo(
     () => (showAlpha && alphaKeys ? letterTargets(alphaKeys, columns) : null),
     [showAlpha, alphaKeys, columns],

@@ -12,14 +12,15 @@ export function indexLetter(text: string): string {
 }
 
 /**
- * Pierwsza pozycja listy dla każdej litery. Przy `columns` > 1 (siatka) – numer wiersza.
+ * Pierwsza pozycja listy dla każdej litery. Przy `columns` > 1 (siatka) – numer wiersza; tablica to numer
+ * wiersza każdej pozycji (półka z grzbietami o różnej szerokości).
  * Lista musi być posortowana tym samym kluczem, z którego są teksty.
  */
-export function letterTargets(keys: string[], columns = 1): Map<string, number> {
+export function letterTargets(keys: string[], columns: number | number[] = 1): Map<string, number> {
   const targets = new Map<string, number>();
   keys.forEach((key, i) => {
     const letter = indexLetter(key);
-    if (!targets.has(letter)) targets.set(letter, Math.floor(i / columns));
+    if (!targets.has(letter)) targets.set(letter, typeof columns === 'number' ? Math.floor(i / columns) : columns[i]);
   });
   return targets;
 }
