@@ -17,8 +17,8 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 - **Ekran artysty** – dyskografia z MusicBrainz z zaznaczeniem płyt z półki i filtrem „Brakuje”.
 - **Płyta wysuwana z okładki** – animacja po wejściu w album; zdjęcie płyty z Cover Art Archive albo rysowana
   płyta (CD lub winyl w wybranym kolorze).
-- **Półka** – siatka okładek, widok kompaktowy (lista) albo widok według artystów, wyszukiwanie, filtr CD/winyle,
-  sortowanie.
+- **Półka** – siatka okładek, widok kompaktowy (lista) albo widok według artystów, wyszukiwanie (także po tytule
+  utworu), zwijany panel filtrów (format, gatunek, dekada) i sortowania, indeks A–Z przy prawej krawędzi.
 - **Losowanie** – płyta wybrana losowo z kolekcji, gdy nie wiesz, czego posłuchać.
 - **Statystyki** – liczba płyt i artystów, podział na formaty i dekady, najczęstsi artyści.
 - **Uzupełnij dane płyt** – dociągnięcie brakujących okładek, zdjęć, gatunków i linków do odsłuchu dla płyt z półki.

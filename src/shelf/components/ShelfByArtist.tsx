@@ -1,8 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { FORMAT_LABEL } from '../albumMeta';
 import type { ArtistGroup } from '../groupByArtist';
+import { layoutAt, lineHeight, rowLayouts, type ScrollableListRef } from '../listLayout';
 import { AlbumCover } from './AlbumCover';
 import { ArtistAvatar } from './ArtistAvatar';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -12,12 +14,27 @@ import { EmptyState } from '@/ui/EmptyState';
 import { Text } from '@/ui/Text';
 import { useBottomPadding } from '@/ui/useBottomPadding';
 
+const GAP = 12;
+const CARD_PADDING = 12;
+/** Ramka karty: padding z obu stron + ramka 1 px z obu stron. */
+const CARD_FRAME = 2 * CARD_PADDING + 2;
+const AVATAR = 56;
+const THUMB = 84;
+const ARTIST_LINE = 23;
+const TITLE_LINE = 22;
+const META_LINE = 20;
+const LINE_GAP = 2;
+
 interface Props {
   groups: ArtistGroup[];
   onPress: (id: string) => void;
   /** Stuknięcie w zdjęcie lub nazwę artysty (ekran artysty). */
   onArtistPress?: (artist: string) => void;
   ListHeaderComponent?: React.JSX.Element | null;
+  /** Ref do przewijania z indeksu A–Z. */
+  listRef?: ScrollableListRef;
+  /** Dodatkowy odstęp z prawej na pasek indeksu A–Z. */
+  rightInset?: number;
   emptyText?: string;
 }
 
@@ -37,22 +54,61 @@ export function ShelfByArtist({
   onArtistPress,
   ListHeaderComponent,
   emptyText = 'Twoja półka jest pusta',
+  listRef,
+  rightInset = 0,
 }: Props) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const bottomPadding = useBottomPadding(12);
+  const { fontScale } = useWindowDimensions();
+  const [headerHeight, setHeaderHeight] = useState(0);
+
+  // Stałe wysokości kart (karta artysty z miniaturami albo wiersz jednej płyty) – pozycje dla indeksu A–Z.
+  const heights = useMemo(() => {
+    const line = (base: number) => lineHeight(base, fontScale);
+    const multi = CARD_FRAME + Math.max(AVATAR, line(ARTIST_LINE) + LINE_GAP + line(META_LINE)) + GAP + THUMB;
+    const single = CARD_FRAME + Math.max(THUMB, 2 * line(TITLE_LINE) + 2 * (LINE_GAP + line(META_LINE)));
+    return { multi, single };
+  }, [fontScale]);
+  const cardHeights = useMemo(
+    () => groups.map((g) => (g.items.length > 1 ? heights.multi : heights.single)),
+    [groups, heights],
+  );
+  const layouts = useMemo(
+    () =>
+      rowLayouts(
+        cardHeights.map((h) => h + GAP),
+        GAP + headerHeight,
+      ),
+    [cardHeights, headerHeight],
+  );
+  const lines = {
+    artist: lineHeight(ARTIST_LINE, fontScale),
+    title: lineHeight(TITLE_LINE, fontScale),
+    meta: lineHeight(META_LINE, fontScale),
+  };
   return (
     <FlatList
+      ref={(list) => {
+        if (listRef) listRef.current = list;
+      }}
+      getItemLayout={(_, index) => layoutAt(layouts, index)}
       data={groups}
       keyExtractor={(g) => g.items[0].id}
       testID="shelf-list"
-      contentContainerStyle={[styles.content, bottomPadding]}
+      contentContainerStyle={[styles.content, { paddingRight: 12 + rightInset }, bottomPadding]}
       keyboardShouldPersistTaps="handled"
-      ListHeaderComponent={ListHeaderComponent ?? undefined}
+      ListHeaderComponent={
+        ListHeaderComponent ? (
+          <View style={styles.header} onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}>
+            {ListHeaderComponent}
+          </View>
+        ) : undefined
+      }
       ListEmptyComponent={<EmptyState text={emptyText} />}
-      renderItem={({ item: group }) =>
+      renderItem={({ item: group, index }) =>
         group.items.length > 1 ? (
-          <View style={styles.card}>
+          <View style={[styles.card, { height: cardHeights[index] }]}>
             <Pressable
               style={styles.cardHeader}
               onPress={onArtistPress ? () => onArtistPress(group.artist) : undefined}
@@ -60,12 +116,14 @@ export function ShelfByArtist({
               accessibilityRole="button"
               accessibilityLabel={`Artysta: ${group.artist}`}
             >
-              <ArtistAvatar name={group.artist} imagePath={group.items[0].artistImagePath} size={56} />
+              <ArtistAvatar name={group.artist} imagePath={group.items[0].artistImagePath} size={AVATAR} />
               <View style={styles.texts}>
-                <Text style={styles.artist} numberOfLines={1}>
+                <Text style={[styles.artist, { lineHeight: lines.artist }]} numberOfLines={1}>
                   {group.artist}
                 </Text>
-                <Text style={styles.meta}>{albumCountLabel(group.items.length)}</Text>
+                <Text style={[styles.meta, { lineHeight: lines.meta }]} numberOfLines={1}>
+                  {albumCountLabel(group.items.length)}
+                </Text>
               </View>
               {onArtistPress ? <Ionicons name="chevron-forward" size={20} color={colors.textMuted} /> : null}
             </Pressable>
@@ -77,25 +135,27 @@ export function ShelfByArtist({
                   accessibilityRole="button"
                   accessibilityLabel={album.title}
                 >
-                  <AlbumCover title={album.title} coverPath={album.coverPath} size={84} />
+                  <AlbumCover title={album.title} coverPath={album.coverPath} size={THUMB} />
                 </Pressable>
               ))}
             </ScrollView>
           </View>
         ) : (
           <Pressable
-            style={[styles.card, styles.row]}
+            style={[styles.card, styles.row, { height: cardHeights[index] }]}
             onPress={() => onPress(group.items[0].id)}
             accessibilityRole="button"
             accessibilityLabel={`${group.artist} – ${group.items[0].title}`}
           >
-            <AlbumCover title={group.items[0].title} coverPath={group.items[0].coverPath} size={84} />
+            <AlbumCover title={group.items[0].title} coverPath={group.items[0].coverPath} size={THUMB} />
             <View style={styles.texts}>
-              <Text style={styles.title} numberOfLines={2}>
+              <Text style={[styles.title, { lineHeight: lines.title }]} numberOfLines={2}>
                 {group.items[0].title}
               </Text>
-              <Text numberOfLines={1}>{group.artist}</Text>
-              <Text style={styles.meta}>
+              <Text style={[styles.plain, { lineHeight: lines.meta }]} numberOfLines={1}>
+                {group.artist}
+              </Text>
+              <Text style={[styles.meta, { lineHeight: lines.meta }]} numberOfLines={1}>
                 {[group.items[0].year, FORMAT_LABEL[group.items[0].format]].filter(Boolean).join(' · ')}
               </Text>
             </View>
@@ -118,20 +178,24 @@ export function ShelfByArtist({
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    content: { padding: 12, gap: 12, flexGrow: 1 },
+    content: { padding: GAP, flexGrow: 1 },
+    header: { paddingBottom: GAP },
     card: {
       backgroundColor: t.colors.surface,
       borderRadius: t.radius.l,
       borderWidth: 1,
       borderColor: t.colors.border,
-      padding: 12,
-      gap: 12,
+      padding: CARD_PADDING,
+      gap: GAP,
+      marginBottom: GAP,
+      overflow: 'hidden',
     },
     cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    texts: { flex: 1, gap: 2 },
+    texts: { flex: 1, gap: LINE_GAP },
     artist: { fontSize: 17, fontWeight: '700' },
     title: { fontSize: 16, fontWeight: '700' },
-    meta: { color: t.colors.textMuted },
+    meta: { color: t.colors.textMuted, fontSize: 14 },
+    plain: { fontSize: 14 },
     thumbs: { gap: 8 },
   });

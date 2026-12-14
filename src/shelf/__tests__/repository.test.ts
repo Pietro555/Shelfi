@@ -382,3 +382,23 @@ describe('gatunki, linki do odsłuchu i znacznik zmian', () => {
     expect(getAlbum(db, id)?.genres).toEqual([]);
   });
 });
+
+test('listShelf podaje gatunki i tytuły utworów w kolejności płyty (filtry i szukanie po utworze)', () => {
+  addAlbum(
+    db,
+    sampleAlbum({
+      genres: ['rock'],
+      tracks: [
+        { discNo: 2, position: 1, title: 'Druga płyta' },
+        { position: 2, title: 'Something' },
+        { position: 1, title: 'Come Together' },
+      ],
+    }),
+  );
+  addAlbum(db, sampleAlbum({ mbid: 'x', title: 'Bez', genres: null, tracks: [] }));
+  const [abbey, bez] = listShelf(db);
+  expect(abbey.genres).toEqual(['rock']);
+  expect(abbey.trackTitles).toEqual(['Come Together', 'Something', 'Druga płyta']);
+  expect(bez.genres).toBeNull();
+  expect(bez.trackTitles).toEqual([]);
+});

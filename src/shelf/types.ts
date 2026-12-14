@@ -3,17 +3,7 @@ export type AlbumSource = 'MUSICBRAINZ' | 'MANUAL';
 
 /** Kolor płyty winylowej (lista i nazwy w `@/disc/discColors`). */
 export type DiscColor =
-  | 'black'
-  | 'white'
-  | 'red'
-  | 'blue'
-  | 'green'
-  | 'yellow'
-  | 'orange'
-  | 'purple'
-  | 'pink'
-  | 'clear'
-  | 'marbled';
+  'black' | 'white' | 'red' | 'blue' | 'green' | 'yellow' | 'orange' | 'purple' | 'pink' | 'clear' | 'marbled';
 
 export interface ArtistInput {
   mbid?: string | null;
@@ -70,6 +60,10 @@ export interface ShelfItem {
   addedAt: number;
   /** Zdjęcie pierwszego artysty (do widoku „Artyści”). */
   artistImagePath: string | null;
+  /** Gatunki (filtr półki); brak/null = nie sprawdzano. */
+  genres?: string[] | null;
+  /** Tytuły utworów w kolejności płyty (szukanie po utworze). */
+  trackTitles?: string[];
 }
 
 export interface AlbumDetails extends ShelfItem {

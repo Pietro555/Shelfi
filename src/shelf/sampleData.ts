@@ -11,6 +11,7 @@ export const sampleAlbums: NewAlbum[] = [
     title: 'Abbey Road',
     year: 1969,
     label: 'Apple',
+    genres: ['rock', 'pop'],
     artists: [
       {
         artist: {
@@ -36,6 +37,7 @@ export const sampleAlbums: NewAlbum[] = [
     discColor: 'red',
     year: 1979,
     label: 'Harvest',
+    genres: ['progressive rock', 'rock'],
     artists: [{ artist: { mbid: 'sample-pink-floyd', name: 'Pink Floyd' } }],
     tracks: [
       { discNo: 1, position: 1, title: 'In the Flesh?', lengthMs: 199000 },

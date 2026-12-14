@@ -70,3 +70,40 @@ test('kropka na Ustawieniach, gdy jest nowa wersja', async () => {
   expect(screen.getByTestId('header-icon-badge')).toBeTruthy();
   await act(async () => setUpdate(null));
 });
+
+test('panel filtrów startuje zwinięty; gatunek z kolekcji zawęża półkę', async () => {
+  await render(<ShelfScreen />);
+  expect(screen.queryByText('progressive rock')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Filtry i sortowanie' }));
+  await fireEvent.press(screen.getByText('progressive rock'));
+  expect(screen.getAllByText('The Wall').length).toBeGreaterThan(0);
+  expect(screen.queryAllByText('Abbey Road')).toHaveLength(0);
+  await fireEvent.press(screen.getByRole('button', { name: 'Filtry i sortowanie (1)' }));
+  expect(screen.getByText('progressive rock')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Filtry i sortowanie (1)' }));
+  await fireEvent.press(screen.getByText('Wyczyść filtry'));
+  expect(screen.getAllByText('Abbey Road').length).toBeGreaterThan(0);
+});
+
+test('dekada „lata 60.” zostawia Abbey Road', async () => {
+  await render(<ShelfScreen />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Filtry i sortowanie' }));
+  await fireEvent.press(screen.getByText('lata 60.'));
+  expect(screen.getAllByText('Abbey Road').length).toBeGreaterThan(0);
+  expect(screen.queryAllByText('The Wall')).toHaveLength(0);
+  await fireEvent.press(screen.getByText('Wyczyść filtry'));
+});
+
+test('szukanie po utworze pokazuje płytę i dopasowany utwór', async () => {
+  await render(<ShelfScreen />);
+  await fireEvent.changeText(screen.getByLabelText('Szukaj na półce'), 'comfortably');
+  expect(screen.getAllByText('The Wall').length).toBeGreaterThan(0);
+  expect(screen.getByText('♪ Comfortably Numb')).toBeOnTheScreen();
+  expect(screen.queryAllByText('Abbey Road')).toHaveLength(0);
+  await fireEvent.changeText(screen.getByLabelText('Szukaj na półce'), '');
+});
+
+test('przy kilku płytach indeksu A–Z nie ma', async () => {
+  await render(<ShelfScreen />);
+  expect(screen.queryByTestId('alpha-index')).toBeNull();
+});

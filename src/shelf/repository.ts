@@ -131,7 +131,7 @@ function toShelfItem(row: {
   };
 }
 
-/** Wszystkie albumy na półce, posortowane po artyście, roku i tytule. */
+/** Wszystkie albumy na półce (z gatunkami i tytułami utworów), posortowane po artyście, roku i tytule. */
 export function listShelf(db: ShelfDb): ShelfItem[] {
   const rows = db.query.albums
     .findMany({
@@ -140,11 +140,19 @@ export function listShelf(db: ShelfDb): ShelfItem[] {
           with: { artist: true },
           orderBy: (aa, { asc }) => [asc(aa.position)],
         },
+        tracks: {
+          columns: { title: true },
+          orderBy: (t, { asc }) => [asc(t.discNo), asc(t.position)],
+        },
       },
     })
     .sync();
 
-  const items = rows.map(toShelfItem);
+  const items = rows.map((row) => ({
+    ...toShelfItem(row),
+    genres: parseGenresColumn(row.genres),
+    trackTitles: row.tracks.map((t) => t.title),
+  }));
 
   return items.sort(compareByArtist);
 }
