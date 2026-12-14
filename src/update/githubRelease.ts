@@ -7,21 +7,30 @@ export const RELEASES_URL = 'https://api.github.com/repos/Pietro555/Shelfi/relea
 
 const TIMEOUT_MS = 15000;
 
+/** Wydanie z gotowym plikiem APK – tylko takie jest „dostępną aktualizacją”. */
 export interface LatestRelease {
   /** `X.Y.Z` bez `v`. */
   version: string;
-  /** Plik APK, a gdy go brak – strona wydania. */
+  /** Link `https://` do pliku APK. */
   url: string;
+  /** Rozmiar APK w bajtach (z GitHuba), do sprawdzenia, czy pobrany plik jest kompletny. */
+  size?: number;
 }
+
+/** Najnowsze wydanie albo wydanie jeszcze bez APK (`url: null`, CI buduje plik kilka minut po tagu). */
+export type FetchedRelease = LatestRelease | { version: string; url: null };
 
 interface ReleaseJson {
   tag_name?: unknown;
-  html_url?: unknown;
-  assets?: { name?: unknown; browser_download_url?: unknown }[];
+  assets?: { name?: unknown; browser_download_url?: unknown; size?: unknown }[];
+}
+
+function isApkUrl(url: unknown): url is string {
+  return typeof url === 'string' && url.startsWith('https://') && /\.apk$/i.test(url);
 }
 
 /** Pyta GitHub o najnowsze wydanie; `null` przy każdym błędzie (sieć, limit, 404, zła odpowiedź). */
-export async function fetchLatestRelease(fetchFn: typeof fetch = fetch): Promise<LatestRelease | null> {
+export async function fetchLatestRelease(fetchFn: typeof fetch = fetch): Promise<FetchedRelease | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
@@ -37,12 +46,14 @@ export async function fetchLatestRelease(fetchFn: typeof fetch = fetch): Promise
     if (!body || typeof body.tag_name !== 'string') return null;
     const parsed = parseVersion(body.tag_name);
     if (!parsed) return null;
+    const version = parsed.join('.');
     const apk = (Array.isArray(body.assets) ? body.assets : []).find(
-      (a) => typeof a?.name === 'string' && a.name.toLowerCase().endsWith('.apk') && typeof a.browser_download_url === 'string',
+      (a) => typeof a?.name === 'string' && a.name.toLowerCase().endsWith('.apk') && isApkUrl(a.browser_download_url),
     );
-    const url = apk ? (apk.browser_download_url as string) : body.html_url;
-    if (typeof url !== 'string' || !url.startsWith('https://')) return null;
-    return { version: parsed.join('.'), url };
+    if (!apk) return { version, url: null };
+    const { size } = apk;
+    const url = apk.browser_download_url as string;
+    return typeof size === 'number' && Number.isInteger(size) && size > 0 ? { version, url, size } : { version, url };
   } catch {
     return null;
   } finally {

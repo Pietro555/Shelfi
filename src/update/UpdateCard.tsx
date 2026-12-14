@@ -32,7 +32,8 @@ type InstallState =
 
 const INSTALL_ERROR = {
   download: 'Nie udało się pobrać pliku. Sprawdź internet albo pobierz w przeglądarce.',
-  install: 'Nie udało się otworzyć instalatora. Pobierz plik w przeglądarce i otwórz go.',
+  install:
+    'Nie udało się otworzyć instalatora. Spróbuj ponownie (plik jest już pobrany) albo pobierz go w przeglądarce.',
 } as const;
 
 function installText(state: InstallState): string | null {
@@ -73,9 +74,7 @@ export function UpdateCard({
     if (!update || !installer) return;
     setInstall({ status: 'downloading', progress: 0 });
     try {
-      await installer.downloadAndInstall(update.url, update.version, (progress) =>
-        setInstall({ status: 'downloading', progress }),
-      );
+      await installer.downloadAndInstall(update, (progress) => setInstall({ status: 'downloading', progress }));
       setInstall({ status: 'opened' });
     } catch (e) {
       setInstall({ status: 'error', stage: e instanceof ApkInstallError ? e.stage : 'download' });
