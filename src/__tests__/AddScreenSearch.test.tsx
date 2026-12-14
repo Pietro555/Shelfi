@@ -12,10 +12,13 @@ jest.mock('expo-router', () => ({
 }));
 
 let mockTotal: number | undefined;
-const mockSearch = jest.fn<Promise<ReleaseCandidate[]>, [{ text?: string; barcode?: string; fuzzy?: boolean }]>();
+const mockSearch = jest.fn<
+  Promise<ReleaseCandidate[]>,
+  [{ text?: string; barcode?: string; fuzzy?: boolean; formats?: string[] }]
+>();
 jest.mock('@/add/services', () => ({
   musicBrainz: {
-    searchReleasesPage: async (q: { text?: string; barcode?: string; fuzzy?: boolean }) => {
+    searchReleasesPage: async (q: { text?: string; barcode?: string; fuzzy?: boolean; formats?: string[] }) => {
       const results = await mockSearch(q);
       return { results, total: mockTotal ?? results.length };
     },
@@ -75,30 +78,57 @@ test('wyniki tekstowe są ułożone od najbardziej podobnych', async () => {
   ]);
 });
 
-test('filtr CD / Winyle / Wszystkie z liczbą wyników', async () => {
+test('wybór nośnika przed szukaniem: opcje i zapytanie tylko o ten nośnik', async () => {
   mockSearch.mockResolvedValue([
-    c('cd', 'Play', 'Ed Sheeran', ['CD']),
     c('lp', 'Play', 'Ed Sheeran', ['12" Vinyl']),
-    c('dig', 'Play', 'Ed Sheeran', ['Digital Media']),
+    // MusicBrainz zwraca wydanie z CD i winylem także przy „Tylko CD”, ale na półce byłby to winyl.
+    c('box', 'Play', 'Ed Sheeran', ['CD', '12" Vinyl']),
   ]);
   await render(<AddScreen />);
+  for (const label of ['Wszystko', 'CD i winyle', 'Tylko CD', 'Inne']) {
+    expect(screen.getByText(label)).toBeOnTheScreen();
+  }
+  await fireEvent.press(screen.getByText('Tylko winyle'));
+  expect(mockSearch).not.toHaveBeenCalled();
   await searchText('play');
-  expect(screen.getAllByText('Ed Sheeran')).toHaveLength(3);
-  await fireEvent.press(screen.getByText('Winyle (1)'));
-  expect(screen.getAllByText('Ed Sheeran')).toHaveLength(1);
-  expect(screen.getByText(/12" Vinyl/)).toBeOnTheScreen();
-  await fireEvent.press(screen.getByText('CD (1)'));
-  expect(screen.getByText(/^CD$/)).toBeOnTheScreen();
-  await fireEvent.press(screen.getByText('Wszystkie (3)'));
-  expect(screen.getAllByText('Ed Sheeran')).toHaveLength(3);
+  expect(mockSearch).toHaveBeenLastCalledWith({ text: 'play', formats: ['VINYL'] });
+  expect(screen.getAllByText('Ed Sheeran')).toHaveLength(2);
+
+  await fireEvent.press(screen.getByText('Tylko CD'));
+  await flush();
+  expect(mockSearch).toHaveBeenLastCalledWith({ text: 'play', formats: ['CD'] });
+  expect(screen.getByText('Nie znaleziono płyt CD')).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByText('Wszystko'));
+  await flush();
+  expect(mockSearch).toHaveBeenLastCalledWith({ text: 'play' });
+  expect(screen.getAllByText('Ed Sheeran')).toHaveLength(2);
 });
 
-test('filtr bez pasujących wydań mówi o tym zamiast „Nic nie znaleziono”', async () => {
-  mockSearch.mockResolvedValue([c('cd', 'Play', 'Ed Sheeran', ['CD'])]);
+test('CD i winyle oraz Inne: odpowiednie nośniki w zapytaniu', async () => {
+  mockSearch.mockResolvedValue([c('dig', 'Play', 'Ed Sheeran', ['Digital Media'])]);
   await render(<AddScreen />);
+  await fireEvent.press(screen.getByText('CD i winyle'));
   await searchText('play');
-  await fireEvent.press(screen.getByText('Winyle (0)'));
-  expect(screen.getByText('Brak winyli wśród wyników')).toBeOnTheScreen();
+  expect(mockSearch).toHaveBeenLastCalledWith({ text: 'play', formats: ['CD', 'VINYL'] });
+  expect(screen.getByText('Nie znaleziono płyt CD ani winyli')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByText('Inne'));
+  await flush();
+  expect(mockSearch).toHaveBeenLastCalledWith({ text: 'play', formats: ['OTHER'] });
+  expect(screen.getByText('Ed Sheeran')).toBeOnTheScreen();
+});
+
+test('kod kreskowy szuka bez filtra nośnika', async () => {
+  mockSearch.mockResolvedValue([]);
+  await render(<AddScreen />);
+  await fireEvent.press(screen.getByText('Tylko winyle'));
+  await fireEvent.changeText(screen.getByLabelText('Kod kreskowy'), '724384260927');
+  await fireEvent.press(screen.getByText('Szukaj'));
+  await flush();
+  expect(mockSearch).toHaveBeenLastCalledWith({ barcode: '724384260927' });
+  await fireEvent.press(screen.getByText('Tylko CD'));
+  await flush();
+  expect(mockSearch).toHaveBeenCalledTimes(1);
 });
 
 test('kod spoza MusicBrainz: podpowiedź i przekazanie kodu do wydania wybranego z wyszukiwania po tytule', async () => {
@@ -157,6 +187,19 @@ describe('literówki', () => {
     ]);
     expect(screen.getByText('Master of Puppets')).toBeTruthy();
     expect(screen.getByText(/pokazuję wyniki o podobnej pisowni/)).toBeTruthy();
+  });
+
+  test('drugie zapytanie zachowuje wybrany nośnik', async () => {
+    mockSearch.mockImplementation(async (q) => (q.fuzzy ? [{ ...puppets, formats: ['Vinyl'] }] : []));
+    await render(<AddScreen />);
+    await fireEvent.press(screen.getByText('Tylko winyle'));
+    await searchText('metalica pupets');
+    await flush();
+    expect(mockSearch.mock.calls.map(([q]) => q)).toEqual([
+      { text: 'metalica pupets', formats: ['VINYL'] },
+      { text: 'metalica pupets', fuzzy: true, formats: ['VINYL'] },
+    ]);
+    expect(screen.getByText('Master of Puppets')).toBeTruthy();
   });
 
   test('błąd drugiego zapytania: zostają wyniki pierwszego, bez komunikatu błędu', async () => {

@@ -1,6 +1,7 @@
 import searchBarcode from '../__fixtures__/search-barcode.json';
 import searchText from '../__fixtures__/search-text.json';
 import { createMusicBrainzClient, NetworkError, sortCandidates, type Fetch } from '../client';
+import { formatClause } from '../formatQuery';
 
 // Wersja aplikacji pochodzi z package.json; w teście stała, żeby sprawdzić, że trafia do nagłówka.
 jest.mock('@/appVersion', () => ({ APP_VERSION: '9.8.7' }));
@@ -75,6 +76,19 @@ test('zapytanie z tolerancją literówek: ~1/~2 po escapowaniu, krótkie słowa 
   expect(new URL(calls[0].url).searchParams.get('query')).toBe(
     'release:(metalica~2 ac\\/dc~1 u2 nevermindd~2) OR artist:(metalica~2 ac\\/dc~1 u2 nevermindd~2)^2',
   );
+});
+
+test('filtr nośnika dokłada warunek format do zapytania tekstowego, kod kreskowy go pomija', async () => {
+  const { fetch, calls } = fakeFetch(searchText);
+  const client = createMusicBrainzClient({ fetch, ...noWait() });
+  await client.searchReleasesPage({ text: 'play', formats: ['VINYL'] });
+  expect(new URL(calls[0].url).searchParams.get('query')).toBe(
+    `(release:(play) OR artist:(play)^2) AND ${formatClause(['VINYL'])}`,
+  );
+  await client.searchReleasesPage({ text: 'play', formats: ['CD', 'VINYL', 'OTHER'] });
+  expect(new URL(calls[1].url).searchParams.get('query')).toBe('release:(play) OR artist:(play)^2');
+  await client.searchReleasesPage({ barcode: '724384260927', formats: ['VINYL'] });
+  expect(new URL(calls[2].url).searchParams.get('query')).toBe('barcode:724384260927 OR barcode:0724384260927');
 });
 
 test('searchReleasesPage podaje liczbę wszystkich pasujących wydań', async () => {
