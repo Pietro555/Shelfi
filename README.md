@@ -25,7 +25,8 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 - **Kopia zapasowa** – cała kolekcja z okładkami w jednym pliku (zapis w folderze lub udostępnienie),
   przeniesienie na inny telefon i opcjonalne przypomnienie o zrobieniu kopii.
 - **Pamięć** – ile miejsca zajmują dane Shelfi i zwalnianie go według kategorii.
-- **Aktualizacje** – raz na dobę sprawdzenie, czy w GitHub Releases jest nowsza wersja, z linkiem do pobrania.
+- **Aktualizacje** – raz na dobę sprawdzenie, czy w GitHub Releases jest nowsza wersja; pobranie i instalacja
+  z poziomu aplikacji.
 - **Wygląd** – motyw automatyczny (jak system), jasny, ciemny i różowy.
 
 ## Prywatność
@@ -38,7 +39,8 @@ Przycisk „Posłuchaj” otwiera Spotify albo YouTube Music dopiero po stuknię
 
 Gotowy plik `shelfi-X.Y.Z.apk` jest w zakładce [**Releases**](https://github.com/Pietro555/Shelfi/releases/latest)
 repozytorium. Po pobraniu na telefon trzeba zezwolić na instalację z tego źródła. Kolejne wersje instalują się jako aktualizacja z zachowaniem danych;
-aplikacja sama informuje, gdy pojawi się nowsze wydanie.
+aplikacja sama informuje, gdy pojawi się nowsze wydanie, i może je pobrać oraz zainstalować. Wymagany telefon
+z 64-bitowym Androidem (praktycznie każdy współczesny).
 
 ## Dla programisty
 

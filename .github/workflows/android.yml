@@ -87,7 +87,8 @@ jobs:
             printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$SHELFI_KEYSTORE_FILE"
             trap 'rm -f "$SHELFI_KEYSTORE_FILE"' EXIT
           fi
-          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+          # Tylko 64-bitowy ARM: każdy współczesny telefon; 32-bitowe armeabi-v7a dokładało ~20 MB do pliku.
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
 
       - name: Podpis APK
         id: apk
