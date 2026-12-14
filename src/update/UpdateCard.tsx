@@ -4,10 +4,13 @@ import { Linking, StyleSheet, View } from 'react-native';
 import { APP_VERSION } from '@/appVersion';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
+import { ActionMessage } from '@/ui/ActionMessage';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 
+import { ApkInstallError, type ApkInstaller } from './apkInstall';
 import { updateKvStore } from './kvStore';
+import { apkInstallerFor } from './nativeApkInstaller';
 import { checkForUpdate, type UpdateCheckResult } from './updateCheck';
 import { setUpdate, useAvailableUpdate } from './updateState';
 
@@ -21,18 +24,63 @@ const makeStyles = (t: Theme) =>
 const defaultCheck = () => checkForUpdate({ store: updateKvStore(), currentVersion: APP_VERSION, force: true });
 const defaultOpenUrl = (url: string) => void Linking.openURL(url).catch(() => {});
 
-/** Ustawienia → O aplikacji: nowa wersja z przyciskiem „Pobierz” i ręczne sprawdzenie. */
+type InstallState =
+  | { status: 'idle' }
+  | { status: 'downloading'; progress: number | null }
+  | { status: 'opened' }
+  | { status: 'error'; stage: 'download' | 'install' };
+
+const INSTALL_ERROR = {
+  download: 'Nie udało się pobrać pliku. Sprawdź internet albo pobierz w przeglądarce.',
+  install: 'Nie udało się otworzyć instalatora. Pobierz plik w przeglądarce i otwórz go.',
+} as const;
+
+function installText(state: InstallState): string | null {
+  switch (state.status) {
+    case 'downloading':
+      return state.progress === null ? 'Pobieram…' : `Pobieram… ${Math.round(state.progress * 100)}%`;
+    case 'opened':
+      return 'Otwarto instalator Androida. Jeśli Android zapyta, zezwól na instalację z Shelfi.';
+    case 'error':
+      return INSTALL_ERROR[state.stage];
+    default:
+      return null;
+  }
+}
+
+/**
+ * Ustawienia → O aplikacji: nowa wersja i ręczne sprawdzenie. W zainstalowanym APK „Pobierz i zainstaluj”
+ * pobiera plik w aplikacji i otwiera instalator; w Expo Go (i przy błędzie) zostaje link w przeglądarce.
+ */
 export function UpdateCard({
   check = defaultCheck,
   openUrl = defaultOpenUrl,
+  installerFor = apkInstallerFor,
 }: {
   check?: () => Promise<UpdateCheckResult>;
   openUrl?: (url: string) => void;
+  installerFor?: (url: string) => ApkInstaller | null;
 }) {
   const styles = useThemedStyles(makeStyles);
   const update = useAvailableUpdate();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [install, setInstall] = useState<InstallState>({ status: 'idle' });
+  const installer = update ? installerFor(update.url) : null;
+  const downloading = install.status === 'downloading';
+
+  const onInstall = async () => {
+    if (!update || !installer) return;
+    setInstall({ status: 'downloading', progress: 0 });
+    try {
+      await installer.downloadAndInstall(update.url, update.version, (progress) =>
+        setInstall({ status: 'downloading', progress }),
+      );
+      setInstall({ status: 'opened' });
+    } catch (e) {
+      setInstall({ status: 'error', stage: e instanceof ApkInstallError ? e.stage : 'download' });
+    }
+  };
 
   const onCheck = async () => {
     setBusy(true);
@@ -54,12 +102,34 @@ export function UpdateCard({
           <Text style={styles.small}>
             Pobierz plik i zainstaluj go na obecną aplikację – półka i ustawienia zostaną.
           </Text>
-          <Button
-            label="Pobierz"
-            icon="download-outline"
-            accessibilityLabel={`Pobierz wersję ${update.version}`}
-            onPress={() => openUrl(update.url)}
-          />
+          {installer ? (
+            <>
+              <Button
+                label="Pobierz i zainstaluj"
+                icon="download-outline"
+                busy={downloading}
+                accessibilityLabel={downloading ? 'Pobieram…' : `Pobierz i zainstaluj wersję ${update.version}`}
+                onPress={() => void onInstall()}
+              />
+              <ActionMessage text={installText(install)} />
+              {install.status === 'error' ? (
+                <Button
+                  label="Pobierz w przeglądarce"
+                  variant="secondary"
+                  icon="open-outline"
+                  accessibilityLabel="Pobierz w przeglądarce"
+                  onPress={() => openUrl(update.url)}
+                />
+              ) : null}
+            </>
+          ) : (
+            <Button
+              label="Pobierz"
+              icon="download-outline"
+              accessibilityLabel={`Pobierz wersję ${update.version}`}
+              onPress={() => openUrl(update.url)}
+            />
+          )}
         </>
       ) : null}
       <Button
@@ -67,6 +137,7 @@ export function UpdateCard({
         variant="secondary"
         icon="refresh-outline"
         busy={busy}
+        disabled={downloading}
         accessibilityLabel={busy ? 'Sprawdzam…' : 'Sprawdź aktualizacje'}
         onPress={() => void onCheck()}
       />

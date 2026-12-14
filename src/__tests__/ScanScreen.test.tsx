@@ -23,6 +23,9 @@ jest.mock('expo-camera', () => ({
   useCameraPermissions: () => [mockPermission, jest.fn(), mockGetPermission],
 }));
 
+const mockFeedback = jest.fn();
+jest.mock('@/barcode/scanFeedback', () => ({ scanFeedback: (kind: string) => mockFeedback(kind) }));
+
 jest.mock('@/db/DbProvider', () => ({ useDb: () => ({}) }));
 const mockSearch = jest.fn();
 jest.mock('@/batch/services', () => ({
@@ -158,4 +161,31 @@ test('niedokończona lista włącza tryb seryjny od razu', async () => {
   expect(screen.getByRole('switch', { name: 'Skanowanie seryjne' }).props.accessibilityState).toEqual({
     checked: true,
   });
+});
+
+test('wibracja: sukces po odczycie kodu (zwykłe skanowanie)', async () => {
+  mockPermission = { granted: true, canAskAgain: true };
+  await render(<ScanScreen />);
+  await scan('5901234123457');
+  expect(mockFeedback).toHaveBeenCalledTimes(1);
+  expect(mockFeedback).toHaveBeenCalledWith('accepted');
+});
+
+test('wibracja w trybie seryjnym: sukces dla nowego kodu, ostrzeżenie dla powtórki', async () => {
+  jest.useFakeTimers();
+  try {
+    mockPermission = { granted: true, canAskAgain: true };
+    await render(<ScanScreen />);
+    await fireEvent.press(screen.getByRole('switch', { name: 'Skanowanie seryjne' }));
+    await scan('5901234123457');
+    expect(mockFeedback).toHaveBeenLastCalledWith('accepted');
+    await act(async () => {
+      jest.advanceTimersByTime(SERIAL_PAUSE_MS);
+    });
+    await scan('5901234123457');
+    expect(mockFeedback).toHaveBeenLastCalledWith('duplicate');
+    expect(mockFeedback).toHaveBeenCalledTimes(2);
+  } finally {
+    jest.useRealTimers();
+  }
 });
