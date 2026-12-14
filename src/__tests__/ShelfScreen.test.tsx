@@ -103,6 +103,16 @@ test('szukanie po utworze pokazuje płytę i dopasowany utwór', async () => {
   await fireEvent.changeText(screen.getByLabelText('Szukaj na półce'), '');
 });
 
+test('literówka w wyszukiwaniu pokazuje podobne płyty z dopiskiem', async () => {
+  await render(<ShelfScreen />);
+  await fireEvent.changeText(screen.getByLabelText('Szukaj na półce'), 'abey raod');
+  expect(screen.getAllByText('Abbey Road').length).toBeGreaterThan(0);
+  expect(screen.getByText('Brak dokładnych wyników – pokazuję podobne')).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText('Szukaj na półce'), 'abbey');
+  expect(screen.queryByText('Brak dokładnych wyników – pokazuję podobne')).toBeNull();
+  await fireEvent.changeText(screen.getByLabelText('Szukaj na półce'), '');
+});
+
 test('przy kilku płytach indeksu A–Z nie ma', async () => {
   await render(<ShelfScreen />);
   expect(screen.queryByTestId('alpha-index')).toBeNull();
