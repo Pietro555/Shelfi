@@ -1,7 +1,11 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { openShelfDb } from './client';
+import { File } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+
+import { openShelfDb, preMigrationSnapshotUri } from './client';
+import { DbErrorView } from './DbErrorView';
 import type { ShelfDb } from './types';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
@@ -33,12 +37,7 @@ export function DbProvider({ children }: { children: ReactNode }) {
   }, []);
 
   if (state.status === 'error') {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.title}>Nie udało się otworzyć półki</Text>
-        <Text style={styles.message}>{state.error.message}</Text>
-      </View>
-    );
+    return <DbErrorView message={state.error.message} onShareSnapshot={shareSnapshotAction()} />;
   }
   if (state.status === 'loading') {
     return (
@@ -49,6 +48,20 @@ export function DbProvider({ children }: { children: ReactNode }) {
     );
   }
   return <DbContext.Provider value={state.db}>{children}</DbContext.Provider>;
+}
+
+/** Udostępnienie kopii sprzed migracji, gdy plik istnieje; inaczej `null`. */
+function shareSnapshotAction(): (() => void) | null {
+  const uri = preMigrationSnapshotUri();
+  if (!uri) return null;
+  try {
+    if (!new File(uri).exists) return null;
+  } catch {
+    return null;
+  }
+  return () => {
+    void Sharing.shareAsync(uri, { mimeType: 'application/x-sqlite3', dialogTitle: 'Zapisz kopię bazy Shelfi' });
+  };
 }
 
 export function useDb(): ShelfDb {
@@ -69,6 +82,5 @@ const makeStyles = (t: Theme) =>
       padding: 24,
       backgroundColor: t.colors.background,
     },
-    title: { fontSize: 18, fontWeight: '600' },
     message: { color: t.colors.textMuted, textAlign: 'center' },
   });

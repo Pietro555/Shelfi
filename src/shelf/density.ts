@@ -1,48 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import type { KeyValueStore } from '@/theme/themeStorage';
+import { choiceSetting, defaultKvStore, type KeyValueStore } from '@/settings/kvStore';
 
 /** Gęstość półki: `normal` – siatka okładek, `compact` – lista wierszy. */
 export type ShelfDensity = 'normal' | 'compact';
 
-const KEY = 'shelfi.density';
-const isDensity = (v: unknown): v is ShelfDensity => v === 'normal' || v === 'compact';
+const setting = choiceSetting<ShelfDensity>('shelfi.density', ['normal', 'compact'], 'normal');
 
-export function loadDensity(store: KeyValueStore): ShelfDensity {
-  try {
-    const value = store.getItemSync(KEY);
-    return isDensity(value) ? value : 'normal';
-  } catch {
-    return 'normal';
-  }
-}
-
-export function saveDensity(store: KeyValueStore, density: ShelfDensity): void {
-  store.setItemSync(KEY, density);
-}
-
+export const loadDensity = setting.load;
+export const saveDensity = setting.save;
 /** Zapis odczytany asynchronicznie (web: baza startuje w tle) albo `null`. */
-export async function loadDensityAsync(store: KeyValueStore): Promise<ShelfDensity | null> {
-  try {
-    const value = await store.getItemAsync?.(KEY);
-    return isDensity(value) ? value : null;
-  } catch {
-    return null;
-  }
-}
-
-function defaultStore(): KeyValueStore | null {
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require('expo-sqlite/kv-store').Storage as KeyValueStore;
-  } catch {
-    return null;
-  }
-}
+export const loadDensityAsync = setting.loadAsync;
 
 /** Gęstość półki zapamiętana na telefonie (jak motyw). */
 export function useShelfDensity(store?: KeyValueStore | null): [ShelfDensity, (d: ShelfDensity) => void] {
-  const kv = useMemo(() => (store === undefined ? defaultStore() : store), [store]);
+  const kv = useMemo(() => (store === undefined ? defaultKvStore() : store), [store]);
   const [density, setDensityState] = useState<ShelfDensity>(() => (kv ? loadDensity(kv) : 'normal'));
   const changedByUser = useRef(false);
 

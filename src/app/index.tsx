@@ -1,5 +1,5 @@
-import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { router, Stack } from 'expo-router';
+import { useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
@@ -22,10 +22,9 @@ import {
   type ShelfFilter,
 } from '@/shelf/filterShelf';
 import { groupByArtist } from '@/shelf/groupByArtist';
-import { listShelf } from '@/shelf/repository';
 import { seedSampleData } from '@/shelf/sampleData';
 import { useShelfStyle } from '@/shelf/shelfStyle';
-import type { ShelfItem } from '@/shelf/types';
+import { useShelfItems } from '@/shelf/useShelfItems';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { HeaderIcon } from '@/ui/HeaderIcon';
@@ -38,7 +37,7 @@ const ALPHA_INDEX_MIN_ITEMS = 12;
 export default function ShelfScreen() {
   const styles = useThemedStyles(makeStyles);
   const db = useDb();
-  const [items, setItems] = useState<ShelfItem[]>([]);
+  const [items, refresh] = useShelfItems(db);
   const [filter, setFilter] = useState<ShelfFilter>(DEFAULT_FILTER);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [density, setDensity] = useShelfDensity();
@@ -80,8 +79,6 @@ export default function ShelfScreen() {
     if (index !== undefined) listRef.current?.scrollToIndex({ index, animated: false });
   };
 
-  const refresh = useCallback(() => setItems(listShelf(db)), [db]);
-  useFocusEffect(refresh);
 
   // Przykładowe płyty tylko w eksporcie do zrzutów ekranu (EXPO_PUBLIC_SAMPLE_DATA=1), nigdy dla użytkownika.
   const footer =

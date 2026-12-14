@@ -6,6 +6,7 @@ import m0001 from './0001_colorful_vargas.sql';
 import m0002 from './0002_lonely_felicia_hardy.sql';
 import m0003 from './0003_useful_firebird.sql';
 import m0004 from './0004_first_omega_flight.sql';
+import m0005 from './0005_eager_kabuki.sql';
 
   export default {
     journal,
@@ -14,7 +15,8 @@ import m0004 from './0004_first_omega_flight.sql';
 m0001,
 m0002,
 m0003,
-m0004
+m0004,
+m0005
     }
   }
   

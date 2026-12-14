@@ -260,6 +260,46 @@ describe('updateAlbum', () => {
   });
 });
 
+describe('updateAlbum: artysta płyty ręcznej', () => {
+  const manual = (artist: string, title: string, imagePath?: string) =>
+    sampleAlbum({ source: 'MANUAL', title, artists: [{ artist: { name: artist, imagePath } }] });
+  const edit = (artistName: string) => ({ title: 'T', artistName, year: null, label: null, notes: null, format: 'CD' as const });
+
+  test('zmiana nazwy na jednej płycie nie zmienia artysty innych płyt', () => {
+    const a = addAlbum(db, manual('Kult', 'A'));
+    const b = addAlbum(db, manual('Kult', 'B'));
+    updateAlbum(db, a, edit('Kazik'));
+    expect(getAlbum(db, a)!.artistCredit).toBe('Kazik');
+    expect(getAlbum(db, b)!.artistCredit).toBe('Kult');
+    expect(count(db, 'artists')).toBe(2);
+  });
+
+  test('nazwa istniejącego artysty łączy płytę z nim, a osierocony artysta znika ze zdjęciem', () => {
+    addAlbum(db, sampleAlbum({ mbid: 'r1', artists: [{ artist: { mbid: 'art-kult', name: 'Kult' } }] }));
+    const b = addAlbum(db, manual('Klut', 'B', 'file:///klut.jpg'));
+    const removed = updateAlbum(db, b, edit('kult'));
+    expect(getAlbum(db, b)!.artists[0].mbid).toBe('art-kult');
+    expect(count(db, 'artists')).toBe(1);
+    expect(removed).toEqual(['file:///klut.jpg']);
+  });
+
+  test('artysta tylko tej płyty jest przemianowany w miejscu (zostaje zdjęcie)', () => {
+    const a = addAlbum(db, manual('Klut', 'A', 'file:///k.jpg'));
+    const removed = updateAlbum(db, a, edit('Kult'));
+    expect(getAlbum(db, a)!.artists[0]).toMatchObject({ name: 'Kult', imagePath: 'file:///k.jpg' });
+    expect(count(db, 'artists')).toBe(1);
+    expect(removed).toEqual([]);
+  });
+
+  test('ta sama nazwa (inna wielkość liter) poprawia pisownię wspólnego artysty', () => {
+    const a = addAlbum(db, manual('kult', 'A'));
+    const b = addAlbum(db, manual('kult', 'B'));
+    updateAlbum(db, a, edit('Kult'));
+    expect(getAlbum(db, b)!.artistCredit).toBe('Kult');
+    expect(count(db, 'artists')).toBe(1);
+  });
+});
+
 describe('findAlbumByBarcode', () => {
   test('znajduje płytę po identycznym kodzie', () => {
     const id = addAlbum(db, sampleAlbum({ barcode: '5099750442227' }));

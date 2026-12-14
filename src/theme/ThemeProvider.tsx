@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Appearance, useColorScheme } from 'react-native';
 
 import { resolveTheme } from './resolveTheme';
+import { defaultKvStore } from '@/settings/kvStore';
+
 import { loadThemeChoice, loadThemeChoiceAsync, saveThemeChoice, type KeyValueStore } from './themeStorage';
 import { THEMES, type Theme, type ThemeChoice } from './themes';
 
@@ -14,18 +16,9 @@ interface ThemeState {
 // Bez providera (np. w testach komponentów) – motyw jasny.
 const ThemeContext = createContext<ThemeState>({ theme: THEMES.light, choice: 'auto', setChoice: () => {} });
 
-function defaultStore(): KeyValueStore | null {
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require('expo-sqlite/kv-store').Storage as KeyValueStore;
-  } catch {
-    return null;
-  }
-}
-
 /** Motyw aplikacji: wybór użytkownika zapisany na telefonie, `auto` śledzi motyw systemu na żywo. */
 export function ThemeProvider({ children, store }: { children: ReactNode; store?: KeyValueStore | null }) {
-  const kv = useMemo(() => (store === undefined ? defaultStore() : store), [store]);
+  const kv = useMemo(() => (store === undefined ? defaultKvStore() : store), [store]);
   const system = useColorScheme();
   const [choice, setChoiceState] = useState<ThemeChoice>(() => (kv ? loadThemeChoice(kv) : 'auto'));
 
