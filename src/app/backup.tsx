@@ -1,11 +1,13 @@
 import { File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Stack } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
-import { readImageBase64, saveBackupToFolder, saveImageBase64, writeBackupFile } from '@/backup/backupFiles';
-import { exportBackup } from '@/backup/exportBackup';
+import { AutoBackupCard } from '@/autoBackup/AutoBackupCard';
+import { pickAutoBackupFolder, runDeviceAutoBackup } from '@/autoBackup/autoBackupNative';
+import { safName } from '@/autoBackup/safNames';
+import { saveBackupToFolder, saveImageBase64, writeBackupFile } from '@/backup/backupFiles';
 import { importBackup, type ImportMode } from '@/backup/importBackup';
 import { BackupFormatError, parseBackup } from '@/backup/parseBackup';
 import type { Backup } from '@/backup/types';
@@ -32,6 +34,7 @@ export default function BackupScreen() {
   const db = useDb();
   const [busy, setBusy] = useState<Busy>(null);
   const [message, setMessage] = useState<ActionResult<Action> | null>(null);
+  const store = useMemo(() => (Platform.OS === 'web' ? null : reminderStore()), []);
 
   if (Platform.OS === 'web') {
     return (
@@ -68,22 +71,20 @@ export default function BackupScreen() {
 
   const exportCollection = () =>
     run('export', async () => {
-      const backup = await exportBackup(db, readImageBase64);
-      const file = writeBackupFile(JSON.stringify(backup), new Date());
+      const { file, count } = await writeBackupFile(db, new Date());
       await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Zapisz kopię Shelfi' });
       backupDone();
-      return `Eksport gotowy. Płyty w kopii: ${backup.albums.length}.`;
+      return `Eksport gotowy. Płyty w kopii: ${count}.`;
     });
 
   const saveToPhone = () =>
     run('save', async () => {
-      const backup = await exportBackup(db, readImageBase64);
-      const uri = await saveBackupToFolder(JSON.stringify(backup), new Date());
-      if (!uri) {
+      const saved = await saveBackupToFolder(db, new Date());
+      if (!saved) {
         return null;
       }
       backupDone();
-      return `Kopia zapisana na telefonie (${decodeURIComponent(uri.split('/').pop() ?? '')}). Płyty w kopii: ${backup.albums.length}.`;
+      return `Kopia zapisana na telefonie (${safName(saved.uri)}). Płyty w kopii: ${saved.count}.`;
     });
 
   const doImport = (backup: Backup, mode: ImportMode) =>
@@ -132,6 +133,18 @@ export default function BackupScreen() {
   return (
     <ScrollView contentContainerStyle={[styles.content, bottomPadding]}>
       <Stack.Screen options={{ title: 'Kopia zapasowa' }} />
+
+      {store ? (
+        <AutoBackupCard
+          store={store}
+          pickFolder={pickAutoBackupFolder}
+          runNow={async () => {
+            const result = await runDeviceAutoBackup(db, store, { force: true });
+            if (result.kind === 'done') void refreshBackupReminder(db, store);
+            return result;
+          }}
+        />
+      ) : null}
 
       <View style={styles.card}>
         <Text style={styles.section}>Eksport</Text>

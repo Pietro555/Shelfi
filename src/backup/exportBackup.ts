@@ -4,15 +4,20 @@ import { parseGenresColumn } from '@/shelf/repository';
 
 import type { BackupAlbum, Backup } from './types';
 
+export type ReadImage = (path: string) => Promise<string | null>;
+
+export const BACKUP_VERSION = 3;
+
+/** Nagłówek kopii (wszystko poza listą płyt). */
+export function backupHeader(now: Date): Omit<Backup, 'albums'> {
+  return { app: 'shelfi', version: BACKUP_VERSION, exportedAt: now.toISOString() };
+}
+
 /**
- * Cała półka jako kopia v2. `readImage` zwraca base64 pliku albo `null`; brak pliku lub błąd odczytu
- * nie przerywa eksportu (album trafia do kopii bez obrazu).
+ * Płyty kopii po jednej, z obrazami w base64 – w pamięci jest naraz tylko bieżąca płyta. `readImage` zwraca
+ * base64 pliku albo `null`; brak pliku lub błąd odczytu nie przerywa eksportu (album trafia do kopii bez obrazu).
  */
-export async function exportBackup(
-  db: ShelfDb,
-  readImage: (path: string) => Promise<string | null>,
-  now: Date = new Date(),
-): Promise<Backup> {
+export async function* backupAlbums(db: ShelfDb, readImage: ReadImage): AsyncGenerator<BackupAlbum> {
   const read = async (path: string | null) => (path ? await readImage(path).catch(() => null) : null);
 
   const rows = db.query.albums
@@ -34,7 +39,6 @@ export async function exportBackup(
     return read(path);
   };
 
-  const albums: BackupAlbum[] = [];
   for (const row of rows) {
     const cover = await read(row.coverPath);
     const disc = await read(row.discImagePath);
@@ -57,7 +61,7 @@ export async function exportBackup(
         joinPhrase: aa.joinPhrase,
       });
     }
-    albums.push({
+    yield {
       id: row.id,
       mbid: row.mbid,
       releaseGroupMbid: row.releaseGroupMbid,
@@ -77,8 +81,13 @@ export async function exportBackup(
       youtubeUrl: row.youtubeUrl,
       artists,
       tracks: row.tracks.map((t) => ({ discNo: t.discNo, position: t.position, title: t.title, lengthMs: t.lengthMs })),
-    });
+    };
   }
+}
 
-  return { app: 'shelfi', version: 3, exportedAt: now.toISOString(), albums };
+/** Cała półka jako kopia w pamięci (testy i małe kolekcje; do pliku zapisuje `writeBackup`). */
+export async function exportBackup(db: ShelfDb, readImage: ReadImage, now: Date = new Date()): Promise<Backup> {
+  const albums: BackupAlbum[] = [];
+  for await (const album of backupAlbums(db, readImage)) albums.push(album);
+  return { ...backupHeader(now), albums };
 }
