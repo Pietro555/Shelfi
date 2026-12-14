@@ -16,6 +16,7 @@ import {
   spineWidth,
 } from '../spines';
 import type { AlbumFormat } from '../types';
+import { SelectionMark } from './SelectionMark';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
@@ -41,6 +42,10 @@ const PLASTIC_LIGHT = '#2A2F37';
 interface Props {
   items: ShelfHit[];
   onPress: (id: string) => void;
+  /** Długie przytrzymanie płyty (tryb zaznaczania wielu). */
+  onLongPress?: (id: string) => void;
+  /** Zaznaczone płyty (grzbiet wysunięty, ramka i ✓). */
+  selected?: ReadonlySet<string>;
   ListFooterComponent?: React.JSX.Element | null;
   ListHeaderComponent?: React.JSX.Element | null;
   /** Ref do przewijania z indeksu A–Z (wiersz = jedna deska). */
@@ -67,6 +72,8 @@ export function spineRowsFor<T extends { format: AlbumFormat }>(
 export function ShelfSpines({
   items,
   onPress,
+  onLongPress,
+  selected,
   ListFooterComponent,
   ListHeaderComponent,
   emptyText = 'Twoja półka jest pusta',
@@ -109,6 +116,8 @@ export function ShelfSpines({
           row={row}
           height={layouts[index]?.length ?? shelfRowHeight(row)}
           onPress={onPress}
+          onLongPress={onLongPress}
+          selected={selected}
           styles={styles}
           dark={dark}
         />
@@ -123,12 +132,16 @@ const Shelf = memo(function Shelf({
   row,
   height,
   onPress,
+  onLongPress,
+  selected,
   styles,
   dark,
 }: {
   row: ShelfHit[];
   height: number;
   onPress: (id: string) => void;
+  onLongPress?: (id: string) => void;
+  selected?: ReadonlySet<string>;
   styles: Styles;
   dark: boolean;
 }) {
@@ -138,7 +151,14 @@ const Shelf = memo(function Shelf({
         <WallShade dark={dark} />
         <View style={styles.spines}>
           {row.map((item) => (
-            <Spine key={item.id} item={item} onPress={onPress} styles={styles} />
+            <Spine
+              key={item.id}
+              item={item}
+              onPress={onPress}
+              onLongPress={onLongPress}
+              selected={selected?.has(item.id) ?? false}
+              styles={styles}
+            />
           ))}
         </View>
       </View>
@@ -262,7 +282,19 @@ function VinylSleeve({ color, width, height }: { color: string; width: number; h
   );
 }
 
-function Spine({ item, onPress, styles }: { item: ShelfHit; onPress: (id: string) => void; styles: Styles }) {
+function Spine({
+  item,
+  onPress,
+  onLongPress,
+  selected,
+  styles,
+}: {
+  item: ShelfHit;
+  onPress: (id: string) => void;
+  onLongPress?: (id: string) => void;
+  selected: boolean;
+  styles: Styles;
+}) {
   const height = spineHeight(item.format);
   const width = spineWidth(item.format);
   const color = spineColor(item.artistCredit);
@@ -273,8 +305,10 @@ function Spine({ item, onPress, styles }: { item: ShelfHit; onPress: (id: string
   const textLength = height - top - (vinyl ? 28 : HINGE + 28);
   return (
     <Pressable
-      style={[styles.spine, { width, height }]}
+      style={[styles.spine, { width, height }, selected && styles.spineSelected]}
       onPress={() => onPress(item.id)}
+      onLongPress={onLongPress ? () => onLongPress(item.id) : undefined}
+      accessibilityState={{ selected }}
       accessibilityRole="button"
       accessibilityLabel={`${item.artistCredit} – ${item.title}`}
     >
@@ -321,6 +355,7 @@ function Spine({ item, onPress, styles }: { item: ShelfHit; onPress: (id: string
           {mark}
         </Text>
       ) : null}
+      {selected ? <SelectionMark size={Math.min(16, width - 6)} radius={2} center /> : null}
     </Pressable>
   );
 }
@@ -358,6 +393,8 @@ const makeStyles = (t: Theme) =>
       paddingHorizontal: ROW_INSET,
     },
     spine: { overflow: 'hidden' },
+    /** Zaznaczony grzbiet wysunięty lekko w górę, jak wyciągany z półki. */
+    spineSelected: { transform: [{ translateY: -6 }] },
     label: {
       position: 'absolute',
       justifyContent: 'center',

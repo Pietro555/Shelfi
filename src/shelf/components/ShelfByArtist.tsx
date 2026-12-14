@@ -7,6 +7,7 @@ import type { ArtistGroup } from '../groupByArtist';
 import { layoutAt, lineHeight, rowLayouts, type ScrollableListRef } from '../listLayout';
 import { AlbumCover } from './AlbumCover';
 import { ArtistAvatar } from './ArtistAvatar';
+import { SelectionMark } from './SelectionMark';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
@@ -28,6 +29,10 @@ const LINE_GAP = 2;
 interface Props {
   groups: ArtistGroup[];
   onPress: (id: string) => void;
+  /** Długie przytrzymanie płyty (tryb zaznaczania wielu). */
+  onLongPress?: (id: string) => void;
+  /** Zaznaczone płyty (ramka i ✓); w trybie zaznaczania stuknięcie w artystę nic nie robi. */
+  selected?: ReadonlySet<string>;
   /** Stuknięcie w zdjęcie lub nazwę artysty (ekran artysty). */
   onArtistPress?: (artist: string) => void;
   ListHeaderComponent?: React.JSX.Element | null;
@@ -51,12 +56,16 @@ export function albumCountLabel(n: number): string {
 export function ShelfByArtist({
   groups,
   onPress,
-  onArtistPress,
+  onLongPress,
+  selected,
+  onArtistPress: artistPress,
   ListHeaderComponent,
   emptyText = 'Twoja półka jest pusta',
   listRef,
   rightInset = 0,
 }: Props) {
+  // W trybie zaznaczania artysta nieaktywny – stuknięcia służą tylko zaznaczaniu płyt.
+  const onArtistPress = selected && selected.size > 0 ? undefined : artistPress;
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const bottomPadding = useBottomPadding(12);
@@ -132,10 +141,13 @@ export function ShelfByArtist({
                 <Pressable
                   key={album.id}
                   onPress={() => onPress(album.id)}
+                  onLongPress={onLongPress ? () => onLongPress(album.id) : undefined}
                   accessibilityRole="button"
                   accessibilityLabel={album.title}
+                  accessibilityState={{ selected: selected?.has(album.id) ?? false }}
                 >
                   <AlbumCover title={album.title} coverPath={album.coverPath} size={THUMB} />
+                  {selected?.has(album.id) ? <SelectionMark size={18} radius={10} /> : null}
                 </Pressable>
               ))}
             </ScrollView>
@@ -144,10 +156,15 @@ export function ShelfByArtist({
           <Pressable
             style={[styles.card, styles.row, { height: cardHeights[index] }]}
             onPress={() => onPress(group.items[0].id)}
+            onLongPress={onLongPress ? () => onLongPress(group.items[0].id) : undefined}
             accessibilityRole="button"
             accessibilityLabel={`${group.artist} – ${group.items[0].title}`}
+            accessibilityState={{ selected: selected?.has(group.items[0].id) ?? false }}
           >
-            <AlbumCover title={group.items[0].title} coverPath={group.items[0].coverPath} size={THUMB} />
+            <View>
+              <AlbumCover title={group.items[0].title} coverPath={group.items[0].coverPath} size={THUMB} />
+              {selected?.has(group.items[0].id) ? <SelectionMark size={18} radius={10} /> : null}
+            </View>
             <View style={styles.texts}>
               <Text style={[styles.title, { lineHeight: lines.title }]} numberOfLines={2}>
                 {group.items[0].title}
