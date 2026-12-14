@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 import type { KeyValueStore } from '@/theme/themeStorage';
 
-import type { LatestRelease } from './githubRelease';
+import type { FetchedRelease, LatestRelease } from './githubRelease';
 import { checkForUpdate, loadCachedUpdate } from './updateCheck';
 
 /** Dostępna aktualizacja w pamięci – wspólna dla półki (kropka) i Ustawień (karta). */
@@ -14,7 +14,7 @@ export function getUpdate(): LatestRelease | null {
 }
 
 export function setUpdate(release: LatestRelease | null): void {
-  if (release?.version === current?.version && release?.url === current?.url) return;
+  if (release?.version === current?.version && release?.url === current?.url && release?.size === current?.size) return;
   current = release;
   listeners.forEach((l) => l());
 }
@@ -32,7 +32,7 @@ export function useAvailableUpdate(): LatestRelease | null {
 export async function runStartupUpdateCheck(
   store: KeyValueStore | null,
   currentVersion: string,
-  fetchRelease?: () => Promise<LatestRelease | null>,
+  fetchRelease?: () => Promise<FetchedRelease | null>,
   now?: number,
 ): Promise<void> {
   setUpdate(loadCachedUpdate(store, currentVersion));

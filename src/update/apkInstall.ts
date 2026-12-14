@@ -1,5 +1,8 @@
 /** Pobranie APK nowej wersji do aplikacji i otwarcie instalatora Androida (bez przeglądarki). */
 
+import type { LatestRelease } from './githubRelease';
+import { isNewerVersion } from './version';
+
 export interface DownloadProgress {
   bytesWritten: number;
   /** `-1`, gdy serwer nie podał rozmiaru. */
@@ -9,6 +12,8 @@ export interface DownloadProgress {
 export interface ApkInstallerDeps {
   /** Usuwa wcześniej pobrane pliki aktualizacji. */
   clear(): void;
+  /** Pobrany plik o tej nazwie w folderze aktualizacji albo `null`, gdy go nie ma. */
+  existing(fileName: string): { uri: string; size: number } | null;
   /** Pobiera plik do folderu aktualizacji; zwraca jego `file://` URI. */
   download(url: string, fileName: string, onProgress: (p: DownloadProgress) => void): Promise<string>;
   /** `file://` → `content://` (FileProvider), żeby instalator mógł odczytać plik. */
@@ -18,8 +23,11 @@ export interface ApkInstallerDeps {
 }
 
 export interface ApkInstaller {
-  /** `onProgress`: 0..1 albo `null`, gdy rozmiar pliku nieznany. Błąd: `ApkInstallError`. */
-  downloadAndInstall(url: string, version: string, onProgress: (p: number | null) => void): Promise<void>;
+  /**
+   * Kompletny plik tej wersji pobrany wcześniej (np. przy przerwanej instalacji) jest używany ponownie.
+   * `onProgress`: 0..1 albo `null`, gdy rozmiar pliku nieznany. Błąd: `ApkInstallError`.
+   */
+  downloadAndInstall(release: LatestRelease, onProgress: (p: number | null) => void): Promise<void>;
 }
 
 export class ApkInstallError extends Error {
@@ -42,6 +50,27 @@ export function progressFraction(p: DownloadProgress): number | null {
   return Math.min(1, Math.max(0, p.bytesWritten / p.totalBytes));
 }
 
+const UPDATE_FILE = /^shelfi-(\d+\.\d+\.\d+)\.apk$/;
+
+export function updateFileName(version: string): string {
+  return `shelfi-${version.replace(/[^0-9.]/g, '').replace(/^\.+/, '')}.apk`;
+}
+
+/** Plik w folderze aktualizacji do usunięcia: obcy albo dla wersji nie nowszej od zainstalowanej. */
+export function isStaleUpdateFile(name: string, currentVersion: string): boolean {
+  const m = UPDATE_FILE.exec(name);
+  return !m || !isNewerVersion(m[1], currentVersion);
+}
+
+/** Pobrany plik, `null` gdy go nie ma, `undefined` gdy nie da się go odczytać. */
+function existingFile(deps: ApkInstallerDeps, fileName: string): { uri: string; size: number } | null | undefined {
+  try {
+    return deps.existing(fileName);
+  } catch {
+    return undefined;
+  }
+}
+
 function tryClear(deps: ApkInstallerDeps): void {
   try {
     deps.clear();
@@ -52,16 +81,25 @@ function tryClear(deps: ApkInstallerDeps): void {
 
 export function createApkInstaller(deps: ApkInstallerDeps): ApkInstaller {
   return {
-    async downloadAndInstall(url, version, onProgress) {
-      tryClear(deps);
-      const fileName = `shelfi-${version.replace(/[^0-9.]/g, '').replace(/^\.+/, '')}.apk`;
-      onProgress(0);
+    async downloadAndInstall({ url, version, size }, onProgress) {
+      const fileName = updateFileName(version);
+      const found = size ? existingFile(deps, fileName) : null;
       let fileUri: string;
-      try {
-        fileUri = await deps.download(url, fileName, (p) => onProgress(progressFraction(p)));
-      } catch (e) {
+      if (found && found.size === size) {
+        fileUri = found.uri;
+      } else {
         tryClear(deps);
-        throw new ApkInstallError('download', e);
+        onProgress(0);
+        try {
+          fileUri = await deps.download(url, fileName, (p) => onProgress(progressFraction(p)));
+          const saved = size ? existingFile(deps, fileName) : undefined;
+          // `undefined`: nie da się sprawdzić – instalator Androida i tak odrzuci uszkodzony plik
+          if (saved !== undefined && saved?.size !== size)
+            throw new Error(`niepełny plik: ${saved?.size ?? 0}/${size}`);
+        } catch (e) {
+          tryClear(deps);
+          throw new ApkInstallError('download', e);
+        }
       }
       onProgress(1);
       try {

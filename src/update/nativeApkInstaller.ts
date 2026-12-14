@@ -6,7 +6,7 @@ import { Platform } from 'react-native';
 
 import { USER_AGENT } from '@/musicbrainz/client';
 
-import { canInstallInApp, createApkInstaller, type ApkInstaller } from './apkInstall';
+import { canInstallInApp, createApkInstaller, isStaleUpdateFile, type ApkInstaller } from './apkInstall';
 
 const APK_MIME = 'application/vnd.android.package-archive';
 /** `Intent.FLAG_GRANT_READ_URI_PERMISSION` – instalator dostaje prawo odczytu pliku. */
@@ -16,15 +16,32 @@ function updatesDir(): Directory {
   return new Directory(Paths.cache, 'updates');
 }
 
-/** Usuwa pobrane pliki APK (po instalacji aplikacja startuje od nowa, więc na starcie są już zbędne). */
-export function clearDownloadedUpdates(): void {
+/** Usuwa wszystkie pobrane pliki APK. */
+function clearDownloadedUpdates(): void {
   if (Platform.OS !== 'android') return;
   const dir = updatesDir();
   if (dir.exists) dir.delete();
 }
 
+/**
+ * Na starcie: usuwa APK już zainstalowanej (albo starszej) wersji. Plik nowszej wersji zostaje,
+ * żeby po przerwanej instalacji nie pobierać go znów.
+ */
+export function clearStaleUpdates(currentVersion: string): void {
+  if (Platform.OS !== 'android') return;
+  const dir = updatesDir();
+  if (!dir.exists) return;
+  for (const entry of dir.list()) {
+    if (!(entry instanceof File) || isStaleUpdateFile(entry.name, currentVersion)) entry.delete();
+  }
+}
+
 const installer = createApkInstaller({
   clear: clearDownloadedUpdates,
+  existing(fileName) {
+    const file = new File(updatesDir(), fileName);
+    return file.exists ? { uri: file.uri, size: file.size ?? 0 } : null;
+  },
   async download(url, fileName, onProgress) {
     const dir = updatesDir();
     if (!dir.exists) dir.create({ intermediates: true });

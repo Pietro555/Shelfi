@@ -61,14 +61,14 @@ describe('instalacja z aplikacji', () => {
     setUpdate({ version: '9.0.0', url: URL });
     let progress!: (p: number | null) => void;
     let finish!: () => void;
-    const installer = fakeInstaller((_u, _v, onProgress) => {
+    const installer = fakeInstaller((_r, onProgress) => {
       progress = onProgress;
       return new Promise<void>((r) => (finish = r));
     });
     const openUrl = jest.fn();
     await render(<UpdateCard check={jest.fn()} openUrl={openUrl} installerFor={() => installer} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Pobierz i zainstaluj wersję 9.0.0' }));
-    expect(installer.downloadAndInstall).toHaveBeenCalledWith(URL, '9.0.0', expect.any(Function));
+    expect(installer.downloadAndInstall).toHaveBeenCalledWith({ version: '9.0.0', url: URL }, expect.any(Function));
     await act(async () => progress(0.5));
     expect(screen.getByText('Pobieram… 50%')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Pobieram…' }).props.accessibilityState).toMatchObject({
@@ -100,7 +100,9 @@ describe('instalacja z aplikacji', () => {
     await render(<UpdateCard check={jest.fn()} openUrl={jest.fn()} installerFor={() => installer} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Pobierz i zainstaluj wersję 9.0.0' }));
     expect(
-      await screen.findByText('Nie udało się otworzyć instalatora. Pobierz plik w przeglądarce i otwórz go.'),
+      await screen.findByText(
+        'Nie udało się otworzyć instalatora. Spróbuj ponownie (plik jest już pobrany) albo pobierz go w przeglądarce.',
+      ),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Pobierz w przeglądarce' })).toBeTruthy();
   });

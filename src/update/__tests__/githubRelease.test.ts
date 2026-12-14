@@ -17,19 +17,37 @@ test('zwraca wersję i link do APK', async () => {
     html_url: PAGE,
     assets: [
       { name: 'notes.txt', browser_download_url: 'x' },
-      { name: 'shelfi-1.3.0.apk', browser_download_url: APK },
+      { name: 'shelfi-1.3.0.apk', browser_download_url: APK, size: 60_000_000 },
     ],
   });
-  await expect(fetchLatestRelease(fetchFn)).resolves.toEqual({ version: '1.3.0', url: APK });
+  await expect(fetchLatestRelease(fetchFn)).resolves.toEqual({ version: '1.3.0', url: APK, size: 60_000_000 });
   expect(fetchFn).toHaveBeenCalledWith(
     RELEASES_URL,
     expect.objectContaining({ headers: expect.objectContaining({ 'User-Agent': expect.stringContaining('Shelfi/') }) }),
   );
 });
 
-test('bez pliku APK – link do strony wydania', async () => {
+test('bez pliku APK (CI jeszcze buduje) – wersja bez linku', async () => {
   const fetchFn = respond({ tag_name: '1.3.0', html_url: PAGE, assets: [] });
-  await expect(fetchLatestRelease(fetchFn)).resolves.toEqual({ version: '1.3.0', url: PAGE });
+  await expect(fetchLatestRelease(fetchFn)).resolves.toEqual({ version: '1.3.0', url: null });
+  const noAssets = respond({ tag_name: 'v1.3.0', html_url: PAGE });
+  await expect(fetchLatestRelease(noAssets)).resolves.toEqual({ version: '1.3.0', url: null });
+});
+
+test('nieprawidłowy rozmiar pliku jest pomijany', async () => {
+  const fetchFn = respond({
+    tag_name: 'v1.3.0',
+    assets: [{ name: 'shelfi-1.3.0.apk', browser_download_url: APK, size: 0 }],
+  });
+  await expect(fetchLatestRelease(fetchFn)).resolves.toEqual({ version: '1.3.0', url: APK });
+});
+
+test('link APK spoza https – jak brak pliku', async () => {
+  const fetchFn = respond({
+    tag_name: 'v1.3.0',
+    assets: [{ name: 'shelfi-1.3.0.apk', browser_download_url: 'http://x.test/shelfi-1.3.0.apk' }],
+  });
+  await expect(fetchLatestRelease(fetchFn)).resolves.toEqual({ version: '1.3.0', url: null });
 });
 
 test('błąd HTTP (limit, repo prywatne) – null', async () => {
@@ -45,6 +63,8 @@ test('brak sieci – null', async () => {
 test('nieprawidłowy tag albo odpowiedź – null', async () => {
   await expect(fetchLatestRelease(respond({ tag_name: 'nightly', html_url: PAGE }))).resolves.toBeNull();
   await expect(fetchLatestRelease(respond(null))).resolves.toBeNull();
-  const badJson = jest.fn().mockResolvedValue({ ok: true, status: 200, json: () => Promise.reject(new SyntaxError('x')) });
+  const badJson = jest
+    .fn()
+    .mockResolvedValue({ ok: true, status: 200, json: () => Promise.reject(new SyntaxError('x')) });
   await expect(fetchLatestRelease(badJson)).resolves.toBeNull();
 });

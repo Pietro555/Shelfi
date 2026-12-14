@@ -38,9 +38,9 @@ test('stare sprawdzenie – pyta sieć i zapisuje wynik', async () => {
 test('force pyta sieć mimo świeżego wyniku', async () => {
   const { store } = memStore(cached(NOW - 1000, R));
   const fetchRelease = jest.fn().mockResolvedValue({ version: '1.2.0', url: R.url });
-  await expect(checkForUpdate({ store, currentVersion: '1.2.0', fetchRelease, now: NOW, force: true })).resolves.toEqual(
-    { status: 'none' },
-  );
+  await expect(
+    checkForUpdate({ store, currentVersion: '1.2.0', fetchRelease, now: NOW, force: true }),
+  ).resolves.toEqual({ status: 'none' });
   expect(fetchRelease).toHaveBeenCalledTimes(1);
 });
 
@@ -61,6 +61,39 @@ test('po aktualizacji zapamiętane wydanie nie jest już nowsze', async () => {
   await expect(checkForUpdate({ store, currentVersion: '1.3.0', fetchRelease: jest.fn(), now: NOW })).resolves.toEqual({
     status: 'none',
   });
+});
+
+test('wydanie bez pliku APK – brak aktualizacji i bez zapisu (następny start sprawdzi znów)', async () => {
+  const initial = cached(NOW - CHECK_INTERVAL_MS - 1, null);
+  const { store, data } = memStore(initial);
+  const fetchRelease = jest.fn().mockResolvedValue({ version: '1.3.0', url: null });
+  await expect(checkForUpdate({ store, currentVersion: '1.2.0', fetchRelease, now: NOW })).resolves.toEqual({
+    status: 'none',
+  });
+  expect(data[UPDATE_KEY]).toBe(initial[UPDATE_KEY]);
+  await checkForUpdate({ store, currentVersion: '1.2.0', fetchRelease, now: NOW + 1000 });
+  expect(fetchRelease).toHaveBeenCalledTimes(2);
+});
+
+test('zapamiętany rozmiar pliku wraca z pamięci', () => {
+  const withSize = { ...R, size: 1234 };
+  const { store } = memStore(cached(NOW - 1000, withSize));
+  expect(loadCachedUpdate(store, '1.2.0')).toEqual(withSize);
+});
+
+test('zapamiętany link bez pliku APK (starsza wersja aplikacji) – brak aktualizacji', async () => {
+  const page = { version: '1.3.0', url: 'https://github.com/Pietro555/Shelfi/releases/tag/v1.3.0' };
+  const { store } = memStore(cached(NOW - 1000, page));
+  expect(loadCachedUpdate(store, '1.2.0')).toBeNull();
+  await expect(checkForUpdate({ store, currentVersion: '1.2.0', fetchRelease: jest.fn(), now: NOW })).resolves.toEqual({
+    status: 'none',
+  });
+});
+
+test('start: wydanie bez pliku APK chowa aktualizację', async () => {
+  const { store } = memStore(cached(NOW - CHECK_INTERVAL_MS - 1, null));
+  await runStartupUpdateCheck(store, '1.2.0', jest.fn().mockResolvedValue({ version: '1.3.0', url: null }), NOW);
+  expect(getUpdate()).toBeNull();
 });
 
 test('uszkodzona pamięć – pyta sieć', async () => {
