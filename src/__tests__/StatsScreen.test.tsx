@@ -23,3 +23,16 @@ test('pokazuje liczbę płyt, podział na formaty, artystów i dekady', async ()
   expect(screen.getByText('lata 70.')).toBeOnTheScreen();
   expect(screen.getByText('Pink Floyd')).toBeOnTheScreen();
 });
+
+test('pokazuje gatunki, wytwórnie i przyrost kolekcji z bieżącym miesiącem', async () => {
+  await render(<StatsScreen />);
+  expect(screen.getByText('Gatunki')).toBeOnTheScreen();
+  expect(screen.getByText('progressive rock')).toBeOnTheScreen();
+  expect(screen.getByText('Wytwórnie')).toBeOnTheScreen();
+  expect(screen.getByText('Harvest')).toBeOnTheScreen();
+  expect(screen.getByText('Przyrost kolekcji')).toBeOnTheScreen();
+  expect(screen.getByText('W tym miesiącu')).toBeOnTheScreen();
+  expect(screen.getByText('W ostatnich 12 mies.')).toBeOnTheScreen();
+  const month = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'][new Date().getMonth()];
+  expect(screen.getAllByText(month).length).toBeGreaterThan(0);
+});
