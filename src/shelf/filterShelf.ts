@@ -1,4 +1,4 @@
-import { fuzzyWordMatch, typoBudget } from '@/search/fuzzy';
+import { editDistance, typoBudget } from '@/search/fuzzy';
 
 import { FORMAT_FILTER_LABEL } from './albumMeta';
 import type { AlbumFormat, ShelfItem } from './types';
@@ -111,24 +111,41 @@ function matchQuery(p: Prepared, words: string[]): 'album' | string | null {
   return track ? track.title : null;
 }
 
+interface FuzzyWord {
+  w: string;
+  budget: number;
+  isLast: boolean;
+  /** Wyniki porównań z wyrazami płyt w jednym wyszukiwaniu (te same wyrazy powtarzają się w wielu tytułach). */
+  seen: Map<string, boolean>;
+}
+
 /**
  * Słowo zapytania pasuje z literówką do któregoś wyrazu; ostatnie słowo (pisanie w toku) także do początku wyrazu.
  */
-function fuzzyIn(word: string, isLast: boolean, list: string[]): boolean {
-  return list.some(
-    (x) =>
-      x.includes(word) ||
-      fuzzyWordMatch(word, x) ||
-      (isLast && x.length > word.length && fuzzyWordMatch(word, x.slice(0, word.length))),
-  );
+function fuzzyIn(q: FuzzyWord, list: string[]): boolean {
+  for (const x of list) {
+    let hit = q.seen.get(x);
+    if (hit === undefined) {
+      hit = wordMatches(q, x);
+      q.seen.set(x, hit);
+    }
+    if (hit) return true;
+  }
+  return false;
+}
+
+function wordMatches({ w, budget, isLast }: FuzzyWord, x: string): boolean {
+  if (x.includes(w)) return true;
+  if (budget === 0) return false;
+  if (editDistance(w, x, budget) <= budget) return true;
+  return isLast && x.length > w.length && editDistance(w, x.slice(0, w.length), budget) <= budget;
 }
 
 /** Jak `matchQuery`, ale z tolerancją literówek. */
-function matchQueryFuzzy(p: Prepared, words: string[]): 'album' | string | null {
-  const last = words.length - 1;
-  const rest = words.map((w, i) => ({ w, isLast: i === last })).filter((q) => !fuzzyIn(q.w, q.isLast, p.albumWords));
+function matchQueryFuzzy(p: Prepared, words: FuzzyWord[]): 'album' | string | null {
+  const rest = words.filter((q) => !fuzzyIn(q, p.albumWords));
   if (rest.length === 0) return 'album';
-  const track = p.tracks.find((t) => rest.every((q) => fuzzyIn(q.w, q.isLast, t.words)));
+  const track = p.tracks.find((t) => rest.every((q) => fuzzyIn(q, t.words)));
   return track ? track.title : null;
 }
 
@@ -157,9 +174,15 @@ export function filterShelf(items: ShelfItem[], f: ShelfFilter): ShelfHit[] {
     else if (match !== null) hits.push({ ...item, matchedTrack: match });
   }
   // Brak dokładnych wyników: drugi przebieg z tolerancją literówek (tylko gdy jest słowo, które ją dopuszcza).
-  if (hits.length === 0 && words.some((w) => typoBudget(w) > 0)) {
+  const fuzzyWords = words.map((w, i) => ({
+    w,
+    budget: typoBudget(w),
+    isLast: i === words.length - 1,
+    seen: new Map<string, boolean>(),
+  }));
+  if (hits.length === 0 && fuzzyWords.some((q) => q.budget > 0)) {
     for (const { item, p } of candidates) {
-      const match = matchQueryFuzzy(p, words);
+      const match = matchQueryFuzzy(p, fuzzyWords);
       if (match === 'album') hits.push({ ...item, similar: true });
       else if (match !== null) hits.push({ ...item, matchedTrack: match, similar: true });
     }

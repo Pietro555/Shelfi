@@ -25,3 +25,8 @@ test('fuzzyWordMatch z progiem wg długości słowa zapytania', () => {
   expect(fuzzyWordMatch('ok', 'ak')).toBe(false);
   expect(fuzzyWordMatch('kult', 'kilo')).toBe(false);
 });
+
+test('liczby (rok, numer części) bez tolerancji', () => {
+  expect(typoBudget('1986')).toBe(0);
+  expect(typoBudget('2cd')).toBe(0);
+});

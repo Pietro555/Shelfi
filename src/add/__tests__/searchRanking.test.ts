@@ -134,3 +134,7 @@ describe('literówki', () => {
     expect(needsFuzzyRetry('abc u2', [])).toBe(false);
   });
 });
+
+test('needsFuzzyRetry: rok w zapytaniu nie wywołuje drugiego zapytania', () => {
+  expect(needsFuzzyRetry('1986', [])).toBe(false);
+});

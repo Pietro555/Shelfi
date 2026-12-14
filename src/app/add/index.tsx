@@ -115,6 +115,9 @@ export default function AddScreen() {
         } catch {
           // Zostają wyniki pierwszego zapytania.
         }
+        if (id !== requestId.current) {
+          return;
+        }
       }
       const results = code ? sortCandidates(found) : rankCandidates(text, found);
       setState({ status: 'done', results, total, similar });
