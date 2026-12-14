@@ -66,6 +66,17 @@ test('znaki specjalne i słowa-operatory Lucene w zapytaniu są neutralizowane',
   );
 });
 
+test('zapytanie z tolerancją literówek: ~1/~2 po escapowaniu, krótkie słowa dokładnie', async () => {
+  const { fetch, calls } = fakeFetch(searchText);
+  await createMusicBrainzClient({ fetch, ...noWait() }).searchReleasesPage({
+    text: 'Metalica AC/DC u2 nevermindd',
+    fuzzy: true,
+  });
+  expect(new URL(calls[0].url).searchParams.get('query')).toBe(
+    'release:(metalica~2 ac\\/dc~1 u2 nevermindd~2) OR artist:(metalica~2 ac\\/dc~1 u2 nevermindd~2)^2',
+  );
+});
+
 test('searchReleasesPage podaje liczbę wszystkich pasujących wydań', async () => {
   const { fetch } = fakeFetch({ ...searchText, count: 1234 });
   const page = await createMusicBrainzClient({ fetch, ...noWait() }).searchReleasesPage({ text: 'play' });
