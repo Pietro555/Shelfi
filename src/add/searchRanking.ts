@@ -1,5 +1,6 @@
 import { formatFromMedia } from '@/musicbrainz/mapRelease';
 import type { ReleaseCandidate } from '@/musicbrainz/types';
+import { fuzzyWordMatch, typoBudget } from '@/search/fuzzy';
 import { foldText } from '@/shelf/filterShelf';
 
 export type CandidateKind = 'CD' | 'VINYL' | 'OTHER';
@@ -31,8 +32,10 @@ function score(query: string[], c: ReleaseCandidate): number {
   const all = [...title, ...artist];
   const found = (w: string, i: number, list: string[]) => list.some((x) => matches(w, x, i === query.length - 1));
 
-  // Ile słów zapytania jest w tytule lub u artysty – najważniejsze.
-  const coverage = query.filter((w, i) => found(w, i, all)).length / query.length;
+  // Ile słów zapytania jest w tytule lub u artysty – najważniejsze. Słowo z literówką liczy się trochę mniej.
+  const coverage =
+    query.reduce((sum, w, i) => sum + (found(w, i, all) ? 1 : all.some((x) => fuzzyWordMatch(w, x)) ? 0.9 : 0), 0) /
+    query.length;
   // Cały artysta wpisany w zapytaniu: „linkin park” to płyty zespołu, a nie składanki z jego nazwą w tytule.
   const byArtist = artist.length > 0 && artist.every((a) => query.includes(a));
   // Reszta zapytania po odjęciu słów artysty („ed sheeran play” → „play”) porównywana z tytułem.
@@ -55,4 +58,17 @@ export function rankCandidates(query: string, results: ReleaseCandidate[]): Rele
     .map((c, i) => ({ c, i, s: score(q, c) }))
     .sort((a, b) => b.s - a.s || a.i - b.i)
     .map(({ c }) => c);
+}
+
+/**
+ * Czy po zwykłym wyszukiwaniu warto zapytać jeszcze raz z tolerancją literówek: żaden wynik nie zawiera wszystkich
+ * słów zapytania, a zapytanie ma słowo dość długie, by dopuścić literówkę.
+ */
+export function needsFuzzyRetry(query: string, results: ReleaseCandidate[]): boolean {
+  const q = words(query);
+  if (!q.some((w) => typoBudget(w) > 0)) return false;
+  return !results.some((c) => {
+    const all = [...words(c.title), ...words(c.artistCredit)];
+    return q.every((w, i) => all.some((x) => matches(w, x, i === q.length - 1)));
+  });
 }

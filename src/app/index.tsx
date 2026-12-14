@@ -101,6 +101,16 @@ export default function ShelfScreen() {
         gridLabel={shelfStyle === 'spines' ? 'Półka' : 'Siatka'}
       />
     ) : null;
+  // Wyniki tylko z tolerancją literówek (dokładnych brak) – mówimy o tym nad listą.
+  const header =
+    toolbar && visible[0]?.similar ? (
+      <View>
+        {toolbar}
+        <Text style={styles.similarHint}>Brak dokładnych wyników – pokazuję podobne</Text>
+      </View>
+    ) : (
+      toolbar
+    );
   const emptyText =
     items.length === 0
       ? 'Twoja półka jest pusta'
@@ -142,7 +152,7 @@ export default function ShelfScreen() {
             groups={groups}
             onPress={openAlbum}
             onArtistPress={(name) => router.push({ pathname: '/artist/[name]', params: { name } })}
-            ListHeaderComponent={toolbar}
+            ListHeaderComponent={header}
             emptyText={emptyText}
             listRef={listRef}
             rightInset={rightInset}
@@ -150,7 +160,7 @@ export default function ShelfScreen() {
         ) : spines ? (
           <ShelfSpines
             items={visible}
-            ListHeaderComponent={toolbar}
+            ListHeaderComponent={header}
             emptyText={emptyText}
             onPress={openAlbum}
             ListFooterComponent={footer}
@@ -160,7 +170,7 @@ export default function ShelfScreen() {
         ) : density === 'compact' ? (
           <ShelfList
             items={visible}
-            ListHeaderComponent={toolbar}
+            ListHeaderComponent={header}
             emptyText={emptyText}
             onPress={openAlbum}
             ListFooterComponent={footer}
@@ -170,7 +180,7 @@ export default function ShelfScreen() {
         ) : (
           <ShelfGrid
             items={visible}
-            ListHeaderComponent={toolbar}
+            ListHeaderComponent={header}
             emptyText={emptyText}
             onPress={openAlbum}
             ListFooterComponent={footer}
@@ -198,4 +208,5 @@ const makeStyles = (t: Theme) =>
       alignItems: 'center',
     },
     devButtonText: { color: t.colors.textMuted },
+    similarHint: { marginTop: 8, color: t.colors.textMuted, fontSize: 13 },
   });

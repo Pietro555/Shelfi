@@ -1,6 +1,6 @@
 import type { ReleaseCandidate } from '@/musicbrainz/types';
 
-import { candidateKind, filterByKind, rankCandidates } from '../searchRanking';
+import { candidateKind, filterByKind, needsFuzzyRetry, rankCandidates } from '../searchRanking';
 
 function c(
   title: string,
@@ -109,4 +109,32 @@ test('candidateKind: „CDr”/„VCD”-podobne nazwy nie są brane za CD, a fi
   expect(candidateKind(c('t', 'a', ['CD-R']))).toBe('CD');
   const list = [c('a', 'x', ['CD']), c('b', 'x', ['Cassette'])];
   expect(filterByKind(list, 'OTHER').map((r) => r.title)).toEqual(['b']);
+});
+
+describe('literówki', () => {
+  test('rankCandidates: wynik z literówką w zapytaniu trafia na górę', () => {
+    const results = [c('Master of Reality', 'Black Sabbath'), c('Load', 'Metallica'), c('Master of Puppets', 'Metallica')];
+    expect(titles(rankCandidates('metalica master of pupets', results))[0]).toBe('Master of Puppets – Metallica');
+  });
+
+  test('rankCandidates: dokładne trafienie nad rozmytym', () => {
+    expect(rankCandidates('kult', [c('Kilt', 'X'), c('Spokojnie', 'Kult')])[0].title).toBe('Spokojnie');
+  });
+
+  test('needsFuzzyRetry: brak wyników albo żaden nie ma wszystkich słów', () => {
+    const puppets = [c('Master of Puppets', 'Metallica')];
+    expect(needsFuzzyRetry('metalica', [])).toBe(true);
+    expect(needsFuzzyRetry('metallica puppets', puppets)).toBe(false);
+    expect(needsFuzzyRetry('metallica pupp', puppets)).toBe(false);
+    expect(needsFuzzyRetry('metalica pupets', puppets)).toBe(true);
+  });
+
+  test('needsFuzzyRetry: same krótkie słowa nie dają drugiego zapytania', () => {
+    expect(needsFuzzyRetry('u2', [])).toBe(false);
+    expect(needsFuzzyRetry('abc u2', [])).toBe(false);
+  });
+});
+
+test('needsFuzzyRetry: rok w zapytaniu nie wywołuje drugiego zapytania', () => {
+  expect(needsFuzzyRetry('1986', [])).toBe(false);
 });

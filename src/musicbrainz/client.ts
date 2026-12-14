@@ -1,5 +1,7 @@
 import { APP_VERSION } from '@/appVersion';
 import { normalizeBarcode } from '@/barcode/normalize';
+import { typoBudget } from '@/search/fuzzy';
+import { foldText } from '@/shelf/filterShelf';
 import type { NewAlbum } from '@/shelf/types';
 
 import { topGenres } from './genres';
@@ -41,6 +43,13 @@ interface Options {
 }
 
 export type MusicBrainzClient = ReturnType<typeof createMusicBrainzClient>;
+
+export interface SearchQuery {
+  text?: string;
+  barcode?: string;
+  /** Tolerancja literówek w wyszukiwaniu tekstowym. */
+  fuzzy?: boolean;
+}
 
 export interface SearchPage {
   results: ReleaseCandidate[];
@@ -133,12 +142,15 @@ export function createMusicBrainzClient(opts: Options = {}) {
   }
 
   return {
-    async searchReleases(query: { text?: string; barcode?: string }): Promise<ReleaseCandidate[]> {
+    async searchReleases(query: SearchQuery): Promise<ReleaseCandidate[]> {
       return (await this.searchReleasesPage(query)).results;
     },
 
-    /** Wyniki i liczba wszystkich pasujących wydań w MusicBrainz (`total` > długości = lista ucięta limitem). */
-    async searchReleasesPage(query: { text?: string; barcode?: string }): Promise<SearchPage> {
+    /**
+     * Wyniki i liczba wszystkich pasujących wydań w MusicBrainz (`total` > długości = lista ucięta limitem).
+     * `fuzzy`: słowa od 4 znaków z tolerancją literówek (`~1`/`~2`) – tylko jako drugie zapytanie, bo jest cięższe.
+     */
+    async searchReleasesPage(query: SearchQuery): Promise<SearchPage> {
       let lucene: string;
       let limit: number;
       if (query.barcode !== undefined) {
@@ -150,7 +162,16 @@ export function createMusicBrainzClient(opts: Options = {}) {
         limit = 25;
       } else {
         // Małe litery: wpisane „AND”/„OR” to słowa, nie operatory Lucene.
-        const terms = (query.text ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean).map(escapeLucene).join(' ');
+        const terms = (query.text ?? '')
+          .trim()
+          .toLowerCase()
+          .split(/\s+/)
+          .filter(Boolean)
+          .map((word) => {
+            const budget = query.fuzzy ? typoBudget(foldText(word)) : 0;
+            return budget > 0 ? `${escapeLucene(word)}~${budget}` : escapeLucene(word);
+          })
+          .join(' ');
         if (!terms) {
           return { results: [], total: 0 };
         }

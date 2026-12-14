@@ -1,3 +1,5 @@
+import { editDistance, typoBudget } from '@/search/fuzzy';
+
 import { FORMAT_FILTER_LABEL } from './albumMeta';
 import type { AlbumFormat, ShelfItem } from './types';
 
@@ -34,8 +36,11 @@ export const SORT_LABEL: Record<ShelfSort, string> = {
   added: 'Ostatnio dodane',
 };
 
-/** Pozycja wyniku: płyta i utwór, przez który pasuje do wyszukiwania (gdy nie pasuje tytułem ani artystą). */
-export type ShelfHit = ShelfItem & { matchedTrack?: string };
+/**
+ * Pozycja wyniku: płyta i utwór, przez który pasuje do wyszukiwania (gdy nie pasuje tytułem ani artystą).
+ * `similar`: pasuje tylko z tolerancją literówek (brak dokładnych wyników).
+ */
+export type ShelfHit = ShelfItem & { matchedTrack?: string; similar?: true };
 
 const collator = new Intl.Collator('pl', { sensitivity: 'base' });
 
@@ -70,19 +75,28 @@ export function decadeLabel(decade: number): string {
 /** Teksty do szukania liczone raz na pozycję półki (lista jest wczytywana od nowa, więc WeakMap się nie starzeje). */
 interface Prepared {
   album: string;
+  /** Wyrazy tytułu i artysty – do dopasowania z literówkami. */
+  albumWords: string[];
   genres: string[];
-  tracks: { title: string; folded: string }[];
+  tracks: { title: string; folded: string; words: string[] }[];
 }
+
+const splitWords = (folded: string) => folded.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 const prepared = new WeakMap<ShelfItem, Prepared>();
 
 function prepare(item: ShelfItem): Prepared {
   let p = prepared.get(item);
   if (!p) {
+    const album = foldText(`${item.title} ${item.artistCredit}`);
     p = {
-      album: foldText(`${item.title} ${item.artistCredit}`),
+      album,
+      albumWords: splitWords(album),
       genres: (item.genres ?? []).map(foldText),
-      tracks: (item.trackTitles ?? []).map((title) => ({ title, folded: foldText(title) })),
+      tracks: (item.trackTitles ?? []).map((title) => {
+        const folded = foldText(title);
+        return { title, folded, words: splitWords(folded) };
+      }),
     };
     prepared.set(item, p);
   }
@@ -97,6 +111,44 @@ function matchQuery(p: Prepared, words: string[]): 'album' | string | null {
   return track ? track.title : null;
 }
 
+interface FuzzyWord {
+  w: string;
+  budget: number;
+  isLast: boolean;
+  /** Wyniki porównań z wyrazami płyt w jednym wyszukiwaniu (te same wyrazy powtarzają się w wielu tytułach). */
+  seen: Map<string, boolean>;
+}
+
+/**
+ * Słowo zapytania pasuje z literówką do któregoś wyrazu; ostatnie słowo (pisanie w toku) także do początku wyrazu.
+ */
+function fuzzyIn(q: FuzzyWord, list: string[]): boolean {
+  for (const x of list) {
+    let hit = q.seen.get(x);
+    if (hit === undefined) {
+      hit = wordMatches(q, x);
+      q.seen.set(x, hit);
+    }
+    if (hit) return true;
+  }
+  return false;
+}
+
+function wordMatches({ w, budget, isLast }: FuzzyWord, x: string): boolean {
+  if (x.includes(w)) return true;
+  if (budget === 0) return false;
+  if (editDistance(w, x, budget) <= budget) return true;
+  return isLast && x.length > w.length && editDistance(w, x.slice(0, w.length), budget) <= budget;
+}
+
+/** Jak `matchQuery`, ale z tolerancją literówek. */
+function matchQueryFuzzy(p: Prepared, words: FuzzyWord[]): 'album' | string | null {
+  const rest = words.filter((q) => !fuzzyIn(q, p.albumWords));
+  if (rest.length === 0) return 'album';
+  const track = p.tracks.find((t) => rest.every((q) => fuzzyIn(q, t.words)));
+  return track ? track.title : null;
+}
+
 /**
  * Wyszukiwanie (każde słowo w tytule, u artysty lub w jednym utworze), filtry formatu, gatunku i dekady
  * oraz sortowanie – offline, na liście z półki.
@@ -105,6 +157,7 @@ export function filterShelf(items: ShelfItem[], f: ShelfFilter): ShelfHit[] {
   const words = foldText(f.query).split(/\s+/).filter(Boolean);
   const genre = f.genre === null ? null : foldText(f.genre);
   const hits: ShelfHit[] = [];
+  const candidates: { item: ShelfItem; p: Prepared }[] = [];
   for (const item of items) {
     if (f.format !== 'ALL' && item.format !== f.format) continue;
     if (f.decade === 'NONE' && item.year != null) continue;
@@ -115,9 +168,24 @@ export function filterShelf(items: ShelfItem[], f: ShelfFilter): ShelfHit[] {
       hits.push(item);
       continue;
     }
+    candidates.push({ item, p });
     const match = matchQuery(p, words);
     if (match === 'album') hits.push(item);
     else if (match !== null) hits.push({ ...item, matchedTrack: match });
+  }
+  // Brak dokładnych wyników: drugi przebieg z tolerancją literówek (tylko gdy jest słowo, które ją dopuszcza).
+  const fuzzyWords = words.map((w, i) => ({
+    w,
+    budget: typoBudget(w),
+    isLast: i === words.length - 1,
+    seen: new Map<string, boolean>(),
+  }));
+  if (hits.length === 0 && fuzzyWords.some((q) => q.budget > 0)) {
+    for (const { item, p } of candidates) {
+      const match = matchQueryFuzzy(p, fuzzyWords);
+      if (match === 'album') hits.push({ ...item, similar: true });
+      else if (match !== null) hits.push({ ...item, matchedTrack: match, similar: true });
+    }
   }
   return hits.sort(COMPARATORS[f.sort]);
 }

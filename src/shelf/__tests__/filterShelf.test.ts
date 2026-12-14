@@ -93,4 +93,38 @@ describe('gatunek, dekada i utwory', () => {
     expect(ids(r)).toEqual(['blue']);
     expect(r[0].matchedTrack).toBe('So What');
   });
+
+  test('literówka w utworze: płyta z dopasowanym utworem jako podobna', () => {
+    const r = filterShelf(rich, { ...all, query: 'karma polise' });
+    expect(ids(r)).toEqual(['ok']);
+    expect(r[0].matchedTrack).toBe('Karma Police');
+    expect(r[0].similar).toBe(true);
+  });
+});
+
+describe('literówki na półce', () => {
+  test('bez dokładnych wyników pokazuje podobne ze znacznikiem similar', () => {
+    const r = filterShelf(items, { ...all, query: 'beatels' });
+    expect(ids(r)).toEqual(['help', 'abbey']);
+    expect(r.every((i) => i.similar === true)).toBe(true);
+  });
+
+  test('poprawne zapytanie: bez znacznika i bez dodatkowych podobnych płyt', () => {
+    const r = filterShelf(items, { ...all, query: 'beatles' });
+    expect(ids(r)).toEqual(['help', 'abbey']);
+    expect(r.every((i) => i.similar === undefined)).toBe(true);
+    expect(ids(filterShelf(items, { ...all, query: 'abbey' }))).toEqual(['abbey']);
+  });
+
+  test('krótkie słowa bez tolerancji', () => {
+    expect(filterShelf(items, { ...all, query: 'ak' })).toEqual([]);
+  });
+
+  test('ostatnie słowo z literówką jako początek wyrazu („beatels abb”)', () => {
+    expect(ids(filterShelf(items, { ...all, query: 'beatels abb' }))).toEqual(['abbey']);
+  });
+
+  test('filtry działają też dla podobnych', () => {
+    expect(ids(filterShelf(items, { ...all, query: 'beatels', format: 'VINYL' }))).toEqual(['help']);
+  });
 });
