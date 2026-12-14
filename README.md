@@ -9,23 +9,48 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 
 ## Funkcje
 
-- **Dodawanie płyt** – skan kodu kreskowego aparatem, wyszukiwanie po tytule i artyście w MusicBrainz
-  (wyniki według trafności, filtr CD/winyle) albo ręczne wpisanie płyty spoza bazy.
+### Dodawanie płyt
+- **Skaner kodów kreskowych** – aparat z latarką i zoomem, wibracja po odczycie. Gdy płyta już jest na półce,
+  aplikacja mówi to od razu, także bez internetu.
 - **Skan seryjny** – zeskanuj kilka płyt pod rząd, a potem dodaj z listy wszystkie znalezione naraz.
-- **Szczegóły płyty** – okładka, lista utworów z czasami, gatunki, linki „Posłuchaj” (Spotify, YouTube Music),
+- **Wyszukiwanie w MusicBrainz** po tytule i artyście – wyniki według trafności, wybór nośnika (CD, winyl, inne).
+- **Ręczne dodanie** płyty spoza bazy, z okładką z galerii. Ręcznie wpisanego artystę można połączyć z artystą
+  z MusicBrainz.
+- **Ostrzeżenie o duplikatach** – informacja, że masz już ten album (także w innym wydaniu lub na innym nośniku).
+
+### Płyta
+- **Formaty**: CD, winyl i „Inne” (np. kaseta).
+- **Szczegóły** – okładka, lista utworów z czasami i łącznym czasem płyty, gatunki, numer katalogowy, kraj wydania,
   opis i zdjęcie artysty z Wikipedii.
-- **Ekran artysty** – dyskografia z MusicBrainz z zaznaczeniem płyt z półki i filtrem „Brakuje”.
-- **Płyta wysuwana z okładki** – animacja po wejściu w album; zdjęcie płyty z Cover Art Archive albo rysowana
-  płyta (CD lub winyl w wybranym kolorze).
-- **Półka** – siatka okładek, widok kompaktowy (lista) albo widok według artystów, wyszukiwanie (także po tytule
-  utworu), zwijany panel filtrów (format, gatunek, dekada) i sortowania, indeks A–Z przy prawej krawędzi.
-- **Losowanie** – płyta wybrana losowo z kolekcji, gdy nie wiesz, czego posłuchać.
-- **Statystyki** – liczba płyt i artystów, podział na formaty i dekady, najczęstsi artyści.
-- **Uzupełnij dane płyt** – dociągnięcie brakujących okładek, zdjęć, gatunków i linków do odsłuchu dla płyt z półki.
-- **Kopia zapasowa** – cała kolekcja z okładkami w jednym pliku (zapis w folderze lub udostępnienie),
-  przeniesienie na inny telefon, automatyczna kopia do wybranego folderu (z limitem starszych kopii)
-  i opcjonalne przypomnienie o zrobieniu kopii.
+- **Winyle** – utwory podzielone na strony (A, B, C, D…) i płyty, obroty 33/45/78 (podpowiadane z opisu wydania,
+  z oznaczeniem, gdy są szacowane), kolor winylu.
+- **Płyta wysuwana z okładki** – animacja po wejściu w album; zdjęcie płyty z Cover Art Archive albo rysowana płyta
+  (CD lub winyl w wybranym kolorze).
+- **Ulubione** – serduszko przy płycie i filtr „Tylko ulubione”.
+- **Posłuchaj** – przyciski Spotify i YouTube Music.
+- **Sprawdź cenę** – wyszukiwanie płyty w sklepach (Empik, Winylownia dla winyli, Discogs po kodzie kreskowym).
+
+### Półka
+- **Widoki**: siatka okładek, lista kompaktowa, według artystów albo **półka z grzbietami** (pudełka CD i okładki
+  winyli, kolor grzbietu wyliczany z okładki). Wybór w Ustawieniach.
+- **Szukanie** po tytule, artyście i tytule utworu, odporne na literówki i brak polskich znaków.
+- **Filtry i sortowanie** w zwijanym panelu: nośnik, gatunek, dekada, ulubione; sortowanie po artyście, tytule, roku,
+  dacie dodania albo **„Moja kolejność”** (płyty ustawiane ręcznie). Indeks A–Z przy prawej krawędzi.
+- **Zaznaczanie wielu płyt** – zmiana nośnika i gatunków, przesuwanie na półce i usuwanie kilku płyt naraz.
+- **Ekran artysty** – dyskografia z MusicBrainz z zaznaczeniem płyt z półki, filtr „Brakuje” i dodawanie
+  brakującego albumu.
+- **Losowanie** – „Czego dziś posłuchać?”, z filtrem nośnika.
+- **Statystyki** – liczba płyt i artystów, nośniki, dekady, najczęstsi artyści, gatunki, wytwórnie i przyrost
+  kolekcji w kolejnych miesiącach.
+
+### Dane i ustawienia
+- **Kopia zapasowa** – cała kolekcja z okładkami w jednym pliku JSON (zapis w folderze lub udostępnienie),
+  przeniesienie na inny telefon („Scal” lub „Zastąp”), opcjonalne przypomnienie o kopii.
+- **Automatyczna kopia** – do wybranego folderu po starcie i przy wyjściu z aplikacji, z limitem starszych kopii.
+- **Uzupełnij dane płyt** – dociągnięcie brakujących okładek, zdjęć, gatunków, linków do odsłuchu, stron i obrotów
+  winyli, numerów katalogowych i krajów wydania.
 - **Pamięć** – ile miejsca zajmują dane Shelfi i zwalnianie go według kategorii.
+- **Bezpieczna aktualizacja bazy** – przed migracją aplikacja robi kopię pliku bazy.
 - **Aktualizacje** – raz na dobę sprawdzenie, czy w GitHub Releases jest nowsza wersja; pobranie i instalacja
   z poziomu aplikacji.
 - **Wygląd** – motyw automatyczny (jak system), jasny, ciemny i różowy.
@@ -33,8 +58,9 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 ## Prywatność
 
 Shelfi nie ma konta, reklam ani analityki i nie wysyła nigdzie Twojej kolekcji. Aplikacja łączy się tylko z
-MusicBrainz, Cover Art Archive, Wikidata i Wikipedią (dane o płytach i artystach) oraz z GitHubem (sprawdzenie nowej wersji).
-Przycisk „Posłuchaj” otwiera Spotify albo YouTube Music dopiero po stuknięciu.
+MusicBrainz, Cover Art Archive, Wikidata i Wikipedią (dane o płytach i artystach) oraz z GitHubem (sprawdzenie
+i pobranie nowej wersji). Przyciski „Posłuchaj” (Spotify, YouTube Music) i „Sprawdź cenę” (Empik, Winylownia,
+Discogs) otwierają te serwisy dopiero po stuknięciu.
 
 ## Instalacja
 
@@ -46,7 +72,8 @@ z 64-bitowym Androidem (praktycznie każdy współczesny).
 ## Dla programisty
 
 Stack: Expo SDK 58, React Native, TypeScript, Expo Router, expo-sqlite + Drizzle ORM, expo-camera,
-Jest + React Native Testing Library. Wymagany Node 24 LTS (`.nvmrc`).
+react-native-svg, Jest + React Native Testing Library. Wymagany Node 24 LTS (`.nvmrc`). APK budowany w GitHub Actions
+tylko dla `arm64-v8a`.
 
 ```bash
 npm ci
@@ -69,6 +96,15 @@ npm run web:preview    # wersja web pod http://localhost:8081
   artystów (CC BY-SA i licencje wskazane przy plikach).
 
 Aplikacja korzysta wyłącznie z darmowych API bez kluczy.
+
+## Biblioteki, ikony i znaki towarowe
+
+- Biblioteki open source (m.in. React Native, Expo, Drizzle ORM, react-native-svg, jpeg-js) podlegają własnym
+  licencjom, dołączonym do ich pakietów.
+- Ikony pochodzą z zestawów dołączonych do `@expo/vector-icons` (Ionicons, Font Awesome, Material Design Icons),
+  na ich licencjach. Znak Discogs pochodzi z [Simple Icons](https://simpleicons.org) (CC0).
+- Nazwy i logo Spotify, YouTube, Discogs, Empik i Winylownia należą do ich właścicieli. Shelfi nie jest z nimi
+  powiązane; przyciski tylko otwierają ich strony.
 
 ## Licencja
 
