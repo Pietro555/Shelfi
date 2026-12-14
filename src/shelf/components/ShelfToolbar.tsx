@@ -103,9 +103,7 @@ export function ShelfToolbar({
     <View style={styles.container}>
       <Chips
         options={VIEWS.map((v) => (v.value === 'grid' ? { ...v, label: gridLabel } : v))}
-        selected={value.view}
-        onSelect={(view) => onChange({ ...value, view })}
-      />
+        selected={value.view} onSelect={(view) => onChange({ ...value, view })} />
       <View style={styles.filterRow}>
         <Pressable
           style={[styles.filterButton, active > 0 && styles.filterButtonActive]}

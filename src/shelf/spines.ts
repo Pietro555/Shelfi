@@ -78,11 +78,7 @@ export function shadeColor(hex: string, amount: number): string {
   const n = parseInt(hex.slice(1), 16);
   const channel = (c: number) => Math.round(amount < 0 ? c * (1 + amount) : c + (255 - c) * amount);
   return `#${[n >> 16, (n >> 8) & 255, n & 255]
-    .map((c) =>
-      Math.max(0, Math.min(255, channel(c)))
-        .toString(16)
-        .padStart(2, '0'),
-    )
+    .map((c) => Math.max(0, Math.min(255, channel(c))).toString(16).padStart(2, '0'))
     .join('')}`;
 }
 
