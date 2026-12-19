@@ -24,7 +24,7 @@ export function decadeLabel(decade: number): string {
 }
 
 /** Liczby płyt, formaty i dekady – z listy półki. */
-export function computeStats(items: ShelfItem[]): ShelfStats {
+export function computeStats(items: Pick<ShelfItem, 'year' | 'format'>[]): ShelfStats {
   const byDecade = new Map<number, number>();
   let noYear = 0;
   for (const i of items) {

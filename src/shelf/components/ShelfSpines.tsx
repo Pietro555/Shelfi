@@ -24,6 +24,7 @@ import { useThemedStyles } from '@/theme/useThemedStyles';
 import { EmptyState } from '@/ui/EmptyState';
 import { Text } from '@/ui/Text';
 import { useBottomPadding } from '@/ui/useBottomPadding';
+import { useStableCallback } from '@/ui/useStableCallback';
 
 const PAD = 12;
 /** Odstęp tylnej ścianki nad najwyższym grzbietem, grubość deski i odstęp do następnej deski (razem SHELF_BOARD). */
@@ -87,6 +88,9 @@ export function ShelfSpines({
   const { width } = useWindowDimensions();
   const bottomPadding = useBottomPadding(PAD);
   const [headerHeight, setHeaderHeight] = useState(0);
+  // Stałe funkcje: deski w `memo` rysują się od nowa tylko przy zmianie płyt albo zaznaczenia.
+  const press = useStableCallback(onPress);
+  const longPress = useStableCallback((id: string) => onLongPress?.(id));
 
   const rows = useMemo(() => spineRowsFor(items, width, rightInset), [items, width, rightInset]);
   const layouts = useMemo(() => rowLayouts(rows.map(shelfRowHeight), PAD + headerHeight), [rows, headerHeight]);
@@ -117,8 +121,8 @@ export function ShelfSpines({
         <Shelf
           row={row}
           height={layouts[index]?.length ?? shelfRowHeight(row)}
-          onPress={onPress}
-          onLongPress={onLongPress}
+          onPress={press}
+          onLongPress={onLongPress ? longPress : undefined}
           selected={selected}
           styles={styles}
           dark={dark}

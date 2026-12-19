@@ -3,49 +3,27 @@ import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
-import { listShelf } from '@/shelf/repository';
-import {
-  genreStats,
-  monthLabel,
-  monthlyGrowth,
-  topLabels,
-  type GenreStats,
-  type MonthCount,
-  type NameCount,
-} from '@/stats/collectionStats';
-import { computeStats, countArtists, decadeLabel, topArtists, type ShelfStats } from '@/stats/stats';
+import { monthLabel, type MonthCount, type NameCount } from '@/stats/collectionStats';
+import { loadCollectionStats, type CollectionStats } from '@/stats/loadStats';
+import { decadeLabel } from '@/stats/stats';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { EmptyState } from '@/ui/EmptyState';
 import { Text } from '@/ui/Text';
 import { useBottomPadding } from '@/ui/useBottomPadding';
 
-interface Data {
-  stats: ShelfStats;
-  artists: number;
-  top: NameCount[];
-  genres: GenreStats;
-  labels: NameCount[];
-  months: MonthCount[];
-}
-
 /** Statystyki kolekcji – liczone z lokalnej bazy. */
 export default function StatsScreen() {
   const styles = useThemedStyles(makeStyles);
   const db = useDb();
   const bottomPadding = useBottomPadding(16);
-  const [data, setData] = useState<Data | null>(null);
+  const [data, setData] = useState<CollectionStats | null>(null);
 
   useFocusEffect(
     useCallback(() => {
-      setData({
-        stats: computeStats(listShelf(db)),
-        artists: countArtists(db),
-        top: topArtists(db),
-        genres: genreStats(db),
-        labels: topLabels(db),
-        months: monthlyGrowth(db),
-      });
+      // Liczymy po pierwszym rysunku: przy dużej kolekcji ekran otwiera się od razu, a liczby dochodzą chwilę później.
+      const timer = setTimeout(() => setData(loadCollectionStats(db)), 0);
+      return () => clearTimeout(timer);
     }, [db]),
   );
 

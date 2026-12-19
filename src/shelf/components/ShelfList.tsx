@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { albumMetaLine } from '../albumMeta';
@@ -11,6 +11,7 @@ import { useThemedStyles } from '@/theme/useThemedStyles';
 import { EmptyState } from '@/ui/EmptyState';
 import { Text } from '@/ui/Text';
 import { useBottomPadding } from '@/ui/useBottomPadding';
+import { useStableCallback } from '@/ui/useStableCallback';
 
 const COVER = 56;
 const GAP = 12;
@@ -54,6 +55,8 @@ export function ShelfList({
   const { fontScale } = useWindowDimensions();
   const bottomPadding = useBottomPadding(GAP);
   const [headerHeight, setHeaderHeight] = useState(0);
+  const press = useStableCallback(onPress);
+  const longPress = useStableCallback((id: string) => onLongPress?.(id));
 
   const lines = useMemo(
     () => ({ title: lineHeight(TITLE_LINE, fontScale), meta: lineHeight(META_LINE, fontScale) }),
@@ -95,37 +98,71 @@ export function ShelfList({
       }
       ListFooterComponent={ListFooterComponent ?? undefined}
       keyboardShouldPersistTaps="handled"
+      initialNumToRender={12}
+      windowSize={9}
       renderItem={({ item, index }) => (
-        <Pressable
-          style={[styles.row, { height: rowHeights[index] }]}
-          onPress={() => onPress(item.id)}
-          onLongPress={onLongPress ? () => onLongPress(item.id) : undefined}
-          accessibilityState={{ selected: selected?.has(item.id) ?? false }}
-          accessibilityRole="button"
-          accessibilityLabel={`${item.artistCredit} – ${item.title}`}
-        >
-          <View>
-            <AlbumCover title={item.title} coverPath={item.coverPath} size={COVER} />
-            {selected?.has(item.id) ? <SelectionMark size={18} radius={10} /> : null}
-          </View>
-          <View style={styles.texts}>
-            <Text style={[styles.title, { lineHeight: lines.title }]} numberOfLines={1}>
-              {item.title}
-            </Text>
-            <Text style={[styles.meta, { lineHeight: lines.meta }]} numberOfLines={1}>
-              {albumMetaLine(item)}
-            </Text>
-            {item.matchedTrack ? (
-              <Text style={[styles.track, { lineHeight: lines.meta }]} numberOfLines={1}>
-                ♪ {item.matchedTrack}
-              </Text>
-            ) : null}
-          </View>
-        </Pressable>
+        <ListRow
+          item={item}
+          height={rowHeights[index]}
+          lines={lines}
+          selected={selected?.has(item.id) ?? false}
+          onPress={press}
+          onLongPress={onLongPress ? longPress : undefined}
+          styles={styles}
+        />
       )}
     />
   );
 }
+
+type Styles = ReturnType<typeof makeStyles>;
+
+const ListRow = memo(function ListRow({
+  item,
+  height,
+  lines,
+  selected,
+  onPress,
+  onLongPress,
+  styles,
+}: {
+  item: ShelfHit;
+  height: number;
+  lines: { title: number; meta: number };
+  selected: boolean;
+  onPress: (id: string) => void;
+  onLongPress?: (id: string) => void;
+  styles: Styles;
+}) {
+  return (
+    <Pressable
+      style={[styles.row, { height }]}
+      onPress={() => onPress(item.id)}
+      onLongPress={onLongPress ? () => onLongPress(item.id) : undefined}
+      accessibilityState={{ selected }}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.artistCredit} – ${item.title}`}
+    >
+      <View>
+        <AlbumCover title={item.title} coverPath={item.coverPath} size={COVER} />
+        {selected ? <SelectionMark size={18} radius={10} /> : null}
+      </View>
+      <View style={styles.texts}>
+        <Text style={[styles.title, { lineHeight: lines.title }]} numberOfLines={1}>
+          {item.title}
+        </Text>
+        <Text style={[styles.meta, { lineHeight: lines.meta }]} numberOfLines={1}>
+          {albumMetaLine(item)}
+        </Text>
+        {item.matchedTrack ? (
+          <Text style={[styles.track, { lineHeight: lines.meta }]} numberOfLines={1}>
+            ♪ {item.matchedTrack}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+});
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({

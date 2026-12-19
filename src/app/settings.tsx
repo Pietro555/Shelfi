@@ -168,6 +168,18 @@ export default function SettingsScreen() {
           <Text style={styles.label}>Pamięć</Text>
           <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} />
         </Pressable>
+        {__DEV__ ? (
+          <Pressable
+            style={[styles.row, styles.divider]}
+            onPress={() => router.push('/dev')}
+            accessibilityRole="button"
+            accessibilityLabel="Narzędzia deweloperskie"
+          >
+            <Ionicons name="construct-outline" size={22} color={theme.colors.accent} />
+            <Text style={styles.label}>Narzędzia deweloperskie</Text>
+            <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} />
+          </Pressable>
+        ) : null}
       </View>
 
       {store ? (

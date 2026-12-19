@@ -1,5 +1,5 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { deleteCoverFile } from '@/covers/coverFiles';
@@ -25,6 +25,7 @@ import {
   filterShelf,
   genreOptions,
   type ShelfFilter,
+  warmUpSearch,
 } from '@/shelf/filterShelf';
 import { groupByArtist } from '@/shelf/groupByArtist';
 import { seedSampleData } from '@/shelf/sampleData';
@@ -41,10 +42,13 @@ import { useThemedStyles } from '@/theme/useThemedStyles';
 import { ActionMessage } from '@/ui/ActionMessage';
 import { HeaderIcon } from '@/ui/HeaderIcon';
 import { Text } from '@/ui/Text';
+import { useStableCallback } from '@/ui/useStableCallback';
 import { useAvailableUpdate } from '@/update/updateState';
 
 /** Indeks A–Z pojawia się dopiero przy dłuższej liście – przy kilku płytach tylko by przeszkadzał. */
 const ALPHA_INDEX_MIN_ITEMS = 12;
+/** Teksty do szukania przygotowujemy chwilę po wczytaniu półki, gdy ekran jest już narysowany. */
+const WARM_UP_DELAY_MS = 500;
 /** Komunikat po akcji grupowej znika sam po tym czasie. */
 const BULK_MESSAGE_MS = 5000;
 
@@ -74,12 +78,19 @@ export default function ShelfScreen() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [density, setDensity] = useShelfDensity();
   const [shelfStyle] = useShelfStyle();
-  const spines = shelfStyle === 'spines' && filter.view === 'grid';
+  // Lista rysowana według filtrów z opóźnieniem: przy dużej kolekcji pole wyszukiwania i przyciski reagują od razu,
+  // a filtrowanie i lista dochodzą za nimi (React może przerwać to rysowanie, gdy przyjdzie kolejna litera).
+  const shown = useDeferredValue(filter);
+  const spines = shelfStyle === 'spines' && shown.view === 'grid';
   useSpineColorFill(db, shelfStyle === 'spines', items);
   const { width } = useWindowDimensions();
   const update = useAvailableUpdate();
-  const visible = useMemo(() => filterShelf(items, filter), [items, filter]);
-  const groups = useMemo(() => (filter.view === 'artists' ? groupByArtist(visible) : []), [visible, filter.view]);
+  const visible = useMemo(() => filterShelf(items, shown), [items, shown]);
+  useEffect(() => {
+    const timer = setTimeout(() => warmUpSearch(items), WARM_UP_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [items]);
+  const groups = useMemo(() => (shown.view === 'artists' ? groupByArtist(visible) : []), [visible, shown.view]);
   const genres = useMemo(() => genreOptions(items), [items]);
   const decades = useMemo(() => decadeOptions(items), [items]);
 
@@ -174,8 +185,8 @@ export default function ShelfScreen() {
   // Indeks A–Z: siatka ma 2 kolumny, a półka z grzbietami kilka płyt na desce, więc cel to numer wiersza.
   // Pasek indeksu zabiera miejsce z prawej, więc grzbiety na desce liczone są już z nim.
   const alphaKeys = useMemo(
-    () => alphaIndexKeys(filter.view, filter.sort, visible, groups),
-    [filter.view, filter.sort, visible, groups],
+    () => alphaIndexKeys(shown.view, shown.sort, visible, groups),
+    [shown.view, shown.sort, visible, groups],
   );
   const showAlpha = alphaKeys !== null && alphaKeys.length >= ALPHA_INDEX_MIN_ITEMS;
   const rightInset = showAlpha ? ALPHA_INDEX_INSET : 0;
@@ -184,10 +195,10 @@ export default function ShelfScreen() {
     () =>
       spines
         ? rowIndexes(spineRowsFor(visible, width, rightInset))
-        : filter.view === 'grid' && density === 'normal'
+        : shown.view === 'grid' && density === 'normal'
           ? 2
           : 1,
-    [spines, visible, width, rightInset, filter.view, density],
+    [spines, visible, width, rightInset, shown.view, density],
   );
   const alphaTargets = useMemo(
     () => (showAlpha && alphaKeys ? letterTargets(alphaKeys, columns) : null),
@@ -245,8 +256,11 @@ export default function ShelfScreen() {
         ? 'Nic nie pasuje do wyszukiwania i filtrów'
         : 'Nic nie pasuje do wyszukiwania';
   const openAlbum = (id: string) => router.push({ pathname: '/album/[id]', params: { id } });
-  const pressAlbum = moving ? moveBefore : selecting ? selection.toggle : openAlbum;
-  const longPressAlbum = moving ? moveBefore : startSelection;
+  // Stałe funkcje, żeby kafelki i grzbiety w `memo` nie rysowały się od nowa przy każdej zmianie ekranu.
+  const pressAlbum = useStableCallback((id: string) =>
+    moving ? moveBefore(id) : selecting ? selection.toggle(id) : openAlbum(id),
+  );
+  const longPressAlbum = useStableCallback((id: string) => (moving ? moveBefore(id) : startSelection(id)));
 
   return (
     <>
@@ -296,7 +310,7 @@ export default function ShelfScreen() {
         </View>
       ) : null}
       <View style={styles.listArea}>
-        {filter.view === 'artists' ? (
+        {shown.view === 'artists' ? (
           <ShelfByArtist
             groups={groups}
             onPress={pressAlbum}
