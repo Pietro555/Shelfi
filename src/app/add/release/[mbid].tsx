@@ -1,5 +1,5 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { loadExtras } from '@/add/releaseExtras';
@@ -10,9 +10,12 @@ import { useReleasePreview } from '@/add/useReleasePreview';
 import { deleteCoverFile } from '@/covers/coverFiles';
 import { useDb } from '@/db/DbProvider';
 import { NetworkError } from '@/musicbrainz/client';
+import { previewDeps } from '@/preview/services';
+import { useTrackPreviews } from '@/preview/useTrackPreviews';
 import { AlbumDetailsView } from '@/shelf/components/AlbumDetailsView';
 import { addAlbum } from '@/shelf/repository';
 import { DuplicateAlbumError, type AlbumDetails, type NewAlbum } from '@/shelf/types';
+import { playSound } from '@/sound/playSound';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Button } from '@/ui/Button';
@@ -46,6 +49,11 @@ export default function ReleasePreviewScreen() {
     () => findSameAlbum(db, { mbid: albumMbid, releaseGroupMbid }),
     [db, albumMbid, releaseGroupMbid],
   );
+  const details = useMemo(() => (album ? previewDetails(withScannedBarcode(album, barcode)) : null), [album, barcode]);
+  // Odsłuch fragmentów przed dodaniem; milknie po wyjściu z podglądu.
+  const previews = useTrackPreviews(details, previewDeps);
+  const stopPreview = previews.stop;
+  useFocusEffect(useCallback(() => stopPreview, [stopPreview]));
 
   if (error) {
     return (
@@ -78,6 +86,7 @@ export default function ReleasePreviewScreen() {
     try {
       addAlbum(db, withScannedBarcode(complete, barcode), Date.now(), deleteCoverFile);
       markAdded();
+      playSound('added');
       if (artist) {
         router.dismissTo({ pathname: '/artist/[name]', params: { name: artist } });
       } else {
@@ -133,7 +142,7 @@ export default function ReleasePreviewScreen() {
   return (
     <>
       <Stack.Screen options={{ title: album.title }} />
-      <AlbumDetailsView album={previewDetails(withScannedBarcode(album, barcode))} actions={actions} />
+      <AlbumDetailsView album={details ?? previewDetails(album)} actions={actions} previews={previews} />
     </>
   );
 }

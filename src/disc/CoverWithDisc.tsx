@@ -3,6 +3,8 @@ import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, View } from
 
 import { AlbumCover } from '@/shelf/components/AlbumCover';
 import type { AlbumDetails } from '@/shelf/types';
+import { playSound } from '@/sound/playSound';
+import type { SoundName } from '@/sound/sounds';
 
 import { DiscArt, discLabel } from './DiscArt';
 
@@ -10,12 +12,39 @@ type DiscAlbum = Pick<AlbumDetails, 'title' | 'coverPath' | 'format' | 'discColo
 
 const SLIDE_MS = 600;
 const SPIN_MS = 500;
+const SLIDE_DELAY_MS = 150;
+
+/** Dźwięk wysuwania płyty z papierowej koperty (CD krócej, winyl dłużej i niżej); „Inne” bez dźwięku. */
+export function slideSound(format: AlbumDetails['format']): SoundName | null {
+  if (format === 'CD') return 'sleeveCd';
+  if (format === 'VINYL') return 'sleeveVinyl';
+  return null;
+}
 
 /** Okładka z płytą (dla formatu „Inne” bez zdjęcia nośnika – sama okładka), która przy wejściu wysuwa się w prawo z lekkim obrotem. Stuknięcie płyty ją obraca. */
-export function CoverWithDisc({ album, size }: { album: DiscAlbum; size: number }) {
+export function CoverWithDisc({
+  album,
+  size,
+  sound = playSound,
+}: {
+  album: DiscAlbum;
+  size: number;
+  /** Dźwięk przy wysunięciu płyty (domyślnie według Ustawień). */
+  sound?: (name: SoundName) => void;
+}) {
   const [slide] = useState(() => new Animated.Value(0));
   const [spin] = useState(() => new Animated.Value(0));
   const discSize = Math.round(size * 0.92);
+
+  const hasDisc = album.format !== 'OTHER' || !!album.discImagePath;
+  const name = hasDisc ? slideSound(album.format) : null;
+  useEffect(() => {
+    if (!name) return;
+    const timer = setTimeout(() => sound(name), SLIDE_DELAY_MS);
+    return () => clearTimeout(timer);
+    // Tylko przy wejściu na ekran płyty, nie przy każdym odświeżeniu danych.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -30,7 +59,7 @@ export function CoverWithDisc({ album, size }: { album: DiscAlbum; size: number 
         Animated.timing(slide, {
           toValue: 1,
           duration: SLIDE_MS,
-          delay: 150,
+          delay: SLIDE_DELAY_MS,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }).start();
@@ -55,7 +84,7 @@ export function CoverWithDisc({ album, size }: { album: DiscAlbum; size: number 
   const spinRotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
 
   // „Inne” (cyfrowe, kaseta…) nie ma rysunku płyty – sama okładka, chyba że jest zdjęcie nośnika.
-  if (album.format === 'OTHER' && !album.discImagePath) {
+  if (!hasDisc) {
     return <AlbumCover title={album.title} coverPath={album.coverPath} size={size} />;
   }
 

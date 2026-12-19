@@ -1,0 +1,34 @@
+import { findDeezerAlbum, type AlbumQuery, type DeezerAlbum } from './deezer';
+import { nativePreviewPlayer } from './nativePreviewPlayer';
+import type { PreviewDeps } from './useTrackPreviews';
+
+const TIMEOUT_MS = 10000;
+/** Linki do fragmentów wygasają, więc album trzymamy w pamięci tylko przez chwilę. */
+const CACHE_MS = 20 * 60 * 1000;
+
+async function getJson(url: string): Promise<unknown> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const cache = new Map<string, { at: number; album: DeezerAlbum | null }>();
+
+/** Album Deezera z pamięcią podręczną na czas sesji (krótko – linki fragmentów wygasają). */
+export async function findDeezerAlbumCached(query: AlbumQuery, now = Date.now()): Promise<DeezerAlbum | null> {
+  const key = `${query.barcode ?? ''}|${query.artist}|${query.title}`;
+  const hit = cache.get(key);
+  if (hit && now - hit.at < CACHE_MS) return hit.album;
+  const album = await findDeezerAlbum(query, getJson);
+  cache.set(key, { at: now, album });
+  return album;
+}
+
+/** Zależności odsłuchu w aplikacji: Deezer i wspólny odtwarzacz `expo-audio`. */
+export const previewDeps: PreviewDeps = { find: (q) => findDeezerAlbumCached(q), player: nativePreviewPlayer };

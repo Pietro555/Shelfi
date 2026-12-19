@@ -9,7 +9,10 @@ import { releaseInfoLine, totalDuration } from '@/details/releaseInfo';
 import { CoverWithDisc } from '@/disc/CoverWithDisc';
 import { ListenButtons } from '@/listen/ListenButtons';
 import { listenLinks } from '@/listen/listenLinks';
+import { PreviewBar } from '@/preview/PreviewBar';
+import type { TrackPreviews } from '@/preview/useTrackPreviews';
 import { PriceCheck } from '@/price/PriceCheck';
+import { useTheme } from '@/theme/ThemeProvider';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Button } from '@/ui/Button';
@@ -25,6 +28,8 @@ interface Props {
   onArtistPress?: () => void;
   /** Przełączenie serduszka (nowa wartość); brak – bez serduszka (podgląd przed dodaniem). */
   onToggleFavorite?: (favorite: boolean) => void;
+  /** Odsłuch 30-sekundowych fragmentów; brak – bez przycisków odtwarzania. */
+  previews?: TrackPreviews;
 }
 
 /** Czas utworu w formacie m:ss. */
@@ -55,8 +60,9 @@ export function trackGroups(
   });
 }
 
-export function AlbumDetailsView({ album, onDelete, actions, onArtistPress, onToggleFavorite }: Props) {
+export function AlbumDetailsView({ album, onDelete, actions, onArtistPress, onToggleFavorite, previews }: Props) {
   const styles = useThemedStyles(makeStyles);
+  const theme = useTheme();
   const groups = trackGroups(album.tracks);
   const speed = album.format === 'VINYL' && album.speed ? `${album.speed} obr./min` : null;
   const meta = [album.year, album.label, FORMAT_LABEL[album.format], speed].filter(Boolean).join(' · ');
@@ -66,106 +72,143 @@ export function AlbumDetailsView({ album, onDelete, actions, onArtistPress, onTo
   const links = listenLinks(album);
   // Dolny margines na pasek nawigacji systemu (Android edge-to-edge), żeby nic go nie zasłaniał.
   const { bottom } = useSafeAreaInsets();
+  const nowPlaying = previews?.current != null ? album.tracks[previews.current] : undefined;
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 16 + bottom }]}>
-      <View style={styles.header}>
-        <CoverWithDisc album={album} size={200} />
-        <Text style={styles.title}>{album.title}</Text>
-        {onArtistPress ? (
-          <Pressable
-            style={styles.artistLink}
-            onPress={onArtistPress}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={`Artysta: ${album.artistCredit}`}
-          >
+    <View style={styles.screen}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 16 + bottom + (nowPlaying ? 72 : 0) }]}>
+        <View style={styles.header}>
+          <CoverWithDisc album={album} size={200} />
+          <Text style={styles.title}>{album.title}</Text>
+          {onArtistPress ? (
+            <Pressable
+              style={styles.artistLink}
+              onPress={onArtistPress}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={`Artysta: ${album.artistCredit}`}
+            >
+              <Text style={styles.artist}>{album.artistCredit}</Text>
+              <Ionicons name="chevron-forward" size={16} style={styles.artist} />
+            </Pressable>
+          ) : (
             <Text style={styles.artist}>{album.artistCredit}</Text>
-            <Ionicons name="chevron-forward" size={16} style={styles.artist} />
-          </Pressable>
-        ) : (
-          <Text style={styles.artist}>{album.artistCredit}</Text>
-        )}
-        {meta ? <Text style={styles.meta}>{meta}</Text> : null}
-        {release ? <Text style={styles.meta}>{release}</Text> : null}
-        {speed && album.speedGuessed ? (
-          <Text style={styles.note}>Obroty szacowane – mogą być nieprawidłowe.</Text>
-        ) : null}
-        {album.genres?.length ? (
-          <View style={styles.genres}>
-            {album.genres.map((g) => (
-              <Text key={g} style={styles.genre}>
-                {g}
-              </Text>
-            ))}
-          </View>
-        ) : null}
-        {onToggleFavorite ? (
-          <Pressable
-            style={[styles.favorite, album.favorite && styles.favoriteOn]}
-            onPress={() => onToggleFavorite(!album.favorite)}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={album.favorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
-          >
-            <Ionicons
-              name={album.favorite ? 'heart' : 'heart-outline'}
-              size={18}
-              style={album.favorite ? styles.favoriteIconOn : styles.favoriteText}
-            />
-            <Text style={styles.favoriteText}>{album.favorite ? 'Ulubiona' : 'Dodaj do ulubionych'}</Text>
-          </Pressable>
-        ) : null}
-      </View>
-
-      {actions}
-
-      <ListenButtons links={links} />
-      <PriceCheck album={album} />
-
-      <View style={styles.sectionRow}>
-        <Text style={styles.section}>Utwory</Text>
-        {total ? <Text style={styles.total}>Łącznie {total}</Text> : null}
-      </View>
-      <View style={styles.card}>
-        {album.tracks.map((t, i) => (
-          <View key={`${t.discNo}-${t.position}`}>
-            {groups[i].header ? (
-              <Text style={[styles.disc, i > 0 && styles.divider]}>{groups[i].header}</Text>
-            ) : null}
-            <View style={[styles.track, i > 0 && styles.divider]}>
-              <Text style={styles.trackNo}>{groups[i].number}</Text>
-              <Text style={styles.trackTitle}>{t.title}</Text>
-              {t.lengthMs != null ? <Text style={styles.trackLength}>{formatDuration(t.lengthMs)}</Text> : null}
+          )}
+          {meta ? <Text style={styles.meta}>{meta}</Text> : null}
+          {release ? <Text style={styles.meta}>{release}</Text> : null}
+          {speed && album.speedGuessed ? (
+            <Text style={styles.note}>Obroty szacowane – mogą być nieprawidłowe.</Text>
+          ) : null}
+          {album.genres?.length ? (
+            <View style={styles.genres}>
+              {album.genres.map((g) => (
+                <Text key={g} style={styles.genre}>
+                  {g}
+                </Text>
+              ))}
             </View>
-          </View>
-        ))}
-      </View>
+          ) : null}
+          {onToggleFavorite ? (
+            <Pressable
+              style={[styles.favorite, album.favorite && styles.favoriteOn]}
+              onPress={() => onToggleFavorite(!album.favorite)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={album.favorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
+            >
+              <Ionicons
+                name={album.favorite ? 'heart' : 'heart-outline'}
+                size={18}
+                style={album.favorite ? styles.favoriteIconOn : styles.favoriteText}
+              />
+              <Text style={styles.favoriteText}>{album.favorite ? 'Ulubiona' : 'Dodaj do ulubionych'}</Text>
+            </Pressable>
+          ) : null}
+        </View>
 
-      {bios.length > 0 ? (
-        <>
-          <Text style={styles.section}>O artyście</Text>
-          {bios.map((a) => (
-            <View key={a.id} style={[styles.card, styles.bio]}>
-              <View style={styles.bioHeader}>
-                <ArtistAvatar name={a.name} imagePath={a.imagePath} size={56} />
-                <Text style={styles.bioName}>{a.name}</Text>
+        {actions}
+
+        <ListenButtons links={links} />
+        <PriceCheck album={album} />
+
+        <View style={styles.sectionRow}>
+          <Text style={styles.section}>Utwory</Text>
+          {total ? <Text style={styles.total}>Łącznie {total}</Text> : null}
+        </View>
+        <View style={styles.card}>
+          {album.tracks.map((t, i) => (
+            <View key={`${t.discNo}-${t.position}`}>
+              {groups[i].header ? (
+                <Text style={[styles.disc, i > 0 && styles.divider]}>{groups[i].header}</Text>
+              ) : null}
+              <View style={[styles.track, i > 0 && styles.divider]}>
+                <Text style={styles.trackNo}>{groups[i].number}</Text>
+                <Text style={[styles.trackTitle, previews?.current === i && styles.trackPlaying]}>{t.title}</Text>
+                {t.lengthMs != null ? <Text style={styles.trackLength}>{formatDuration(t.lengthMs)}</Text> : null}
+                {previews?.available[i] ? (
+                  <Pressable
+                    onPress={() => previews.toggle(i)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      previews.current === i && previews.playing
+                        ? `Pauza: ${t.title}`
+                        : `Posłuchaj fragmentu: ${t.title}`
+                    }
+                  >
+                    <Ionicons
+                      name={previews.current === i && previews.playing ? 'pause-circle' : 'play-circle-outline'}
+                      size={26}
+                      color={theme.colors.accent}
+                    />
+                  </Pressable>
+                ) : null}
               </View>
-              <Text style={styles.bioText}>{a.bio}</Text>
             </View>
           ))}
-        </>
-      ) : null}
+        </View>
+        {previews?.status === 'ready' ? (
+          <Text style={styles.previewSource}>Fragmenty 30 s z serwisu Deezer</Text>
+        ) : null}
 
-      {onDelete ? (
-        <Button label="Usuń z półki" variant="danger" icon="trash-outline" onPress={onDelete} style={styles.delete} />
+        {bios.length > 0 ? (
+          <>
+            <Text style={styles.section}>O artyście</Text>
+            {bios.map((a) => (
+              <View key={a.id} style={[styles.card, styles.bio]}>
+                <View style={styles.bioHeader}>
+                  <ArtistAvatar name={a.name} imagePath={a.imagePath} size={56} />
+                  <Text style={styles.bioName}>{a.name}</Text>
+                </View>
+                <Text style={styles.bioText}>{a.bio}</Text>
+              </View>
+            ))}
+          </>
+        ) : null}
+
+        {onDelete ? (
+          <Button label="Usuń z półki" variant="danger" icon="trash-outline" onPress={onDelete} style={styles.delete} />
+        ) : null}
+      </ScrollView>
+      {previews && nowPlaying ? (
+        <PreviewBar
+          title={nowPlaying.title}
+          playing={previews.playing}
+          positionSec={previews.positionSec}
+          durationSec={previews.durationSec}
+          onToggle={() => previews.toggle(previews.current!)}
+          onStop={previews.stop}
+          onSeek={previews.seek}
+          bottomInset={bottom}
+        />
       ) : null}
-    </ScrollView>
+    </View>
   );
 }
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
+    screen: { flex: 1 },
     content: { padding: 16, gap: 4 },
     header: { alignItems: 'center', gap: 4, marginBottom: 12 },
     title: { fontSize: 22, fontWeight: '700', textAlign: 'center', marginTop: 12 },
@@ -221,6 +264,8 @@ const makeStyles = (t: Theme) =>
     track: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 10 },
     trackNo: { width: 22, color: t.colors.textMuted, fontVariant: ['tabular-nums'], textAlign: 'right' },
     trackTitle: { flex: 1 },
+    trackPlaying: { color: t.colors.accent, fontWeight: '600' },
+    previewSource: { color: t.colors.textMuted, fontSize: 12, marginTop: 6, marginLeft: 4 },
     trackLength: { color: t.colors.textMuted, fontVariant: ['tabular-nums'] },
     bio: { paddingVertical: 14, gap: 8, marginBottom: 8 },
     bioHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },

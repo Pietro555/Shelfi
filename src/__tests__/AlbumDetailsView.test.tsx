@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 
 import { AlbumDetailsView } from '@/shelf/components/AlbumDetailsView';
+import type { TrackPreviews } from '@/preview/useTrackPreviews';
 import type { AlbumDetails } from '@/shelf/types';
 
 function album(overrides: Partial<AlbumDetails> = {}): AlbumDetails {
@@ -203,4 +204,61 @@ test('serduszko: bez onToggleFavorite go nie ma, z nim przełącza ulubione', as
   await view.rerender(<AlbumDetailsView album={album({ favorite: true })} onToggleFavorite={onToggle} />);
   await fireEvent.press(screen.getByRole('button', { name: 'Usuń z ulubionych' }));
   expect(onToggle).toHaveBeenLastCalledWith(false);
+});
+
+describe('odsłuch fragmentów', () => {
+  const previews = (over: Partial<TrackPreviews> = {}): TrackPreviews => ({
+    status: 'ready',
+    available: [true, false],
+    current: null,
+    playing: false,
+    positionSec: 0,
+    durationSec: 0,
+    toggle: jest.fn(),
+    stop: jest.fn(),
+    seek: jest.fn(),
+    ...over,
+  });
+
+  test('przycisk tylko przy utworze z fragmentem, stuknięcie go włącza; podpis źródła', async () => {
+    const p = previews();
+    await render(<AlbumDetailsView album={album()} previews={p} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Posłuchaj fragmentu: Come Together' }));
+    expect(p.toggle).toHaveBeenCalledWith(0);
+    expect(screen.queryByRole('button', { name: 'Posłuchaj fragmentu: Something' })).toBeNull();
+    expect(screen.getByText('Fragmenty 30 s z serwisu Deezer')).toBeTruthy();
+  });
+
+  test('grający utwór: pauza przy utworze i pasek z tytułem, który można zamknąć', async () => {
+    const p = previews({ current: 0, playing: true, positionSec: 10, durationSec: 30 });
+    await render(<AlbumDetailsView album={album()} previews={p} />);
+    expect(screen.getByRole('button', { name: 'Pauza: Come Together' })).toBeTruthy();
+    expect(screen.getByLabelText('Odsłuch: Come Together')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Zatrzymaj odsłuch' }));
+    expect(p.stop).toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pauza' }));
+    expect(p.toggle).toHaveBeenCalledWith(0);
+  });
+
+  test('bez fragmentów (np. offline) – bez przycisków i podpisu', async () => {
+    await render(
+      <AlbumDetailsView album={album()} previews={previews({ status: 'none', available: [false, false] })} />,
+    );
+    expect(screen.queryByText('Fragmenty 30 s z serwisu Deezer')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Posłuchaj fragmentu/ })).toBeNull();
+  });
+
+  test('pasek postępu: stuknięcie lub przeciągnięcie przewija fragment, czytnik ekranu ±5 s', async () => {
+    const p = previews({ current: 0, playing: true, positionSec: 10, durationSec: 30 });
+    await render(<AlbumDetailsView album={album()} previews={p} />);
+    const bar = screen.getByRole('adjustable', { name: 'Postęp fragmentu' });
+    await fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 300, height: 24, x: 0, y: 0 } } });
+    await fireEvent(bar, 'responderGrant', { nativeEvent: { locationX: 150 } });
+    await fireEvent(bar, 'responderMove', { nativeEvent: { locationX: 240 } });
+    await fireEvent(bar, 'responderRelease', { nativeEvent: { locationX: 240 } });
+    expect(p.seek).toHaveBeenCalledTimes(1);
+    expect(p.seek).toHaveBeenCalledWith(24);
+    await fireEvent(bar, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    expect(p.seek).toHaveBeenLastCalledWith(15);
+  });
 });

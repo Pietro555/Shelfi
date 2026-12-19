@@ -111,3 +111,15 @@ test('widok półki: domyślnie Podstawowy, wybór „Półka z grzbietami” za
   });
   expect(screen.getByRole('radio', { name: 'Podstawowy' }).props.accessibilityState).toMatchObject({ checked: false });
 });
+
+test('dźwięki: domyślnie „Tylko skaner”, wybór „Wszystkie” zaznacza się od razu', async () => {
+  const { ui } = setup();
+  await render(ui);
+  expect(screen.getByRole('radio', { name: 'Dźwięki: Tylko skaner' }).props.accessibilityState).toMatchObject({
+    checked: true,
+  });
+  await fireEvent.press(screen.getByRole('radio', { name: 'Dźwięki: Wszystkie' }));
+  expect(screen.getByRole('radio', { name: 'Dźwięki: Wszystkie' }).props.accessibilityState).toMatchObject({
+    checked: true,
+  });
+});

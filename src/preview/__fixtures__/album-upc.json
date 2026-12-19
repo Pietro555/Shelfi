@@ -1,0 +1,38 @@
+{
+  "id": 302127,
+  "title": "Discovery",
+  "upc": "724384960650",
+  "nb_tracks": 3,
+  "artist": { "id": 27, "name": "Daft Punk" },
+  "tracks": {
+    "data": [
+      {
+        "id": 3135553,
+        "readable": true,
+        "title": "One More Time",
+        "title_short": "One More Time",
+        "duration": 320,
+        "preview": "https://cdnt-preview.dzcdn.net/api/1/1/a/b/c/0/one.mp3?hdnea=exp=1",
+        "artist": { "id": 27, "name": "Daft Punk" }
+      },
+      {
+        "id": 3135554,
+        "readable": true,
+        "title": "Aerodynamic (Remastered)",
+        "title_short": "Aerodynamic",
+        "duration": 212,
+        "preview": "https://cdnt-preview.dzcdn.net/api/1/1/a/b/c/0/aero.mp3?hdnea=exp=1",
+        "artist": { "id": 27, "name": "Daft Punk" }
+      },
+      {
+        "id": 3135555,
+        "readable": false,
+        "title": "Digital Love",
+        "title_short": "Digital Love",
+        "duration": 301,
+        "preview": "",
+        "artist": { "id": 27, "name": "Daft Punk" }
+      }
+    ]
+  }
+}

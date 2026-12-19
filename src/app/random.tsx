@@ -11,6 +11,7 @@ import { AlbumCover } from '@/shelf/components/AlbumCover';
 import { Chips } from '@/shelf/components/ShelfToolbar';
 import { listShelf } from '@/shelf/repository';
 import type { ShelfItem } from '@/shelf/types';
+import { playSound } from '@/sound/playSound';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
@@ -92,6 +93,7 @@ export default function RandomScreen() {
           timer.current = null;
           setFrame(null);
           setPicked(final);
+          playSound('ding');
           scale.setValue(0.85);
           Animated.parallel([
             Animated.spring(scale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
@@ -100,7 +102,8 @@ export default function RandomScreen() {
         }, delays[i]);
         return;
       }
-      // Krótkie „tyknięcie” okładki przy każdej zmianie.
+      // Krótkie „tyknięcie” okładki (i dźwięku) przy każdej zmianie.
+      playSound('tick');
       scale.setValue(0.94);
       Animated.timing(scale, { toValue: 1, duration: Math.min(delays[i], 120), useNativeDriver: true }).start();
       timer.current = setTimeout(() => show(i + 1), delays[i]);

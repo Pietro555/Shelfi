@@ -12,6 +12,15 @@ jest.mock('expo-router', () => ({
   router: { dismissTo: jest.fn(), push: jest.fn() },
   Stack: { Screen: () => null },
   useLocalSearchParams: () => mockParams,
+  useFocusEffect: () => {},
+}));
+
+// Odsłuch z Deezera ma własne testy (useTrackPreviews); tu bez sieci i bez odtwarzacza.
+jest.mock('@/preview/services', () => ({
+  previewDeps: {
+    find: async () => null,
+    player: { play() {}, pause() {}, resume() {}, stop() {}, seekTo() {}, subscribe: () => () => {} },
+  },
 }));
 
 let mockParams: { mbid: string; barcode?: string; artist?: string } = { mbid: 'rel' };
