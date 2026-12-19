@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useKeyboardAwareScroll } from '@/keyboard/useKeyboardAwareScroll';
 import { AlbumCover } from '@/shelf/components/AlbumCover';
 import { DISC_COLORS } from '@/disc/discColors';
 import { FORMAT_LABEL } from '@/shelf/albumMeta';
@@ -123,6 +124,8 @@ export function AlbumForm({
   const [errors, setErrors] = useState<Errors>({});
   // Dolny margines na pasek nawigacji systemu, żeby przycisk zapisu nie był zasłonięty.
   const { bottom } = useSafeAreaInsets();
+  // Klawiatura zasłania dół ekranu (Android edge-to-edge): miejsce pod treścią i przewijanie do pola z kursorem.
+  const { scrollRef, keyboardHeight, reveal: onFocus, scrollProps } = useKeyboardAwareScroll();
   const set = <K extends keyof AlbumFormValues>(key: K, value: AlbumFormValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }));
 
@@ -141,7 +144,10 @@ export function AlbumForm({
 
   return (
     <ScrollView
-      contentContainerStyle={[styles.content, { paddingBottom: 16 + bottom }]}
+      testID="album-form"
+      ref={scrollRef}
+      {...scrollProps}
+      contentContainerStyle={[styles.content, { paddingBottom: 16 + Math.max(bottom, keyboardHeight) }]}
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.coverRow}>
@@ -175,8 +181,15 @@ export function AlbumForm({
         </View>
       </View>
 
-      <Field label="Tytuł" value={values.title} onChange={(t) => set('title', t)} error={errors.title} />
       <Field
+        onFocus={onFocus}
+        label="Tytuł"
+        value={values.title}
+        onChange={(t) => set('title', t)}
+        error={errors.title}
+      />
+      <Field
+        onFocus={onFocus}
         label="Artysta"
         value={values.artistName}
         onChange={(t) => set('artistName', t)}
@@ -184,16 +197,23 @@ export function AlbumForm({
         editable={artistEditable}
       />
       <Field
+        onFocus={onFocus}
         label="Rok"
         value={values.year}
         onChange={(t) => set('year', t)}
         error={errors.year}
         keyboardType="number-pad"
       />
-      <Field label="Wytwórnia" value={values.label} onChange={(t) => set('label', t)} />
-      <Field label="Numer katalogowy" value={values.catalogNumber} onChange={(t) => set('catalogNumber', t)} />
-      <Field label="Kraj wydania" value={values.country} onChange={(t) => set('country', t)} />
+      <Field onFocus={onFocus} label="Wytwórnia" value={values.label} onChange={(t) => set('label', t)} />
       <Field
+        onFocus={onFocus}
+        label="Numer katalogowy"
+        value={values.catalogNumber}
+        onChange={(t) => set('catalogNumber', t)}
+      />
+      <Field onFocus={onFocus} label="Kraj wydania" value={values.country} onChange={(t) => set('country', t)} />
+      <Field
+        onFocus={onFocus}
         label="Gatunki (oddziel przecinkami, maks. 3)"
         value={values.genres ?? ''}
         onChange={(t) => set('genres', t)}
@@ -214,9 +234,7 @@ export function AlbumForm({
           </Pressable>
         ))}
       </View>
-      {values.format === 'OTHER' ? (
-        <Text style={styles.hint}>Np. wydanie cyfrowe, kaseta, DVD</Text>
-      ) : null}
+      {values.format === 'OTHER' ? <Text style={styles.hint}>Np. wydanie cyfrowe, kaseta, DVD</Text> : null}
 
       {values.format === 'VINYL' ? (
         <>
@@ -265,6 +283,7 @@ export function AlbumForm({
       ) : null}
 
       <Field
+        onFocus={onFocus}
         label="Utwory (jeden w linii)"
         hint={
           values.format === 'VINYL'
@@ -275,7 +294,7 @@ export function AlbumForm({
         onChange={(t) => set('tracksText', t)}
         multiline
       />
-      <Field label="Notatki" value={values.notes} onChange={(t) => set('notes', t)} multiline />
+      <Field onFocus={onFocus} label="Notatki" value={values.notes} onChange={(t) => set('notes', t)} multiline />
 
       <Pressable style={styles.primary} onPress={submit} accessibilityRole="button">
         <Text style={styles.primaryText}>{submitLabel}</Text>
@@ -293,6 +312,7 @@ function Field(props: {
   multiline?: boolean;
   editable?: boolean;
   keyboardType?: 'default' | 'number-pad';
+  onFocus?: () => void;
 }) {
   const styles = useThemedStyles(makeStyles);
   return (
@@ -305,6 +325,7 @@ function Field(props: {
         multiline={props.multiline}
         editable={props.editable ?? true}
         keyboardType={props.keyboardType ?? 'default'}
+        onFocus={props.onFocus}
         style={[props.multiline && styles.multiline, props.editable === false && styles.readOnly]}
       />
       {props.hint ? <Text style={styles.hint}>{props.hint}</Text> : null}
@@ -320,7 +341,8 @@ const makeStyles = (t: Theme) =>
     coverButtons: { gap: 8 },
     field: { gap: 4 },
     label: { fontWeight: '600' },
-    multiline: { minHeight: 100, textAlignVertical: 'top' },
+    // Limit wysokości: długa lista utworów przewija się wewnątrz pola, a całe pole mieści się nad klawiaturą.
+    multiline: { minHeight: 100, maxHeight: 200, textAlignVertical: 'top' },
     readOnly: { backgroundColor: t.colors.surfaceAlt, color: t.colors.textMuted },
     hint: { color: t.colors.textMuted, fontSize: 12 },
     error: { color: t.colors.danger },

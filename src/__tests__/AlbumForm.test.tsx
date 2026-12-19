@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { DeviceEventEmitter, StyleSheet } from 'react-native';
 
 import { AlbumForm } from '@/add/components/AlbumForm';
 import { AlbumDetailsView } from '@/shelf/components/AlbumDetailsView';
@@ -127,7 +128,9 @@ test('format Inne do wyboru; obroty tylko dla winyla', async () => {
   await fireEvent.press(screen.getByRole('radio', { name: 'Winyl' }));
   await fireEvent.press(screen.getByRole('radio', { name: '45 obr./min' }));
   await fireEvent.press(screen.getByText('Zapisz'));
-  expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ format: 'VINYL', speed: 45, speedGuessed: false }));
+  expect(onSubmit).toHaveBeenLastCalledWith(
+    expect.objectContaining({ format: 'VINYL', speed: 45, speedGuessed: false }),
+  );
 });
 
 test('szacowane obroty: uwaga w formularzu, znika po wyborze', async () => {
@@ -144,4 +147,20 @@ test('szacowane obroty: uwaga w formularzu, znika po wyborze', async () => {
   expect(screen.queryByText(/szacowane/)).toBeNull();
   await fireEvent.press(screen.getByText('Zapisz'));
   expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ speed: 33, speedGuessed: false }));
+});
+
+test('AlbumForm robi miejsce pod treścią na klawiaturę, żeby dało się przewinąć do ostatnich pól', async () => {
+  const padding = () => StyleSheet.flatten(screen.getByTestId('album-form').props.contentContainerStyle).paddingBottom;
+  await render(<AlbumForm onSubmit={jest.fn()} submitLabel="Zapisz" />);
+  expect(padding()).toBe(16);
+  await act(async () => {
+    DeviceEventEmitter.emit('keyboardDidShow', {
+      endCoordinates: { screenX: 0, screenY: 500, width: 400, height: 300 },
+    });
+  });
+  expect(padding()).toBe(16 + 300);
+  await act(async () => {
+    DeviceEventEmitter.emit('keyboardDidHide', null);
+  });
+  expect(padding()).toBe(16);
 });
