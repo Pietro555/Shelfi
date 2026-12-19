@@ -72,3 +72,27 @@ test('świeże pliki bez odwołania (np. pobierane właśnie do podglądu płyty
   });
   expect(report.orphans.uris).toEqual(['file:///covers/cover-stary.jpg', 'file:///covers/cover-bez-daty.jpg']);
 });
+
+test('brakujące pliki: ścieżki lokalne z bazy bez pliku na dysku, każda raz; adresy zdalne pomijane', () => {
+  const report = buildStorageReport({
+    refs: refs({
+      covers: [
+        { path: 'file:///data/covers/cover-1.jpg', clearable: true },
+        { path: 'file:///data/covers/brak-1.jpg', clearable: false },
+      ],
+      discImages: [{ path: 'file:///data/covers/brak-1.jpg', clearable: true }],
+      artistImages: [
+        { path: 'file:///data/covers/brak-2.jpg', clearable: true },
+        { path: 'https://upload.wikimedia.org/a.jpg', clearable: true },
+      ],
+    }),
+    imageFiles: [{ uri: 'file:/data/covers/cover-1.jpg', size: 100 }],
+    backupFiles: [],
+    databaseBytes: 0,
+  });
+
+  expect(report.missing).toEqual({
+    count: 2,
+    paths: ['file:///data/covers/brak-1.jpg', 'file:///data/covers/brak-2.jpg'],
+  });
+});

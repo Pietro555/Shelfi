@@ -6,6 +6,7 @@ import { useEffect, useMemo } from 'react';
 import { useAutoBackup } from '@/autoBackup/useAutoBackup';
 import { useBackupReminder } from '@/backupReminder/useBackupReminder';
 import { DbProvider } from '@/db/DbProvider';
+import { useOrphanCleanup } from '@/storage/useOrphanCleanup';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { useStartupUpdateCheck } from '@/update/useStartupUpdateCheck';
 
@@ -25,6 +26,7 @@ function ThemedStack() {
   useBackupReminder();
   useAutoBackup();
   useStartupUpdateCheck();
+  useOrphanCleanup();
 
   // Tło pod ekranami (np. przy przejściach i klawiaturze) – bez białego błysku w ciemnym motywie.
   useEffect(() => {

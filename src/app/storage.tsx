@@ -5,7 +5,7 @@ import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useDb } from '@/db/DbProvider';
 import { databaseBytes } from '@/storage/databaseSize';
 import { formatBytes } from '@/storage/formatBytes';
-import { clearImages, listImageRefs, type ImageKind } from '@/storage/imageRefs';
+import { clearImages, clearMissingImages, listImageRefs, type ImageKind } from '@/storage/imageRefs';
 import { availableBytes, deleteFiles, listBackupFiles, listImageFiles } from '@/storage/storageFiles';
 import { buildStorageReport, type StorageReport } from '@/storage/storageReport';
 import type { Theme } from '@/theme/themes';
@@ -50,7 +50,7 @@ function loadReport(db: ReturnType<typeof useDb>): StorageReport {
   });
 }
 
-type Action = ImageKind | 'orphans' | 'backups';
+type Action = ImageKind | 'orphans' | 'backups' | 'missing';
 
 const details = (count: number, bytes: number) => `${formatBytes(bytes)} · plików: ${count}`;
 
@@ -135,6 +135,30 @@ export default function StorageScreen() {
     setMessage({ action, text: `Usunięto. Zwolniono ${freed(before)}.` });
   };
 
+  const repairMissing = () => {
+    const current = refresh();
+    if (!current) return;
+    clearMissingImages(db, current.missing.paths);
+    refresh();
+    setMessage({
+      action: 'missing',
+      text:
+        `Naprawiono: ${current.missing.count}. Okładki płyt z MusicBrainz pobierzesz ponownie ` +
+        'w Ustawienia → „Uzupełnij dane płyt”.',
+    });
+  };
+
+  const confirmRepair = () =>
+    Alert.alert(
+      'Naprawić brakujące pliki?',
+      `Wpisy bez pliku: ${report.missing.count}. Zamiast pustego miejsca płyta pokaże zastępczy kafelek, ` +
+        'a okładki i zdjęcia z MusicBrainz pobierzesz ponownie w „Uzupełnij dane płyt” (wymaga internetu).',
+      [
+        { text: 'Anuluj', style: 'cancel' },
+        { text: 'Napraw', onPress: repairMissing },
+      ],
+    );
+
   return (
     <ScrollView contentContainerStyle={[styles.content, bottomPadding]}>
       <View style={styles.card}>
@@ -179,6 +203,24 @@ export default function StorageScreen() {
         />
         <ActionMessage text={textFor(message, 'orphans')} />
       </View>
+
+      {report.missing.count > 0 || message?.action === 'missing' ? (
+        <View style={styles.card}>
+          <Text style={styles.section}>Brakujące pliki</Text>
+          <Text style={styles.size}>Wpisy bez pliku: {report.missing.count}</Text>
+          <Text style={styles.text}>
+            Płyty i artyści, których obraz zniknął z telefonu. Na półce widać wtedy puste miejsce zamiast okładki.
+          </Text>
+          <Button
+            label="Napraw"
+            icon="build-outline"
+            accessibilityLabel="Napraw: Brakujące pliki"
+            disabled={report.missing.count === 0}
+            onPress={confirmRepair}
+          />
+          <ActionMessage text={textFor(message, 'missing')} />
+        </View>
+      ) : null}
 
       <View style={styles.card}>
         <Text style={styles.section}>Pliki kopii do udostępnienia</Text>

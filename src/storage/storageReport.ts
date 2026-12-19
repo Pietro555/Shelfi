@@ -32,6 +32,8 @@ export interface StorageReport extends Record<ImageKind, CategoryUsage> {
   orphans: FileGroup;
   /** Pliki kopii do udostępnienia w plikach tymczasowych. */
   backups: FileGroup;
+  /** Ścieżki lokalne zapisane w bazie, których pliku nie ma na dysku (pusta okładka na półce). */
+  missing: { count: number; paths: string[] };
   databaseBytes: number;
   totalBytes: number;
 }
@@ -88,11 +90,19 @@ export function buildStorageReport(input: {
     ),
   );
   const backups = group(input.backupFiles);
+  const missingPaths = [
+    ...new Set(
+      IMAGE_KINDS.flatMap((k) => input.refs[k].map((r) => r.path)).filter(
+        (path) => path.startsWith('file:') && !sizes.has(fileName(path)),
+      ),
+    ),
+  ];
   const imagesBytes = IMAGE_KINDS.reduce((s, k) => s + categories[k].bytes, 0);
   return {
     ...categories,
     orphans,
     backups,
+    missing: { count: missingPaths.length, paths: missingPaths },
     databaseBytes: input.databaseBytes,
     totalBytes: imagesBytes + orphans.bytes + backups.bytes + input.databaseBytes,
   };
