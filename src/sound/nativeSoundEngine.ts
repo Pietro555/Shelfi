@@ -16,6 +16,8 @@ const FILES: Record<SoundName, () => number> = {
 
 /** Dźwięki interfejsu są ciche – mają towarzyszyć, nie zaskakiwać. */
 const VOLUME = 0.6;
+/** Szelest koperty gra przy każdym wejściu w płytę, więc jest wyraźnie cichszy (po teście Seby). */
+const VOLUMES: Partial<Record<SoundName, number>> = { sleeveCd: 0.25, sleeveVinyl: 0.25 };
 
 const players = new Map<SoundName, AudioPlayer>();
 
@@ -26,7 +28,7 @@ function player(name: SoundName): AudioPlayer {
     const { createAudioPlayer } = require('expo-audio') as typeof import('expo-audio');
     void ensureUiAudioMode();
     p = createAudioPlayer(FILES[name]());
-    p.volume = VOLUME;
+    p.volume = VOLUMES[name] ?? VOLUME;
     players.set(name, p);
   }
   return p;
