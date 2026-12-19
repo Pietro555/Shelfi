@@ -93,3 +93,25 @@ test('nieużywane pliki usuwa od razu', async () => {
   expect(files.images.map((f) => f.uri)).not.toContain('file:///covers/artist-stary.jpg');
   expect(screen.getByText('Usunięto. Zwolniono 512 KB.')).toBeOnTheScreen();
 });
+
+test('brakujące pliki: karta tylko przy braku, naprawa po zgodzie czyści ścieżki w bazie', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  alert.mockClear();
+  files.images = [];
+  await render(<StorageScreen />);
+  expect(screen.getByText('Brakujące pliki')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByLabelText('Napraw: Brakujące pliki'));
+
+  expect(alert).toHaveBeenCalledWith('Naprawić brakujące pliki?', expect.any(String), expect.any(Array));
+  const buttons = alert.mock.calls.at(-1)![2]!;
+  await act(() => buttons.find((b) => b.text === 'Napraw')!.onPress!());
+
+  expect(listImageRefs(useDb()).covers).toEqual([]);
+  expect(screen.getByText(/Naprawiono: 1/)).toBeOnTheScreen();
+  expect(screen.getByLabelText('Napraw: Brakujące pliki')).toBeDisabled();
+});
+
+test('bez brakujących plików karty nie ma', async () => {
+  await render(<StorageScreen />);
+  expect(screen.queryByText('Brakujące pliki')).toBeNull();
+});

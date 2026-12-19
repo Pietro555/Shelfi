@@ -1,4 +1,4 @@
-import { and, isNotNull } from 'drizzle-orm';
+import { and, inArray, isNotNull } from 'drizzle-orm';
 
 import { albums, artists } from '@/db/schema';
 import type { ShelfDb } from '@/db/types';
@@ -73,4 +73,25 @@ export function clearImages(db: ShelfDb, kind: ImageKind): string[] {
       .map((r) => r.path),
   );
   return [...new Set(cleared)].filter((p) => p.startsWith('file:') && !stillUsed.has(p));
+}
+
+/**
+ * Czyści w bazie ścieżki plików, których nie ma na dysku (wszystkie kategorie, także płyty ręczne – pliku i tak
+ * już nie ma). Płyty z MusicBrainz dostaną obraz ponownie w „Uzupełnij dane płyt”. Nie zmienia `updated_at`.
+ * Zwraca liczbę zmienionych pól.
+ */
+export function clearMissingImages(db: ShelfDb, paths: string[]): number {
+  if (paths.length === 0) return 0;
+  return db.transaction((tx): number => {
+    const covers = tx.update(albums).set({ coverPath: null }).where(inArray(albums.coverPath, paths)).run();
+    const discs = tx.update(albums).set({ discImagePath: null }).where(inArray(albums.discImagePath, paths)).run();
+    const people = tx.update(artists).set({ imagePath: null }).where(inArray(artists.imagePath, paths)).run();
+    return changes(covers) + changes(discs) + changes(people);
+  });
+}
+
+/** Liczba zmienionych wierszy: better-sqlite3 (`changes`) i expo-sqlite (`changes`) mają to samo pole. */
+function changes(result: unknown): number {
+  const n = (result as { changes?: number } | null)?.changes;
+  return typeof n === 'number' ? n : 0;
 }
