@@ -4,6 +4,8 @@ import { Alert, StyleSheet, View } from 'react-native';
 
 import { deleteCoverFile } from '@/covers/coverFiles';
 import { useDb } from '@/db/DbProvider';
+import { previewDeps } from '@/preview/services';
+import { useTrackPreviews } from '@/preview/useTrackPreviews';
 import { AlbumDetailsView } from '@/shelf/components/AlbumDetailsView';
 import { deleteAlbum, getAlbum, setFavorite } from '@/shelf/repository';
 import type { AlbumDetails } from '@/shelf/types';
@@ -18,8 +20,16 @@ export default function AlbumScreen() {
   const db = useDb();
   const [album, setAlbum] = useState<AlbumDetails | null | undefined>(undefined);
 
-  // Odświeżenie po powrocie z edycji.
-  useFocusEffect(useCallback(() => setAlbum(getAlbum(db, id)), [db, id]));
+  const previews = useTrackPreviews(album, previewDeps);
+  const stopPreview = previews.stop;
+
+  // Odświeżenie po powrocie z edycji; odsłuch milknie, gdy ekran płyty przestaje być widoczny.
+  useFocusEffect(
+    useCallback(() => {
+      setAlbum(getAlbum(db, id));
+      return stopPreview;
+    }, [db, id, stopPreview]),
+  );
 
   if (album === undefined) {
     return null;
@@ -65,6 +75,7 @@ export default function AlbumScreen() {
       />
       <AlbumDetailsView
         album={album}
+        previews={previews}
         onDelete={confirmDelete}
         onToggleFavorite={(favorite) => {
           setFavorite(db, album.id, favorite);

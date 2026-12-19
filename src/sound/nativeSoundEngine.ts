@@ -1,6 +1,6 @@
 import type { AudioPlayer } from 'expo-audio';
 
-import { setSharedAudioMode } from './audioMode';
+import { ensureUiAudioMode } from './audioMode';
 import type { SoundName } from './sounds';
 
 // Pliki dźwięków i moduł natywny ładowane dopiero przy pierwszym dźwięku.
@@ -24,7 +24,7 @@ function player(name: SoundName): AudioPlayer {
   if (!p) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- leniwe ładowanie modułu natywnego
     const { createAudioPlayer } = require('expo-audio') as typeof import('expo-audio');
-    void setSharedAudioMode('ui');
+    void ensureUiAudioMode();
     p = createAudioPlayer(FILES[name]());
     p.volume = VOLUME;
     players.set(name, p);

@@ -21,3 +21,8 @@ export async function setSharedAudioMode(use: AudioUse): Promise<void> {
     current = null;
   }
 }
+
+/** Tryb dla dźwięków interfejsu, o ile odsłuch fragmentu nie przejął już dźwięku. */
+export function ensureUiAudioMode(): Promise<void> {
+  return current === null ? setSharedAudioMode('ui') : Promise.resolve();
+}

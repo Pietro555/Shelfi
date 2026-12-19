@@ -1,0 +1,7 @@
+{
+  "data": [
+    { "id": 111, "title": "Discovery (Live)", "artist": { "id": 99, "name": "Tribute Band" } },
+    { "id": 302127, "title": "Discovery", "artist": { "id": 27, "name": "Daft Punk" } }
+  ],
+  "total": 2
+}
