@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -13,6 +13,8 @@ import { ActionMessage } from '@/ui/ActionMessage';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { useBottomPadding } from '@/ui/useBottomPadding';
+import { defaultKvStore } from '@/settings/kvStore';
+import { forgetWhatsNewSeen } from '@/whatsNew/whatsNewState';
 
 const BATCH = 500;
 
@@ -24,6 +26,7 @@ export default function DevToolsScreen() {
   const [count, setCount] = useState(() => countTestData(db));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [whatsNewMessage, setWhatsNewMessage] = useState<string | null>(null);
   const [results, setResults] = useState<Measurement[] | null>(null);
 
   if (!__DEV__) return <Redirect href="/" />;
@@ -85,6 +88,26 @@ export default function DevToolsScreen() {
             {r.label}: {Math.round(r.ms)} ms{r.detail ? ` (${r.detail})` : ''}
           </Text>
         ))}
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.section}>Co nowego</Text>
+        <Text style={styles.text}>
+          Ekran pokazuje opis wersji z GitHub Releases. „Symuluj aktualizację” sprawia, że po ponownym uruchomieniu
+          aplikacji (przy niepustej półce) okno otworzy się samo, jak po aktualizacji.
+        </Text>
+        <Button label="Pokaż Co nowego" icon="sparkles-outline" onPress={() => router.push('/whats-new')} />
+        <Button
+          label="Symuluj aktualizację"
+          icon="refresh"
+          variant="secondary"
+          onPress={() => {
+            const store = defaultKvStore();
+            if (store) forgetWhatsNewSeen(store);
+            setWhatsNewMessage('Zamknij i otwórz aplikację ponownie.');
+          }}
+        />
+        <ActionMessage text={whatsNewMessage} />
       </View>
     </ScrollView>
   );

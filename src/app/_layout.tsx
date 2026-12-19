@@ -9,6 +9,7 @@ import { DbProvider } from '@/db/DbProvider';
 import { useOrphanCleanup } from '@/storage/useOrphanCleanup';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { useStartupUpdateCheck } from '@/update/useStartupUpdateCheck';
+import { useWhatsNewOnStart } from '@/whatsNew/useWhatsNewOnStart';
 
 export default function RootLayout() {
   return (
@@ -27,6 +28,7 @@ function ThemedStack() {
   useAutoBackup();
   useStartupUpdateCheck();
   useOrphanCleanup();
+  useWhatsNewOnStart();
 
   // Tło pod ekranami (np. przy przejściach i klawiaturze) – bez białego błysku w ciemnym motywie.
   useEffect(() => {
@@ -76,6 +78,7 @@ function ThemedStack() {
         <Stack.Screen name="storage" options={{ title: 'Pamięć' }} />
         <Stack.Screen name="dev" options={{ title: 'Narzędzia deweloperskie' }} />
         <Stack.Screen name="artist/[name]" options={{ title: 'Artysta' }} />
+        <Stack.Screen name="whats-new" options={{ title: 'Co nowego', presentation: 'modal' }} />
       </Stack>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
     </NavigationThemeProvider>

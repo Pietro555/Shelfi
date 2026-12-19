@@ -12,6 +12,8 @@ Expo SDK 58 + React Native + TypeScript (strict), Expo Router, Jest (`jest-expo`
 `expo-camera` (skaner kodów, ekran `src/app/add/scan.tsx`; logika odczytów w `src/barcode/scanGate.ts`).
 Aktualizacje: `src/update/` sprawdza GitHub Releases (`releases/latest`, raz na dobę), w APK pobiera plik i otwiera
 instalator (`expo-intent-launcher`, `REQUEST_INSTALL_PACKAGES`), w Expo Go linkuje APK; wymaga publicznego repo.
+„Co nowego” po aktualizacji: `src/whatsNew/` (opisy z GitHub Releases, własny mini-parser Markdown, ekran
+`src/app/whats-new.tsx`, klucz `shelfi.whatsNew.seen`); opisy wydań pisz w tym samym układzie (`##`, punkty `- `).
 APK budowany tylko dla `arm64-v8a`. Wibracja przy skanie: `src/barcode/scanFeedback.ts` (`expo-haptics`).
 Dźwięki interfejsu: `src/sound/` (`expo-audio`, próbki z `scripts/generate-sounds.js` w `assets/sounds/`, ustawienie
 `shelfi.sounds`); odsłuch 30 s: `src/preview/` (Deezer API bez klucza, linki fragmentów wygasają – nie zapisywać).
