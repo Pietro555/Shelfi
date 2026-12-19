@@ -71,3 +71,18 @@ test('format Inne: sama okładka, bez płyty (chyba że jest zdjęcie płyty)', 
   await renderWith(false, { format: 'OTHER', discImagePath: 'file:///d.jpg' });
   expect(screen.getByTestId('disc-photo')).toBeOnTheScreen();
 });
+
+test('dźwięk przy wysunięciu: igła dla winyla, klik pudełka dla CD, cisza dla „Inne”', async () => {
+  jest.useFakeTimers();
+  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+  const sound = jest.fn();
+  for (const format of ['VINYL', 'CD', 'OTHER'] as const) {
+    const view = await render(<CoverWithDisc album={album({ format })} size={200} sound={sound} />);
+    await act(async () => {
+      jest.advanceTimersByTime(200);
+    });
+    await view.unmount();
+  }
+  jest.useRealTimers();
+  expect(sound.mock.calls).toEqual([['vinylNeedle'], ['cdOpen']]);
+});

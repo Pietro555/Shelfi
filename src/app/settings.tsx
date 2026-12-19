@@ -10,6 +10,8 @@ import { ReminderSettingsCard } from '@/backupReminder/ReminderSettingsCard';
 import { reminderStore } from '@/backupReminder/reminderStore';
 import { useDb } from '@/db/DbProvider';
 import { SHELF_STYLE_LABELS, type ShelfStyle, useShelfStyle } from '@/shelf/shelfStyle';
+import { useSoundLevel } from '@/sound/soundLevel';
+import { SOUND_LEVEL_HINTS, SOUND_LEVEL_LABELS, SOUND_LEVELS, type SoundLevel } from '@/sound/sounds';
 import { useTheme, useThemeChoice } from '@/theme/ThemeProvider';
 import { THEME_LABELS, THEMES, type Theme, type ThemeChoice } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
@@ -68,7 +70,13 @@ const SHELF_STYLES: { value: ShelfStyle; icon: React.ComponentProps<typeof Ionic
   { value: 'spines', icon: 'library-outline', hint: 'Grzbiety płyt na deskach' },
 ];
 
-/** Ustawienia: motyw, widok półki, kopia zapasowa, statystyki, pamięć, przypomnienie o kopii, wersja aplikacji i aktualizacje. */
+const SOUND_ICONS: Record<SoundLevel, React.ComponentProps<typeof Ionicons>['name']> = {
+  off: 'volume-mute-outline',
+  scanner: 'barcode-outline',
+  all: 'volume-high-outline',
+};
+
+/** Ustawienia: motyw, widok półki, dźwięki, kopia zapasowa, statystyki, pamięć, przypomnienie o kopii, wersja aplikacji i aktualizacje. */
 export default function SettingsScreen() {
   const theme = useTheme();
   const [choice, setChoice] = useThemeChoice();
@@ -77,6 +85,7 @@ export default function SettingsScreen() {
   const db = useDb();
   const store = useMemo(() => (Platform.OS === 'web' ? null : reminderStore()), []);
   const [shelfStyle, setShelfStyle] = useShelfStyle();
+  const [soundLevel, setSoundLevel] = useSoundLevel();
 
   return (
     <ScrollView contentContainerStyle={[styles.content, bottomPadding]}>
@@ -119,6 +128,31 @@ export default function SettingsScreen() {
               <View style={styles.labelBox}>
                 <Text style={styles.labelText}>{SHELF_STYLE_LABELS[value]}</Text>
                 <Text style={styles.hint}>{hint}</Text>
+              </View>
+              {selected ? <Ionicons name="checkmark" size={22} color={theme.colors.accent} /> : null}
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <Text style={styles.section}>Dźwięki</Text>
+      <View style={styles.card} accessibilityRole="radiogroup">
+        {SOUND_LEVELS.map((value, i) => {
+          const selected = value === soundLevel;
+          return (
+            <Pressable
+              key={value}
+              style={[styles.row, i > 0 && styles.divider]}
+              onPress={() => setSoundLevel(value)}
+              accessibilityRole="radio"
+              accessibilityLabel={`Dźwięki: ${SOUND_LEVEL_LABELS[value]}`}
+              accessibilityHint={SOUND_LEVEL_HINTS[value]}
+              accessibilityState={{ checked: selected }}
+            >
+              <Ionicons name={SOUND_ICONS[value]} size={22} color={theme.colors.accent} />
+              <View style={styles.labelBox}>
+                <Text style={styles.labelText}>{SOUND_LEVEL_LABELS[value]}</Text>
+                <Text style={styles.hint}>{SOUND_LEVEL_HINTS[value]}</Text>
               </View>
               {selected ? <Ionicons name="checkmark" size={22} color={theme.colors.accent} /> : null}
             </Pressable>

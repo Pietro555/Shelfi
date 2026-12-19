@@ -8,6 +8,7 @@ import { withCoverFile } from '@/covers/withCoverFile';
 import { useDb } from '@/db/DbProvider';
 import { batchStore } from '@/batch/batchStore';
 import { addAlbum, getAlbum } from '@/shelf/repository';
+import { playSound } from '@/sound/playSound';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Text } from '@/ui/Text';
@@ -39,6 +40,7 @@ export default function ManualAddScreen() {
             Alert.alert('Nie udało się dodać płyty', e instanceof Error ? e.message : String(e));
             return;
           }
+          playSound('added');
           if (batchItem) {
             const saved = getAlbum(db, id);
             batchStore.set(batchItem, {

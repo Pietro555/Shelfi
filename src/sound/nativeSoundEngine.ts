@@ -1,0 +1,43 @@
+import type { AudioPlayer } from 'expo-audio';
+
+import { setSharedAudioMode } from './audioMode';
+import type { SoundName } from './sounds';
+
+// Pliki dźwięków i moduł natywny ładowane dopiero przy pierwszym dźwięku.
+const FILES: Record<SoundName, () => number> = {
+  scan: () => require('../../assets/sounds/scan.wav'),
+  scanDuplicate: () => require('../../assets/sounds/scanDuplicate.wav'),
+  added: () => require('../../assets/sounds/added.wav'),
+  cdOpen: () => require('../../assets/sounds/cdOpen.wav'),
+  vinylNeedle: () => require('../../assets/sounds/vinylNeedle.wav'),
+  tick: () => require('../../assets/sounds/tick.wav'),
+  ding: () => require('../../assets/sounds/ding.wav'),
+};
+
+/** Dźwięki interfejsu są ciche – mają towarzyszyć, nie zaskakiwać. */
+const VOLUME = 0.6;
+
+const players = new Map<SoundName, AudioPlayer>();
+
+function player(name: SoundName): AudioPlayer {
+  let p = players.get(name);
+  if (!p) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- leniwe ładowanie modułu natywnego
+    const { createAudioPlayer } = require('expo-audio') as typeof import('expo-audio');
+    void setSharedAudioMode('ui');
+    p = createAudioPlayer(FILES[name]());
+    p.volume = VOLUME;
+    players.set(name, p);
+  }
+  return p;
+}
+
+/** Krótkie dźwięki przez `expo-audio`: jeden odtwarzacz na dźwięk, tworzony przy pierwszym użyciu. */
+export const nativeSoundEngine = {
+  play(name: SoundName) {
+    const p = player(name);
+    // Ten sam dźwięk szybko po sobie (tykanie losowania) zaczyna od początku.
+    void p.seekTo(0).catch(() => {});
+    p.play();
+  },
+};

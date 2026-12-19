@@ -13,6 +13,7 @@ import { NetworkError } from '@/musicbrainz/client';
 import { AlbumDetailsView } from '@/shelf/components/AlbumDetailsView';
 import { addAlbum } from '@/shelf/repository';
 import { DuplicateAlbumError, type AlbumDetails, type NewAlbum } from '@/shelf/types';
+import { playSound } from '@/sound/playSound';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Button } from '@/ui/Button';
@@ -78,6 +79,7 @@ export default function ReleasePreviewScreen() {
     try {
       addAlbum(db, withScannedBarcode(complete, barcode), Date.now(), deleteCoverFile);
       markAdded();
+      playSound('added');
       if (artist) {
         router.dismissTo({ pathname: '/artist/[name]', params: { name: artist } });
       } else {
