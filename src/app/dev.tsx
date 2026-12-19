@@ -1,0 +1,107 @@
+import { Redirect } from 'expo-router';
+import { useState } from 'react';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+
+import { deleteCoverFile } from '@/covers/coverFiles';
+import { useDb } from '@/db/DbProvider';
+import { measureShelf, type Measurement } from '@/devTools/measure';
+import { createTestCovers } from '@/devTools/testCovers';
+import { addTestData, countTestData, removeTestData } from '@/devTools/testData';
+import type { Theme } from '@/theme/themes';
+import { useThemedStyles } from '@/theme/useThemedStyles';
+import { ActionMessage } from '@/ui/ActionMessage';
+import { Button } from '@/ui/Button';
+import { Text } from '@/ui/Text';
+import { useBottomPadding } from '@/ui/useBottomPadding';
+
+const BATCH = 500;
+
+/** Narzędzia deweloperskie (tylko Expo Go / `__DEV__`): dane testowe i pomiar wydajności. */
+export default function DevToolsScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const bottomPadding = useBottomPadding(16);
+  const db = useDb();
+  const [count, setCount] = useState(() => countTestData(db));
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [results, setResults] = useState<Measurement[] | null>(null);
+
+  if (!__DEV__) return <Redirect href="/" />;
+
+  const add = async () => {
+    setBusy(true);
+    setMessage('Tworzę okładki i płyty…');
+    const started = Date.now();
+    try {
+      let covers: string[] = [];
+      let coverError = '';
+      try {
+        if (Platform.OS !== 'web') covers = await createTestCovers(BATCH);
+      } catch (e) {
+        coverError = ` Bez okładek: ${e instanceof Error ? e.message : String(e)}`;
+      }
+      addTestData(db, BATCH, (i) => covers[i] ?? null);
+      setCount(countTestData(db));
+      setMessage(`Dodano ${BATCH} płyt testowych w ${((Date.now() - started) / 1000).toFixed(1)} s.${coverError}`);
+    } catch (e) {
+      setMessage(`Nie udało się: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = () => {
+    const files = removeTestData(db);
+    files.forEach(deleteCoverFile);
+    setCount(countTestData(db));
+    setMessage(`Usunięto płyty testowe (plików: ${files.length}).`);
+  };
+
+  return (
+    <ScrollView contentContainerStyle={[styles.content, bottomPadding]}>
+      <View style={styles.card}>
+        <Text style={styles.section}>Dane testowe</Text>
+        <Text style={styles.text}>
+          Płyty testowe na półce: {count}. Mają okładki 500×500 i 8–14 utworów. Rozpoznawane po mbid „test-”,
+          więc usunięcie nie rusza Twoich płyt. Widoczne tylko w Expo Go.
+        </Text>
+        <Button label={`Dodaj ${BATCH} płyt testowych`} icon="add" disabled={busy} onPress={() => void add()} />
+        <Button
+          label="Usuń dane testowe"
+          icon="trash-outline"
+          variant="danger"
+          disabled={busy || count === 0}
+          onPress={remove}
+        />
+        <ActionMessage text={message} />
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.section}>Pomiar</Text>
+        <Text style={styles.text}>Czasy najcięższych operacji na tym telefonie (w Expo Go wolniej niż w APK).</Text>
+        <Button label="Zmierz" icon="speedometer-outline" disabled={busy} onPress={() => setResults(measureShelf(db))} />
+        {results?.map((r) => (
+          <Text key={r.label} style={styles.result}>
+            {r.label}: {Math.round(r.ms)} ms{r.detail ? ` (${r.detail})` : ''}
+          </Text>
+        ))}
+      </View>
+    </ScrollView>
+  );
+}
+
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    content: { padding: 16, gap: 12 },
+    card: {
+      backgroundColor: t.colors.surface,
+      borderRadius: t.radius.l,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      padding: 16,
+      gap: 8,
+    },
+    section: { fontSize: 17, fontWeight: '700' },
+    text: { color: t.colors.textMuted, lineHeight: 20 },
+    result: { fontSize: 15, fontVariant: ['tabular-nums'] },
+  });

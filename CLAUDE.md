@@ -15,6 +15,10 @@ instalator (`expo-intent-launcher`, `REQUEST_INSTALL_PACKAGES`), w Expo Go linku
 APK budowany tylko dla `arm64-v8a`. Wibracja przy skanie: `src/barcode/scanFeedback.ts` (`expo-haptics`).
 Kolor grzbietu z okładki: `src/spineColor/` (`expo-image-manipulator` 24×24 + `jpeg-js`, liczony w tle, kolumna `spine_color`).
 Aparatu nie da się przetestować w chmurze ani na web: skaner sprawdza się na telefonie w Expo Go.
+Narzędzia deweloperskie (tylko `__DEV__`, czyli Expo Go): Ustawienia → „Narzędzia deweloperskie” (`src/app/dev.tsx`,
+`src/devTools/`): 500 płyt testowych z okładkami (mbid `test-…`, usuwane jednym przyciskiem) i pomiar czasów na telefonie.
+Pliki obrazów: nieużywane sprząta `src/storage/orphanCleanup.ts` raz na dobę po starcie; w SDK 58 `File.copy`/`write`
+są asynchroniczne, w kodzie synchronicznym używaj `copySync`/`writeSync`.
 
 ## Polecenia
 

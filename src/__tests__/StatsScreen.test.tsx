@@ -17,7 +17,8 @@ jest.mock('@/db/DbProvider', () => {
 
 test('pokazuje liczbę płyt, podział na formaty, artystów i dekady', async () => {
   await render(<StatsScreen />);
-  expect(screen.getByText('Płyty')).toBeOnTheScreen();
+  // liczone po pierwszym rysunku
+  expect(await screen.findByText('Płyty')).toBeOnTheScreen();
   expect(screen.getByText('Najczęstsi artyści')).toBeOnTheScreen();
   expect(screen.getByText('Dekady')).toBeOnTheScreen();
   expect(screen.getByText('lata 70.')).toBeOnTheScreen();
@@ -26,7 +27,7 @@ test('pokazuje liczbę płyt, podział na formaty, artystów i dekady', async ()
 
 test('pokazuje gatunki, wytwórnie i przyrost kolekcji z bieżącym miesiącem', async () => {
   await render(<StatsScreen />);
-  expect(screen.getByText('Gatunki')).toBeOnTheScreen();
+  expect(await screen.findByText('Gatunki')).toBeOnTheScreen();
   expect(screen.getByText('progressive rock')).toBeOnTheScreen();
   expect(screen.getByText('Wytwórnie')).toBeOnTheScreen();
   expect(screen.getByText('Harvest')).toBeOnTheScreen();

@@ -118,6 +118,14 @@ function prepare(item: ShelfItem): Prepared {
   return p;
 }
 
+/**
+ * Przygotowuje teksty do szukania z góry (np. chwilę po wczytaniu półki), żeby pierwsza litera
+ * w wyszukiwarce nie czekała na przetworzenie tytułów wszystkich utworów.
+ */
+export function warmUpSearch(items: ShelfItem[]): void {
+  for (const item of items) prepare(item);
+}
+
 /** Dopasowanie do słów zapytania: `album` (tytuł/artysta), nazwa utworu albo `null`. */
 function matchQuery(p: Prepared, words: string[]): 'album' | string | null {
   const rest = words.filter((w) => !p.album.includes(w));

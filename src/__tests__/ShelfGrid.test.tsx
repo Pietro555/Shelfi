@@ -38,3 +38,25 @@ test('AlbumCover z okładką pokazuje obraz', async () => {
   await render(<AlbumCover title="Abbey Road" coverPath="file:///cover.jpg" size={100} />);
   expect(screen.getByTestId('album-cover-image')).toBeOnTheScreen();
 });
+
+test('ShelfGrid nie rysuje kafelków od nowa przy nowej funkcji onPress; dotknięcie woła najnowszą', async () => {
+  const meta = jest.requireActual('@/shelf/albumMeta');
+  const spy = jest.spyOn(meta, 'artistYear');
+  const second = { ...item, id: 'a2', title: 'Let It Be', year: 1970 };
+  const first = jest.fn();
+  await render(<ShelfGrid items={[item, second]} onPress={first} />);
+  const afterFirst = spy.mock.calls.length;
+  expect(afterFirst).toBe(2);
+
+  const latest = jest.fn();
+  await screen.rerender(<ShelfGrid items={[item, second]} onPress={latest} />);
+  expect(spy.mock.calls.length).toBe(afterFirst);
+
+  await screen.rerender(<ShelfGrid items={[item, second]} onPress={latest} selected={new Set(['a2'])} />);
+  expect(spy.mock.calls.length).toBe(afterFirst + 1);
+
+  await fireEvent.press(screen.getAllByText('Abbey Road')[0]);
+  expect(latest).toHaveBeenCalledWith('a1');
+  expect(first).not.toHaveBeenCalled();
+  spy.mockRestore();
+});

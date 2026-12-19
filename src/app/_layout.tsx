@@ -74,6 +74,7 @@ function ThemedStack() {
         <Stack.Screen name="random" options={{ title: 'Czego dziś posłuchać?' }} />
         <Stack.Screen name="stats" options={{ title: 'Statystyki' }} />
         <Stack.Screen name="storage" options={{ title: 'Pamięć' }} />
+        <Stack.Screen name="dev" options={{ title: 'Narzędzia deweloperskie' }} />
         <Stack.Screen name="artist/[name]" options={{ title: 'Artysta' }} />
       </Stack>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />

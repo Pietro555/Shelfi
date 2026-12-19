@@ -55,3 +55,11 @@ pokaże, że powyższe nie wystarcza. Nie ruszam szczegółów płyty, skanera a
 TDD dla logiki (sprzątanie, brakujące pliki, generator i usuwanie danych testowych, statystyki bez utworów).
 Test wydajności w Jest na 2000 płyt z progiem czasu jako bezpiecznik przed regresją. Płynność przewijania
 sprawdza Seba w Expo Go na 500 płytach testowych.
+
+## Wykonanie (2026-12-19)
+
+- A: PR 41 (sprzątanie, brakujące pliki). Przy okazji: `saveCoverFromDevice` wołało asynchroniczne w SDK 58
+  `File.copy` bez czekania – teraz `copySync` (trafiło do PR B, bo PR 41 scalono wcześniej).
+- B: `resizeMethod` pominięte – domyślne `auto` na Androidzie już zmniejsza JPEG większe od widoku.
+  `removeClippedSubviews` jest domyślnie włączone na Androidzie. Odczyt półki: proste zapytania bez składania
+  są w Node ~2x szybsze od relacyjnego (13 vs 27 ms na 1000 płyt) – zmiana czeka na pomiar na telefonie.
