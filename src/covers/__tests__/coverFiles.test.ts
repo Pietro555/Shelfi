@@ -1,8 +1,9 @@
 import { USER_AGENT } from '@/musicbrainz/client';
-import { deleteCoverFile, downloadCoverFile } from '../coverFiles';
+import { deleteCoverFile, downloadCoverFile, saveCoverFromDevice } from '../coverFiles';
 
 const mockDownload = jest.fn();
 const mockDeleted: string[] = [];
+const mockCopied: string[] = [];
 jest.mock('expo-file-system', () => {
   class Directory {
     uri: string;
@@ -22,6 +23,13 @@ jest.mock('expo-file-system', () => {
     }
     delete() {
       mockDeleted.push(this.uri);
+    }
+    /** Jak w SDK 58: `copy` asynchroniczne, plik powstaje dopiero później. */
+    copy() {
+      return new Promise(() => {});
+    }
+    copySync(target: { uri: string }) {
+      mockCopied.push(target.uri);
     }
     static downloadFileAsync = (...args: unknown[]) => mockDownload(...args);
   }
@@ -47,4 +55,10 @@ test('deleteCoverFile kasuje lokalny plik, pomija pustą ścieżkę i adres zdal
   deleteCoverFile(null);
   deleteCoverFile('https://x/y.jpg');
   expect(mockDeleted).toEqual(['file:///doc/covers/a.jpg']);
+});
+
+test('saveCoverFromDevice zwraca ścieżkę dopiero po skopiowaniu pliku', () => {
+  const path = saveCoverFromDevice('file:///picker/zdjecie.jpg');
+  expect(mockCopied).toEqual([path]);
+  expect(path).toMatch(/^file:\/\/\/doc\/covers\/cover-.*\.jpg$/);
 });

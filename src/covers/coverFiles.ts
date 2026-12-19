@@ -64,7 +64,8 @@ export function saveCoverFromDevice(uri: string): string {
   }
   const source = new File(uri);
   const target = new File(coversDir(), `cover-${newId()}.jpg`);
-  source.copy(target);
+  // W SDK 58 `copy` jest asynchroniczne – bez czekania ścieżka trafiała do bazy, zanim plik powstał.
+  source.copySync(target);
   return target.uri;
 }
 
