@@ -1,5 +1,5 @@
 /** Dźwięki interfejsu (pliki w `assets/sounds/`, generowane przez `scripts/generate-sounds.js`). */
-export type SoundName = 'scan' | 'scanDuplicate' | 'added' | 'cdOpen' | 'vinylNeedle' | 'tick' | 'ding';
+export type SoundName = 'scan' | 'scanDuplicate' | 'added' | 'sleeveCd' | 'sleeveVinyl' | 'tick' | 'ding';
 
 /** Ustawienie dźwięków: `off` – cisza, `scanner` – tylko odczyt kodu, `all` – wszystkie dźwięki interfejsu. */
 export type SoundLevel = 'off' | 'scanner' | 'all';

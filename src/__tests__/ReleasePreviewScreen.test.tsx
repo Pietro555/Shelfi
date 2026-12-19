@@ -19,7 +19,7 @@ jest.mock('expo-router', () => ({
 jest.mock('@/preview/services', () => ({
   previewDeps: {
     find: async () => null,
-    player: { play() {}, pause() {}, resume() {}, stop() {}, subscribe: () => () => {} },
+    player: { play() {}, pause() {}, resume() {}, stop() {}, seekTo() {}, subscribe: () => () => {} },
   },
 }));
 

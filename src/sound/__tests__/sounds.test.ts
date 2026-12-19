@@ -2,7 +2,7 @@ import { createSoundPlayer } from '../playSound';
 import { soundAllowed, type SoundLevel, type SoundName } from '../sounds';
 
 test('„Wyłączone” wycisza wszystko, „Tylko skaner” przepuszcza tylko dźwięki skanera', () => {
-  const all: SoundName[] = ['scan', 'scanDuplicate', 'added', 'cdOpen', 'vinylNeedle', 'tick', 'ding'];
+  const all: SoundName[] = ['scan', 'scanDuplicate', 'added', 'sleeveCd', 'sleeveVinyl', 'tick', 'ding'];
   expect(all.filter((s) => soundAllowed('off', s))).toEqual([]);
   expect(all.filter((s) => soundAllowed('scanner', s))).toEqual(['scan', 'scanDuplicate']);
   expect(all.filter((s) => soundAllowed('all', s))).toEqual(all);

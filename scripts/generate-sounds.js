@@ -86,6 +86,23 @@ function writeWav(name, buf) {
   fs.writeFileSync(path.join(OUT, `${name}.wav`), Buffer.concat([header, data]));
 }
 
+/**
+ * Szelest papieru: szum w paśmie ok. 1–5 kHz z „ziarnem” włókien (nierówna głośność), narastający i cichnący
+ * jak przesuwanie płyty w kopercie; na końcu ciche, głuche „puff”, gdy płyta wychodzi. `tone` < 1 – niżej.
+ */
+function sleeve(seconds, tone) {
+  const b = buffer(seconds + 0.08);
+  const band = lowpass(highpass(noise, 0.82 + 0.1 * (1 - tone)), 0.45 * tone);
+  const grain = lowpass(() => Math.abs(noise()), 0.02);
+  mix(b, 0, seconds, (t) => {
+    const x = t / seconds;
+    const swell = Math.sin(Math.PI * Math.min(1, x * 1.15)) ** 1.5;
+    return band(t) * (0.45 + 1.6 * grain(t)) * swell;
+  });
+  mix(b, seconds - 0.02, 0.1, lowpass((t) => 0.5 * noise() * env(t, 0.004, 0.025), 0.12));
+  return normalize(b, 0.55);
+}
+
 const sounds = {
   /** Odczyt kodu: krótki, miękki „pik”. */
   scan() {
@@ -108,25 +125,13 @@ const sounds = {
     mix(b, 0, 0.03, lowpass((t) => noise() * env(t, 0.001, 0.008), 0.35));
     return normalize(b, 0.85);
   },
-  /** Otwarcie pudełka CD: dwa plastikowe kliknięcia zawiasu. */
-  cdOpen() {
-    const b = buffer(0.14);
-    const click = (gain) => highpass((t) => gain * noise() * env(t, 0.0005, 0.006), 0.6);
-    mix(b, 0, 0.03, click(1));
-    mix(b, 0.06, 0.03, click(0.7));
-    return normalize(b, 0.6);
+  /** Płyta CD wysuwana z papierowej koperty: krótki szelest papieru i miękkie „puff” na końcu. */
+  sleeveCd() {
+    return sleeve(0.55, 1);
   },
-  /** Igła na winylu: stuknięcie i chwila trzasków, które cichną. */
-  vinylNeedle() {
-    const b = buffer(0.9);
-    mix(b, 0, 0.12, (t) => sine(90, t) * env(t, 0.002, 0.03));
-    mix(b, 0, 0.9, lowpass((t) => 0.12 * noise() * Math.exp(-t / 0.35), 0.25));
-    for (let i = 0; i < 14; i++) {
-      const at = 0.05 + ((noise() + 1) / 2) * 0.75;
-      const gain = 0.5 + 0.5 * Math.abs(noise());
-      mix(b, at, 0.006, highpass((t) => gain * noise() * env(t, 0.0003, 0.0012), 0.5));
-    }
-    return normalize(b, 0.55);
+  /** Winyl wysuwany z papierowej koperty: dłuższy, niższy szelest dużej koperty. */
+  sleeveVinyl() {
+    return sleeve(0.75, 0.75);
   },
   /** Losowanie: tyknięcie przy zmianie okładki. */
   tick() {

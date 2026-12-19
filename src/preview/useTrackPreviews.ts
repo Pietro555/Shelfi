@@ -31,6 +31,8 @@ export interface TrackPreviews {
   /** Stuknięcie przycisku utworu: start, pauza albo wznowienie. */
   toggle(index: number): void;
   stop(): void;
+  /** Przewinięcie grającego fragmentu (sekundy, przycinane do długości fragmentu). */
+  seek(seconds: number): void;
 }
 
 /** Odsłuch 30-sekundowych fragmentów utworów płyty; po końcu fragmentu gra następny dostępny. */
@@ -45,6 +47,7 @@ export function useTrackPreviews(album: PreviewAlbum | null | undefined, deps: P
   // Kopie stanu dla słuchacza odtwarzacza (zdarzenia przychodzą poza renderem).
   const urlsRef = useRef<(string | null)[]>([]);
   const currentRef = useRef(current);
+  const durationRef = useRef(0);
   const setCurrent = useCallback((index: number | null) => {
     currentRef.current = index;
     setCurrentState(index);
@@ -87,6 +90,7 @@ export function useTrackPreviews(album: PreviewAlbum | null | undefined, deps: P
       const url = urlsRef.current[index];
       if (!url) return;
       setCurrent(index);
+      durationRef.current = 0;
       setPosition({ positionSec: 0, durationSec: 0 });
       setPlaying(true);
       player.play(url);
@@ -113,6 +117,7 @@ export function useTrackPreviews(album: PreviewAlbum | null | undefined, deps: P
           return;
         }
         setPlaying(s.playing);
+        durationRef.current = s.durationSec;
         setPosition({ positionSec: s.positionSec, durationSec: s.durationSec });
       }),
     [player, playAt, stop],
@@ -144,7 +149,18 @@ export function useTrackPreviews(album: PreviewAlbum | null | undefined, deps: P
     [playAt, player, playing],
   );
 
+  const seek = useCallback(
+    (seconds: number) => {
+      if (currentRef.current === null) return;
+      const duration = durationRef.current;
+      const target = Math.max(0, duration > 0 ? Math.min(seconds, duration) : seconds);
+      player.seekTo(target);
+      setPosition({ positionSec: target, durationSec: duration });
+    },
+    [player],
+  );
+
   const available = (album?.tracks ?? []).map((_, i) => !!urls[i]);
 
-  return { status, available, current, playing, ...position, toggle, stop };
+  return { status, available, current, playing, ...position, toggle, stop, seek };
 }

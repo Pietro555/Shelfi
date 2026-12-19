@@ -13,6 +13,8 @@ export interface PreviewPlayer {
   pause(): void;
   resume(): void;
   stop(): void;
+  /** Przewinięcie bieżącego fragmentu do podanej sekundy. */
+  seekTo(seconds: number): void;
   /** Zwraca funkcję wypisującą słuchacza. */
   subscribe(listener: (status: PreviewStatus) => void): () => void;
 }

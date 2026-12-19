@@ -14,10 +14,10 @@ const SLIDE_MS = 600;
 const SPIN_MS = 500;
 const SLIDE_DELAY_MS = 150;
 
-/** Dźwięk wysuwania: klik pudełka CD albo igła na winylu; „Inne” bez dźwięku. */
+/** Dźwięk wysuwania płyty z papierowej koperty (CD krócej, winyl dłużej i niżej); „Inne” bez dźwięku. */
 export function slideSound(format: AlbumDetails['format']): SoundName | null {
-  if (format === 'CD') return 'cdOpen';
-  if (format === 'VINYL') return 'vinylNeedle';
+  if (format === 'CD') return 'sleeveCd';
+  if (format === 'VINYL') return 'sleeveVinyl';
   return null;
 }
 

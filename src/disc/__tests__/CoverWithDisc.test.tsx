@@ -72,7 +72,7 @@ test('format Inne: sama okładka, bez płyty (chyba że jest zdjęcie płyty)', 
   expect(screen.getByTestId('disc-photo')).toBeOnTheScreen();
 });
 
-test('dźwięk przy wysunięciu: igła dla winyla, klik pudełka dla CD, cisza dla „Inne”', async () => {
+test('dźwięk przy wysunięciu: szelest koperty winyla i CD, cisza dla „Inne”', async () => {
   jest.useFakeTimers();
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
   const sound = jest.fn();
@@ -84,5 +84,5 @@ test('dźwięk przy wysunięciu: igła dla winyla, klik pudełka dla CD, cisza d
     await view.unmount();
   }
   jest.useRealTimers();
-  expect(sound.mock.calls).toEqual([['vinylNeedle'], ['cdOpen']]);
+  expect(sound.mock.calls).toEqual([['sleeveVinyl'], ['sleeveCd']]);
 });

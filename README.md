@@ -28,7 +28,8 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
   (CD lub winyl w wybranym kolorze).
 - **Ulubione** – serduszko przy płycie i filtr „Tylko ulubione”.
 - **Odsłuch 30 s** – przycisk ▶ przy utworach i pasek odtwarzacza; fragmenty z Deezera (po kodzie kreskowym
-  albo artyście i tytule), także w podglądzie przed dodaniem. Po fragmencie gra następny utwór.
+  albo artyście i tytule), także w podglądzie przed dodaniem. Suwak postępu przewija fragment; po fragmencie gra
+  następny utwór.
 - **Posłuchaj** – przyciski Spotify i YouTube Music.
 - **Sprawdź cenę** – wyszukiwanie płyty w sklepach (Empik, Winylownia dla winyli, Discogs po kodzie kreskowym).
 
@@ -56,8 +57,8 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 - **Aktualizacje** – raz na dobę sprawdzenie, czy w GitHub Releases jest nowsza wersja; pobranie i instalacja
   z poziomu aplikacji.
 - **Wygląd** – motyw automatyczny (jak system), jasny, ciemny i różowy.
-- **Dźwięki** – sygnał po odczycie kodu, a do wyboru także stuknięcie po dodaniu płyty, klik pudełka CD lub igła
-  winyla przy wysuwaniu płyty i tykanie losowania. Grają razem z muzyką z innej aplikacji, bez jej zatrzymywania.
+- **Dźwięki** – sygnał po odczycie kodu, a do wyboru także stuknięcie po dodaniu płyty, szelest papierowej koperty
+  przy wysuwaniu płyty i tykanie losowania. Grają razem z muzyką z innej aplikacji, bez jej zatrzymywania.
 
 ## Prywatność
 

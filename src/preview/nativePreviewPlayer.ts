@@ -34,6 +34,9 @@ export const nativePreviewPlayer: PreviewPlayer = {
     shared.pause();
     void setSharedAudioMode('ui');
   },
+  seekTo(seconds) {
+    void shared?.seekTo(seconds).catch(() => {});
+  },
   subscribe(listener) {
     const sub = audio().addListener('playbackStatusUpdate', (s) => {
       const status: PreviewStatus = {

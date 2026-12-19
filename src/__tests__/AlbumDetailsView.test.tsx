@@ -216,6 +216,7 @@ describe('odsłuch fragmentów', () => {
     durationSec: 0,
     toggle: jest.fn(),
     stop: jest.fn(),
+    seek: jest.fn(),
     ...over,
   });
 
@@ -245,5 +246,19 @@ describe('odsłuch fragmentów', () => {
     );
     expect(screen.queryByText('Fragmenty 30 s z serwisu Deezer')).toBeNull();
     expect(screen.queryByRole('button', { name: /Posłuchaj fragmentu/ })).toBeNull();
+  });
+
+  test('pasek postępu: stuknięcie lub przeciągnięcie przewija fragment, czytnik ekranu ±5 s', async () => {
+    const p = previews({ current: 0, playing: true, positionSec: 10, durationSec: 30 });
+    await render(<AlbumDetailsView album={album()} previews={p} />);
+    const bar = screen.getByRole('adjustable', { name: 'Postęp fragmentu' });
+    await fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 300, height: 24, x: 0, y: 0 } } });
+    await fireEvent(bar, 'responderGrant', { nativeEvent: { locationX: 150 } });
+    await fireEvent(bar, 'responderMove', { nativeEvent: { locationX: 240 } });
+    await fireEvent(bar, 'responderRelease', { nativeEvent: { locationX: 240 } });
+    expect(p.seek).toHaveBeenCalledTimes(1);
+    expect(p.seek).toHaveBeenCalledWith(24);
+    await fireEvent(bar, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    expect(p.seek).toHaveBeenLastCalledWith(15);
   });
 });

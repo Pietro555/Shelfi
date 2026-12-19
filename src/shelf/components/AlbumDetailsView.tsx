@@ -198,6 +198,7 @@ export function AlbumDetailsView({ album, onDelete, actions, onArtistPress, onTo
           durationSec={previews.durationSec}
           onToggle={() => previews.toggle(previews.current!)}
           onStop={previews.stop}
+          onSeek={previews.seek}
           bottomInset={bottom}
         />
       ) : null}

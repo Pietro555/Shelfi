@@ -11,6 +11,7 @@ function fakePlayer() {
     pause: jest.fn(),
     resume: jest.fn(),
     stop: jest.fn(),
+    seekTo: jest.fn(),
     subscribe: jest.fn((l: (s: PreviewStatus) => void) => {
       listener = l;
       return () => {
@@ -108,4 +109,17 @@ test('bez płyty (ekran jeszcze ładuje) – nic nie pobiera', async () => {
   const { result } = await renderHook(() => useTrackPreviews(null, { find, player }));
   expect(find).not.toHaveBeenCalled();
   expect(result.current.status).toBe('none');
+});
+
+test('przewinięcie: odtwarzacz skacze w podane miejsce fragmentu, poza zakres – przycięte', async () => {
+  const { result, player, emit } = await setup();
+  await act(() => result.current.toggle(0));
+  await act(() => emit({ positionSec: 3, durationSec: 30 }));
+  await act(() => result.current.seek(18));
+  expect(player.seekTo).toHaveBeenLastCalledWith(18);
+  expect(result.current.positionSec).toBe(18);
+  await act(() => result.current.seek(99));
+  expect(player.seekTo).toHaveBeenLastCalledWith(30);
+  await act(() => result.current.seek(-5));
+  expect(player.seekTo).toHaveBeenLastCalledWith(0);
 });

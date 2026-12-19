@@ -8,8 +8,8 @@ const FILES: Record<SoundName, () => number> = {
   scan: () => require('../../assets/sounds/scan.wav'),
   scanDuplicate: () => require('../../assets/sounds/scanDuplicate.wav'),
   added: () => require('../../assets/sounds/added.wav'),
-  cdOpen: () => require('../../assets/sounds/cdOpen.wav'),
-  vinylNeedle: () => require('../../assets/sounds/vinylNeedle.wav'),
+  sleeveCd: () => require('../../assets/sounds/sleeveCd.wav'),
+  sleeveVinyl: () => require('../../assets/sounds/sleeveVinyl.wav'),
   tick: () => require('../../assets/sounds/tick.wav'),
   ding: () => require('../../assets/sounds/ding.wav'),
 };
