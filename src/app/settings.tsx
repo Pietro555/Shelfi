@@ -15,6 +15,7 @@ import { SOUND_LEVEL_HINTS, SOUND_LEVEL_LABELS, SOUND_LEVELS, type SoundLevel } 
 import { useTheme, useThemeChoice } from '@/theme/ThemeProvider';
 import { THEME_LABELS, THEMES, type Theme, type ThemeChoice } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
+import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 import { useBottomPadding } from '@/ui/useBottomPadding';
 import { UpdateCard } from '@/update/UpdateCard';
@@ -230,6 +231,12 @@ export default function SettingsScreen() {
       <Text style={styles.section}>O aplikacji</Text>
       <View style={[styles.card, styles.about]}>
         <Text style={styles.aboutTitle}>Shelfi, wersja {APP_VERSION}</Text>
+        <Button
+          label="Co nowego w tej wersji"
+          icon="sparkles-outline"
+          variant="secondary"
+          onPress={() => router.push('/whats-new')}
+        />
         <UpdateCard />
         <Text style={styles.small}>{COPYRIGHT}</Text>
         <Text style={styles.small}>{DATA_SOURCES}</Text>
