@@ -12,7 +12,8 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 ### Dodawanie płyt
 - **Skaner kodów kreskowych** – aparat z latarką i zoomem, wibracja po odczycie. Gdy płyta już jest na półce,
   aplikacja mówi to od razu, także bez internetu.
-- **Skan seryjny** – zeskanuj kilka płyt pod rząd, a potem dodaj z listy wszystkie znalezione naraz.
+- **Skan seryjny** – zeskanuj kilka płyt pod rząd, a potem dodaj z listy wszystkie znalezione naraz. Gdy
+  MusicBrainz jest chwilowo przeciążony, aplikacja odczeka i sama ponowi wyszukanie.
 - **Wyszukiwanie w MusicBrainz** po tytule i artyście – wyniki według trafności, wybór nośnika (CD, winyl, inne).
 - **Ręczne dodanie** płyty spoza bazy, z okładką z galerii. Ręcznie wpisanego artystę można połączyć z artystą
   z MusicBrainz.
@@ -56,6 +57,9 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 - **Bezpieczna aktualizacja bazy** – przed migracją aplikacja robi kopię pliku bazy.
 - **Aktualizacje** – raz na dobę sprawdzenie, czy w GitHub Releases jest nowsza wersja; pobranie i instalacja
   z poziomu aplikacji.
+- **Co nowego** – po aktualizacji okno z opisem zmian w nowej wersji (także z Ustawień → O aplikacji).
+- **Tryb offline** – przełącznik w Ustawieniach (Internet): aplikacja nie łączy się z internetem, nawet gdy telefon
+  ma połączenie; półka, wyszukiwanie w kolekcji i kopie zapasowe działają dalej.
 - **Wygląd** – motyw automatyczny (jak system), jasny, ciemny i różowy.
 - **Dźwięki** – sygnał po odczycie kodu, a do wyboru także stuknięcie po dodaniu płyty, szelest papierowej koperty
   przy wysuwaniu płyty i tykanie losowania. Grają razem z muzyką z innej aplikacji, bez jej zatrzymywania.
@@ -65,7 +69,7 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 Shelfi nie ma konta, reklam ani analityki i nie wysyła nigdzie Twojej kolekcji. Aplikacja łączy się tylko z
 MusicBrainz, Cover Art Archive, Wikidata i Wikipedią (dane o płytach i artystach), z Deezerem (wyszukanie
 fragmentów utworów po otwarciu płyty; wysyłany jest tylko kod kreskowy albo artysta i tytuł) oraz z GitHubem
-(sprawdzenie i pobranie nowej wersji). Przyciski „Posłuchaj” (Spotify, YouTube Music) i „Sprawdź cenę” (Empik, Winylownia,
+(sprawdzenie i pobranie nowej wersji, opis zmian). Tryb offline w Ustawieniach wyłącza wszystkie te połączenia. Przyciski „Posłuchaj” (Spotify, YouTube Music) i „Sprawdź cenę” (Empik, Winylownia,
 Discogs) otwierają te serwisy dopiero po stuknięciu.
 
 ## Instalacja
@@ -98,6 +102,9 @@ npm run web:preview    # wersja web pod http://localhost:8081
 
 - [MusicBrainz](https://musicbrainz.org) – dane o wydaniach (CC0).
 - [Cover Art Archive](https://coverartarchive.org) – okładki i zdjęcia płyt (prawa należą do ich właścicieli).
+- [Wikidata](https://www.wikidata.org) – powiązanie artysty z artykułem w Wikipedii (CC0).
+- [Deezer](https://www.deezer.com) – 30-sekundowe fragmenty utworów, odtwarzane bez zapisywania (prawa należą do ich
+  właścicieli).
 - [Wikipedia](https://www.wikipedia.org) i [Wikimedia Commons](https://commons.wikimedia.org) – opisy i zdjęcia
   artystów (CC BY-SA i licencje wskazane przy plikach).
 
@@ -109,7 +116,7 @@ Aplikacja korzysta wyłącznie z darmowych API bez kluczy.
   licencjom, dołączonym do ich pakietów.
 - Ikony pochodzą z zestawów dołączonych do `@expo/vector-icons` (Ionicons, Font Awesome, Material Design Icons),
   na ich licencjach. Znak Discogs pochodzi z [Simple Icons](https://simpleicons.org) (CC0).
-- Nazwy i logo Spotify, YouTube, Discogs, Empik i Winylownia należą do ich właścicieli. Shelfi nie jest z nimi
+- Nazwy i logo Spotify, YouTube, Deezer, Discogs, Empik i Winylownia należą do ich właścicieli. Shelfi nie jest z nimi
   powiązane; przyciski tylko otwierają ich strony.
 
 ## Licencja

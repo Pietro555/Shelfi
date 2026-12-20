@@ -27,8 +27,9 @@ Program korzysta z bibliotek open source (m.in. React Native, Expo, Drizzle ORM)
 własnej licencji, zawartej w jej pakiecie; niniejsza licencja ich nie obejmuje.
 
 Dane wyświetlane w programie pochodzą z zewnętrznych źródeł i należą do ich właścicieli:
-MusicBrainz (CC0), Cover Art Archive (okładki i zdjęcia płyt – prawa ich właścicieli),
-Wikipedia i Wikimedia Commons (CC BY-SA i licencje wskazane przy plikach).
+MusicBrainz (CC0), Cover Art Archive (okładki i zdjęcia płyt – prawa ich właścicieli), Wikidata (CC0),
+Wikipedia i Wikimedia Commons (CC BY-SA i licencje wskazane przy plikach), Deezer (fragmenty utworów do odsłuchu,
+odtwarzane bez zapisywania – prawa ich właścicieli).
 
 EN
 
@@ -55,5 +56,6 @@ Third-party open source libraries used by the software (e.g. React Native, Expo,
 their own licenses included in their packages and are not covered by this license.
 
 Data shown in the software comes from external sources and belongs to their owners: MusicBrainz (CC0),
-Cover Art Archive (cover and disc images remain the property of their owners), Wikipedia and Wikimedia Commons
-(CC BY-SA and the licenses stated for each file).
+Cover Art Archive (cover and disc images remain the property of their owners), Wikidata (CC0), Wikipedia and
+Wikimedia Commons (CC BY-SA and the licenses stated for each file), Deezer (track previews, streamed without being
+stored; rights remain with their owners).
