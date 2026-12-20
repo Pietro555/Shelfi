@@ -230,7 +230,11 @@ describe('ponawianie przy chwilowych błędach', () => {
   });
 
   // Prawdziwe przeplatanie zapytań: zegar i przerwy z fałszywych timerów Jesta (domyślne `now` i `sleep` klienta).
-  async function timedRun(statuses: number[], body: unknown, run: (c: ReturnType<typeof createMusicBrainzClient>) => Promise<unknown>) {
+  async function timedRun(
+    statuses: number[],
+    body: unknown,
+    run: (c: ReturnType<typeof createMusicBrainzClient>) => Promise<unknown>,
+  ) {
     jest.useFakeTimers({ now: 0 });
     try {
       const starts: { t: number; status: number }[] = [];
