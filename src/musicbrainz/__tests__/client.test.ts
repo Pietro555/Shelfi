@@ -229,6 +229,49 @@ describe('ponawianie przy chwilowych błędach', () => {
     expect(attempts()).toBe(3);
   });
 
+  // Prawdziwe przeplatanie zapytań: zegar i przerwy z fałszywych timerów Jesta (domyślne `now` i `sleep` klienta).
+  async function timedRun(
+    statuses: number[],
+    body: unknown,
+    run: (c: ReturnType<typeof createMusicBrainzClient>) => Promise<unknown>,
+  ) {
+    jest.useFakeTimers({ now: 0 });
+    try {
+      const starts: { t: number; status: number }[] = [];
+      let i = 0;
+      const fetch = (async () => {
+        const status = statuses[i++] ?? 200;
+        starts.push({ t: Date.now(), status });
+        return new Response(JSON.stringify(body), { status });
+      }) as unknown as Fetch;
+      const done = run(createMusicBrainzClient({ fetch }));
+      await jest.runAllTimersAsync();
+      await done;
+      return starts;
+    } finally {
+      jest.useRealTimers();
+    }
+  }
+
+  test('po 503 przerwa obowiązuje wszystkie zapytania z kolejki, nie tylko ponawiane', async () => {
+    // Skanowanie seryjne: kilka wyszukiwań czeka w kolejce. Gdy jedno dostało 503, kolejne nie mogą pytać dalej
+    // co 1,1 s, bo przeciążenie/limit się przedłuża i trzecia płyta kończy się błędem.
+    const starts = await timedRun([503], searchBarcode, (c) =>
+      Promise.all(['724384260927', '5099750442227', '0602537347223'].map((barcode) => c.searchReleases({ barcode }))),
+    );
+    expect(starts).toHaveLength(4);
+    for (const s of starts.slice(1)) expect(s.t).toBeGreaterThanOrEqual(2000);
+  });
+
+  test('kolejne 503 (także z innych zapytań) wydłużają wspólną przerwę, udane zapytanie ją zeruje', async () => {
+    const starts = await timedRun([503, 503, 200, 200, 503, 200], searchText, async (c) => {
+      await Promise.all([c.searchReleases({ text: 'a' }), c.searchReleases({ text: 'b' })]);
+      await c.searchReleases({ text: 'c' });
+    });
+    // a: 503 → przerwa 2 s; b: 503 → 4 s; a, b (co 1,1 s) – sukces zeruje; c: 503 → znów 2 s.
+    expect(starts.map((s) => s.t)).toEqual([0, 2000, 6000, 7100, 8200, 10200]);
+  });
+
   test('przy 503 czeka dłużej: wg Retry-After (maks. 10 s), bez niego 2 s, potem 4 s', async () => {
     const sleeps: number[] = [];
     const statuses = [

@@ -88,3 +88,60 @@ test('błąd odczytu półki – stan „błąd”, nie wyjątek', async () => {
   });
   expect(r).toEqual({ status: 'error', error: 'baza' });
 });
+
+describe('przeciążony MusicBrainz przy skanowaniu seryjnym', () => {
+  const busy = () => new NetworkError('5 prób: MusicBrainz jest przeciążony (HTTP 503)', true);
+
+  test('pozycja zostaje w „szukam” i po przerwie szuka ponownie, zamiast kończyć się błędem', async () => {
+    const store = createBatchStore();
+    const a = store.add('1')!;
+    const waits: number[] = [];
+    let calls = 0;
+    await searchItem(store, a, {
+      findOnShelf: noShelf,
+      search: async () => {
+        if (calls++ === 0) throw busy();
+        return [cand('a')];
+      },
+      wait: async (ms) => {
+        waits.push(ms);
+        expect(store.getSnapshot()[0].status).toBe('searching');
+      },
+    });
+    expect(waits).toEqual([30000]);
+    expect(store.getSnapshot()[0]).toMatchObject({ status: 'found', candidate: { mbid: 'a' } });
+  });
+
+  test('po 2 dodatkowych rundach – błąd z komunikatem (do ręcznego ponowienia)', async () => {
+    const store = createBatchStore();
+    const a = store.add('1')!;
+    const search = jest.fn(async () => {
+      throw busy();
+    });
+    await searchItem(store, a, { findOnShelf: noShelf, search, wait: async () => {} });
+    expect(search).toHaveBeenCalledTimes(3);
+    expect(store.getSnapshot()[0]).toMatchObject({ status: 'error', error: busy().message });
+  });
+
+  test('brak sieci (nie przeciążenie) – błąd od razu', async () => {
+    const store = createBatchStore();
+    const a = store.add('1')!;
+    const search = jest.fn(async () => {
+      throw new NetworkError('3 próby: brak sieci');
+    });
+    await searchItem(store, a, { findOnShelf: noShelf, search, wait: async () => {} });
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(store.getSnapshot()[0].status).toBe('error');
+  });
+
+  test('pozycja usunięta w czasie przerwy – bez ponownego szukania', async () => {
+    const store = createBatchStore();
+    const a = store.add('1')!;
+    const search = jest.fn(async () => {
+      throw busy();
+    });
+    await searchItem(store, a, { findOnShelf: noShelf, search, wait: async () => store.remove(a.id) });
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(store.getSnapshot()).toHaveLength(0);
+  });
+});
