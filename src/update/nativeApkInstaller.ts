@@ -5,6 +5,7 @@ import { startActivityAsync } from 'expo-intent-launcher';
 import { Platform } from 'react-native';
 
 import { USER_AGENT } from '@/musicbrainz/client';
+import { assertOnline } from '@/offline/offlineMode';
 
 import { canInstallInApp, createApkInstaller, isStaleUpdateFile, type ApkInstaller } from './apkInstall';
 
@@ -43,6 +44,7 @@ const installer = createApkInstaller({
     return file.exists ? { uri: file.uri, size: file.size ?? 0 } : null;
   },
   async download(url, fileName, onProgress) {
+    assertOnline();
     const dir = updatesDir();
     if (!dir.exists) dir.create({ intermediates: true });
     const file = await File.downloadFileAsync(url, new File(dir, fileName), {

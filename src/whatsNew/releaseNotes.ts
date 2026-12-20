@@ -1,4 +1,5 @@
 import { USER_AGENT } from '@/musicbrainz/client';
+import { onlineFetch } from '@/offline/offlineMode';
 import { isNewerVersion, parseVersion } from '@/update/version';
 
 /** Ostatnie wydania publicznego repo Shelfi (anonimowe API GitHuba, bez klucza). */
@@ -29,7 +30,7 @@ export async function fetchReleaseNotes(opts: {
   upTo: string;
   fetchFn?: typeof fetch;
 }): Promise<ReleaseNote[] | null> {
-  const { after, upTo, fetchFn = fetch } = opts;
+  const { after, upTo, fetchFn = onlineFetch } = opts;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {

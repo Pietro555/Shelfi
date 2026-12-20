@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import SettingsScreen from '@/app/settings';
 import { APP_VERSION } from '@/appVersion';
+import { isOfflineMode, resetOfflineModeCache } from '@/offline/offlineMode';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import type { KeyValueStore } from '@/theme/themeStorage';
 
@@ -122,4 +123,18 @@ test('dźwięki: domyślnie „Tylko skaner”, wybór „Wszystkie” zaznacza 
   expect(screen.getByRole('radio', { name: 'Dźwięki: Wszystkie' }).props.accessibilityState).toMatchObject({
     checked: true,
   });
+});
+
+test('przełącznik „Tryb offline” zapisuje ustawienie i od razu blokuje sieć', async () => {
+  resetOfflineModeCache();
+  const { ui } = setup();
+  await render(ui);
+  const toggle = screen.getByRole('switch', { name: 'Tryb offline' });
+  expect(toggle.props.value).toBe(false);
+  await fireEvent(toggle, 'valueChange', true);
+  expect(screen.getByRole('switch', { name: 'Tryb offline' }).props.value).toBe(true);
+  expect(isOfflineMode()).toBe(true);
+  expect(screen.getByText(/nie łączy się z internetem/)).toBeTruthy();
+  await fireEvent(screen.getByRole('switch', { name: 'Tryb offline' }), 'valueChange', false);
+  expect(isOfflineMode()).toBe(false);
 });

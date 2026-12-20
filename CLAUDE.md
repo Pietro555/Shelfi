@@ -18,6 +18,8 @@ APK budowany tylko dla `arm64-v8a`. Wibracja przy skanie: `src/barcode/scanFeedb
 Dźwięki interfejsu: `src/sound/` (`expo-audio`, próbki z `scripts/generate-sounds.js` w `assets/sounds/`, ustawienie
 `shelfi.sounds`); odsłuch 30 s: `src/preview/` (Deezer API bez klucza, linki fragmentów wygasają – nie zapisywać).
 Kolor grzbietu z okładki: `src/spineColor/` (`expo-image-manipulator` 24×24 + `jpeg-js`, liczony w tle, kolumna `spine_color`).
+Tryb offline (Ustawienia → Internet, klucz `shelfi.offline`): `src/offline/`; każde zapytanie sieciowe idzie przez
+`onlineFetch`, a pobieranie plików przez moduł natywny poprzedza `assertOnline()` (inaczej tryb offline go nie zablokuje).
 Klawiatura: Android edge-to-edge nie zmniejsza okna, więc przewijane formularze używają `useKeyboardAwareScroll`
 (`src/keyboard/`, miejsce pod treścią + przewinięcie do pola z kursorem; bez dodatkowych bibliotek).
 Aparatu nie da się przetestować w chmurze ani na web: skaner sprawdza się na telefonie w Expo Go.

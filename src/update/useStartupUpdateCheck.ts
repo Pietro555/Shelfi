@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
 import { APP_VERSION } from '@/appVersion';
+import { isOfflineMode } from '@/offline/offlineMode';
 
 import { updateKvStore } from './kvStore';
 import { clearStaleUpdates } from './nativeApkInstaller';
@@ -14,6 +15,8 @@ export function useStartupUpdateCheck(): void {
     } catch {
       // spróbujemy przy następnym starcie
     }
+    // Tryb offline: bez sprawdzania (i bez zapisu „sprawdzono dziś”) – sprawdzi start po wyłączeniu trybu.
+    if (isOfflineMode()) return;
     void runStartupUpdateCheck(updateKvStore(), APP_VERSION).catch(() => {});
   }, []);
 }

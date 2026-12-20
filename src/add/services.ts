@@ -3,12 +3,12 @@ import { coverUrls, downloadCover } from '@/covers/covers';
 import { downloadCoverFile, downloadImageFile } from '@/covers/coverFiles';
 import { findDiscImageUrl } from '@/disc/discImage';
 import { createMusicBrainzClient, USER_AGENT } from '@/musicbrainz/client';
+import { onlineFetch } from '@/offline/offlineMode';
 import type { ShelfDb } from '@/db/types';
 import type { NewAlbum } from '@/shelf/types';
 
 import { findKnownArtist } from './knownArtist';
 import type { ExtrasDeps } from './releaseExtras';
-
 
 /** Jedna instancja klienta na całą aplikację – wspólna kolejka limitu 1 zapytanie/s. */
 export const musicBrainz = createMusicBrainzClient();
@@ -39,7 +39,7 @@ async function fetchJson(url: string): Promise<unknown | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CAA_TIMEOUT_MS);
   try {
-    const res = await fetch(url, {
+    const res = await onlineFetch(url, {
       headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
       signal: controller.signal,
     });
@@ -59,7 +59,7 @@ export const downloadDiscImage = (url: string) => downloadImageFile(url, 'disc')
 
 /** Opis i zdjęcie artysty (dla uzupełniania brakujących zdjęć). */
 export function fetchBioForArtist(artistMbid: string) {
-  return fetchArtistBio(artistMbid, { mbFetchJson: musicBrainz.getArtistUrlRels, fetch });
+  return fetchArtistBio(artistMbid, { mbFetchJson: musicBrainz.getArtistUrlRels, fetch: onlineFetch });
 }
 
 export { coverUrls };

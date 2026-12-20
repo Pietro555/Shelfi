@@ -1,3 +1,5 @@
+import { onlineFetch } from '@/offline/offlineMode';
+
 import { findDeezerAlbum, type AlbumQuery, type DeezerAlbum } from './deezer';
 import { nativePreviewPlayer } from './nativePreviewPlayer';
 import type { PreviewDeps } from './useTrackPreviews';
@@ -10,7 +12,7 @@ async function getJson(url: string): Promise<unknown> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(url, { signal: controller.signal });
+    const res = await onlineFetch(url, { signal: controller.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.json();
   } finally {
