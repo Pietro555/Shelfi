@@ -2,6 +2,7 @@ import searchBarcode from '../__fixtures__/search-barcode.json';
 import searchText from '../__fixtures__/search-text.json';
 import { createMusicBrainzClient, NetworkError, sortCandidates, type Fetch } from '../client';
 import { formatClause } from '../formatQuery';
+import { OfflineError } from '@/offline/offlineMode';
 
 // Wersja aplikacji pochodzi z package.json; w teście stała, żeby sprawdzić, że trafia do nagłówka.
 jest.mock('@/appVersion', () => ({ APP_VERSION: '9.8.7' }));
@@ -393,4 +394,14 @@ test('browseGroupReleases: wydania grupy z nośnikami i wytwórniami, CD na gór
     ['cd', 2003, 'rg-met'],
     ['lp', 2013, 'rg-met'],
   ]);
+});
+
+test('tryb offline (OfflineError z fetch) przechodzi dalej bez ponawiania', async () => {
+  const fetch = jest.fn().mockRejectedValue(new OfflineError());
+  const sleep = jest.fn(async () => {});
+  await expect(
+    createMusicBrainzClient({ fetch: fetch as unknown as Fetch, now: () => 0, sleep }).searchReleases({ text: 'play' }),
+  ).rejects.toBeInstanceOf(OfflineError);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(sleep).not.toHaveBeenCalled();
 });

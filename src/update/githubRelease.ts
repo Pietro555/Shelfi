@@ -1,4 +1,5 @@
 import { USER_AGENT } from '@/musicbrainz/client';
+import { onlineFetch } from '@/offline/offlineMode';
 
 import { parseVersion } from './version';
 
@@ -30,7 +31,7 @@ function isApkUrl(url: unknown): url is string {
 }
 
 /** Pyta GitHub o najnowsze wydanie; `null` przy każdym błędzie (sieć, limit, 404, zła odpowiedź). */
-export async function fetchLatestRelease(fetchFn: typeof fetch = fetch): Promise<FetchedRelease | null> {
+export async function fetchLatestRelease(fetchFn: typeof fetch = onlineFetch): Promise<FetchedRelease | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {

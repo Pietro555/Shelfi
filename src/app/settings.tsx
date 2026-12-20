@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { COPYRIGHT, DATA_SOURCES } from '@/appInfo';
 import { APP_VERSION } from '@/appVersion';
@@ -9,6 +9,7 @@ import { refreshBackupReminder, requestNotificationPermission } from '@/backupRe
 import { ReminderSettingsCard } from '@/backupReminder/ReminderSettingsCard';
 import { reminderStore } from '@/backupReminder/reminderStore';
 import { useDb } from '@/db/DbProvider';
+import { useOfflineMode } from '@/offline/offlineMode';
 import { SHELF_STYLE_LABELS, type ShelfStyle, useShelfStyle } from '@/shelf/shelfStyle';
 import { useSoundLevel } from '@/sound/soundLevel';
 import { SOUND_LEVEL_HINTS, SOUND_LEVEL_LABELS, SOUND_LEVELS, type SoundLevel } from '@/sound/sounds';
@@ -87,6 +88,7 @@ export default function SettingsScreen() {
   const store = useMemo(() => (Platform.OS === 'web' ? null : reminderStore()), []);
   const [shelfStyle, setShelfStyle] = useShelfStyle();
   const [soundLevel, setSoundLevel] = useSoundLevel();
+  const [offline, setOffline] = useOfflineMode();
 
   return (
     <ScrollView contentContainerStyle={[styles.content, bottomPadding]}>
@@ -159,6 +161,27 @@ export default function SettingsScreen() {
             </Pressable>
           );
         })}
+      </View>
+
+      <Text style={styles.section}>Internet</Text>
+      <View style={styles.card}>
+        <View style={styles.row}>
+          <Ionicons name={offline ? 'cloud-offline-outline' : 'cloud-outline'} size={22} color={theme.colors.accent} />
+          <View style={styles.labelBox}>
+            <Text style={styles.labelText}>Tryb offline</Text>
+            <Text style={styles.hint}>
+              {offline
+                ? 'Shelfi nie łączy się z internetem: bez wyszukiwania i skanowania w MusicBrainz, pobierania okładek, odsłuchu i aktualizacji. Półka, dodawanie ręczne i kopia działają.'
+                : 'Shelfi nie będzie korzystać z internetu, nawet gdy telefon jest połączony.'}
+            </Text>
+          </View>
+          <Switch
+            value={offline}
+            onValueChange={setOffline}
+            accessibilityLabel="Tryb offline"
+            trackColor={{ true: theme.colors.primary }}
+          />
+        </View>
       </View>
 
       <Text style={styles.section}>Dane</Text>

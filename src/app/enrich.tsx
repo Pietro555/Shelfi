@@ -13,6 +13,8 @@ import { detailsFillMessage, fillMissingDetails } from '@/details/fillMissingDet
 import { fillReleaseInfo, releaseInfoMessage } from '@/details/fillReleaseInfo';
 import { fillVinylSides, vinylSidesMessage } from '@/details/fillVinylSides';
 import { discFillMessage, fillMissingDiscImages } from '@/disc/fillMissingDiscImages';
+import { OfflineBanner } from '@/offline/OfflineBanner';
+import { useOfflineMode } from '@/offline/offlineMode';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { ActionMessage, textFor, type ActionResult } from '@/ui/ActionMessage';
@@ -29,6 +31,8 @@ export default function EnrichScreen() {
   const bottomPadding = useBottomPadding(16);
   const db = useDb();
   const [busy, setBusy] = useState<Busy>(null);
+  // Wszystko tu wymaga internetu, więc w trybie offline przyciski są wyłączone.
+  const [offline] = useOfflineMode();
   const [message, setMessage] = useState<ActionResult<Action> | null>(null);
   const [detailsProgress, setDetailsProgress] = useState<string | null>(null);
   const [sidesProgress, setSidesProgress] = useState<string | null>(null);
@@ -118,6 +122,7 @@ export default function EnrichScreen() {
       <Text style={styles.text}>
         Dane pobierane z internetu dla płyt, które już są na półce. Nowe płyty dostają je przy dodawaniu.
       </Text>
+      <OfflineBanner text="Tryb offline: uzupełnianie danych z internetu jest wyłączone." />
 
       <View style={styles.card}>
         <Text style={styles.section}>Okładki</Text>
@@ -130,7 +135,7 @@ export default function EnrichScreen() {
           icon="albums-outline"
           variant="secondary"
           busy={busy === 'covers'}
-          disabled={busy !== null}
+          disabled={busy !== null || offline}
           onPress={fillCovers}
         />
         <ActionMessage text={textFor(message, 'covers')} />
@@ -146,7 +151,7 @@ export default function EnrichScreen() {
           icon="image-outline"
           variant="secondary"
           busy={busy === 'images'}
-          disabled={busy !== null}
+          disabled={busy !== null || offline}
           onPress={fillImages}
         />
         <ActionMessage text={textFor(message, 'images')} />
@@ -163,7 +168,7 @@ export default function EnrichScreen() {
           icon="disc-outline"
           variant="secondary"
           busy={busy === 'discs'}
-          disabled={busy !== null}
+          disabled={busy !== null || offline}
           onPress={fillDiscImages}
         />
         <ActionMessage text={textFor(message, 'discs')} />
@@ -180,7 +185,7 @@ export default function EnrichScreen() {
           icon="pricetags-outline"
           variant="secondary"
           busy={busy === 'details'}
-          disabled={busy !== null}
+          disabled={busy !== null || offline}
           onPress={fillDetails}
         />
         {detailsProgress ? <Text style={styles.text}>{detailsProgress}</Text> : null}
@@ -198,7 +203,7 @@ export default function EnrichScreen() {
           icon="barcode-outline"
           variant="secondary"
           busy={busy === 'release'}
-          disabled={busy !== null}
+          disabled={busy !== null || offline}
           onPress={fillRelease}
         />
         {releaseProgress ? <Text style={styles.text}>{releaseProgress}</Text> : null}
@@ -216,7 +221,7 @@ export default function EnrichScreen() {
           icon="disc-outline"
           variant="secondary"
           busy={busy === 'sides'}
-          disabled={busy !== null}
+          disabled={busy !== null || offline}
           onPress={fillSides}
         />
         {sidesProgress ? <Text style={styles.text}>{sidesProgress}</Text> : null}

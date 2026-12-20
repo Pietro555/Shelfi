@@ -10,6 +10,7 @@ import { useReleasePreview } from '@/add/useReleasePreview';
 import { deleteCoverFile } from '@/covers/coverFiles';
 import { useDb } from '@/db/DbProvider';
 import { NetworkError } from '@/musicbrainz/client';
+import { OfflineError } from '@/offline/offlineMode';
 import { previewDeps } from '@/preview/services';
 import { useTrackPreviews } from '@/preview/useTrackPreviews';
 import { AlbumDetailsView } from '@/shelf/components/AlbumDetailsView';
@@ -59,9 +60,11 @@ export default function ReleasePreviewScreen() {
     return (
       <View style={styles.center}>
         <Text>
-          {error instanceof NetworkError
-            ? `Nie udało się połączyć z MusicBrainz.\n(${error.message})`
-            : 'Nie udało się pobrać szczegółów płyty.'}
+          {error instanceof OfflineError
+            ? error.message
+            : error instanceof NetworkError
+              ? `Nie udało się połączyć z MusicBrainz.\n(${error.message})`
+              : 'Nie udało się pobrać szczegółów płyty.'}
         </Text>
       </View>
     );

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 
 import { APP_VERSION } from '@/appVersion';
+import { OFFLINE_MESSAGE, useOfflineMode } from '@/offline/offlineMode';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { ActionMessage } from '@/ui/ActionMessage';
@@ -69,9 +70,14 @@ export function UpdateCard({
   const [install, setInstall] = useState<InstallState>({ status: 'idle' });
   const installer = update ? installerFor(update.url) : null;
   const downloading = install.status === 'downloading';
+  const [offline] = useOfflineMode();
 
   const onInstall = async () => {
     if (!update || !installer) return;
+    if (offline) {
+      setMessage(OFFLINE_MESSAGE);
+      return;
+    }
     setInstall({ status: 'downloading', progress: 0 });
     try {
       await installer.downloadAndInstall(update, (progress) => setInstall({ status: 'downloading', progress }));
@@ -82,6 +88,10 @@ export function UpdateCard({
   };
 
   const onCheck = async () => {
+    if (offline) {
+      setMessage(OFFLINE_MESSAGE);
+      return;
+    }
     setBusy(true);
     setMessage(null);
     const result = await check().catch((): UpdateCheckResult => ({ status: 'error' }));

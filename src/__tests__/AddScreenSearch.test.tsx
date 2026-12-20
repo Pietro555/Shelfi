@@ -4,6 +4,7 @@ import type { ReleaseCandidate } from '@/musicbrainz/types';
 // jest.mock jest wynoszony nad importy przez babel-jest, więc atrapy działają.
 import { router } from 'expo-router';
 import AddScreen from '@/app/add';
+import { OfflineError, resetOfflineModeCache, setOfflineMode } from '@/offline/offlineMode';
 
 jest.mock('expo-router', () => ({
   router: { dismissTo: jest.fn(), replace: jest.fn(), push: jest.fn() },
@@ -222,5 +223,28 @@ describe('literówki', () => {
     await searchText('metallica puppets');
     expect(mockSearch).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/podobnej pisowni/)).toBeNull();
+  });
+});
+
+describe('tryb offline', () => {
+  afterEach(() => {
+    setOfflineMode(false, null);
+    resetOfflineModeCache();
+  });
+
+  test('pokazuje informację z przyciskiem wyłączenia, a wyszukiwanie mówi o trybie offline', async () => {
+    setOfflineMode(true, null);
+    mockSearch.mockRejectedValue(new OfflineError());
+    await render(<AddScreen />);
+    expect(screen.getByText(/wyszukiwanie w MusicBrainz nie działa/)).toBeTruthy();
+    await searchText('play');
+    expect(screen.getByText(/Tryb offline jest włączony.*Możesz dodać płytę ręcznie/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Wyłącz tryb offline'));
+    expect(screen.queryByText(/wyszukiwanie w MusicBrainz nie działa/)).toBeNull();
+  });
+
+  test('bez trybu offline nie ma informacji', async () => {
+    await render(<AddScreen />);
+    expect(screen.queryByText(/wyszukiwanie w MusicBrainz nie działa/)).toBeNull();
   });
 });

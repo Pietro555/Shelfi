@@ -4,6 +4,7 @@ import { ApkInstallError, type ApkInstaller } from '@/update/apkInstall';
 import type { UpdateCheckResult } from '@/update/updateCheck';
 import { UpdateCard } from '@/update/UpdateCard';
 import { setUpdate } from '@/update/updateState';
+import { resetOfflineModeCache, setOfflineMode } from '@/offline/offlineMode';
 
 const URL = 'https://example.test/shelfi-9.0.0.apk';
 
@@ -113,4 +114,18 @@ describe('instalacja z aplikacji', () => {
     expect(screen.getByRole('button', { name: 'Pobierz wersję 9.0.0' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /zainstaluj/ })).toBeNull();
   });
+});
+
+test('tryb offline: sprawdzenie nie łączy się z GitHubem i mówi o trybie offline', async () => {
+  setOfflineMode(true, null);
+  try {
+    const check = jest.fn();
+    await render(<UpdateCard check={check} openUrl={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Sprawdź aktualizacje' }));
+    expect(check).not.toHaveBeenCalled();
+    expect(screen.getByText(/Tryb offline jest włączony/)).toBeTruthy();
+  } finally {
+    setOfflineMode(false, null);
+    resetOfflineModeCache();
+  }
 });

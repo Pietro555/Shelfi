@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 
 import { APP_VERSION } from '@/appVersion';
+import { isOfflineMode } from '@/offline/offlineMode';
 import { useDb } from '@/db/DbProvider';
 import { defaultKvStore } from '@/settings/kvStore';
 
@@ -16,7 +17,8 @@ export function useWhatsNewOnStart(): void {
   const db = useDb();
   useEffect(() => {
     const store = defaultKvStore();
-    if (!store) return;
+    // Tryb offline: opisu nie pobierzemy, a wersja nie jest oznaczana jako obejrzana – okno pokaże się później.
+    if (!store || isOfflineMode()) return;
     let cancelled = false;
     const timer = setTimeout(() => {
       void runWhatsNewOnStart({

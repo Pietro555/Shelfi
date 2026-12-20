@@ -10,6 +10,8 @@ import { musicBrainz } from '@/add/services';
 import { normalizeBarcode } from '@/barcode/normalize';
 import { batchStore } from '@/batch/batchStore';
 import { NetworkError, sortCandidates } from '@/musicbrainz/client';
+import { OfflineBanner } from '@/offline/OfflineBanner';
+import { OfflineError } from '@/offline/offlineMode';
 import { useDb } from '@/db/DbProvider';
 import type { ReleaseCandidate } from '@/musicbrainz/types';
 import { findAlbumByBarcode } from '@/shelf/repository';
@@ -158,16 +160,19 @@ export default function AddScreen() {
       if (id !== requestId.current) {
         return;
       }
-      const offline = e instanceof NetworkError;
+      const offline = e instanceof NetworkError || e instanceof OfflineError;
       const detail = e instanceof Error ? e.message : String(e);
       setState({
         status: 'error',
         offline,
-        message: offline
-          ? e.busy
-            ? `MusicBrainz jest teraz przeciążony. Spróbuj ponownie za chwilę albo dodaj płytę ręcznie.\n(${detail})`
-            : `Nie udało się połączyć z MusicBrainz. Możesz dodać płytę ręcznie.\n(${detail})`
-          : `Wyszukiwanie nie powiodło się: ${detail}`,
+        message:
+          e instanceof OfflineError
+            ? `${detail} Możesz dodać płytę ręcznie.`
+            : e instanceof NetworkError
+              ? e.busy
+                ? `MusicBrainz jest teraz przeciążony. Spróbuj ponownie za chwilę albo dodaj płytę ręcznie.\n(${detail})`
+                : `Nie udało się połączyć z MusicBrainz. Możesz dodać płytę ręcznie.\n(${detail})`
+              : `Wyszukiwanie nie powiodło się: ${detail}`,
       });
     }
   };
@@ -195,6 +200,7 @@ export default function AddScreen() {
     <View style={styles.container}>
       <Stack.Screen options={{ title: batchItem ? 'Szukaj po tytule' : 'Dodaj płytę' }} />
       <View style={styles.form}>
+        <OfflineBanner text="Tryb offline: wyszukiwanie w MusicBrainz nie działa. Dodaj płytę ręcznie albo wyłącz tryb offline." />
         {batchItem ? null : (
           <>
             <Button label="Skanuj kod kreskowy" icon="barcode-outline" onPress={() => router.push('/add/scan')} />

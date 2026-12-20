@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SearchResults } from '@/add/components/SearchResults';
 import { musicBrainz } from '@/add/services';
 import { NetworkError } from '@/musicbrainz/client';
+import { OfflineError } from '@/offline/offlineMode';
 import type { ReleaseCandidate } from '@/musicbrainz/types';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
@@ -50,9 +51,11 @@ export default function ChooseEditionScreen() {
         setState({
           status: 'error',
           message:
-            e instanceof NetworkError
-              ? `Nie udało się połączyć z MusicBrainz.\n(${detail})`
-              : `Nie udało się pobrać wydań: ${detail}`,
+            e instanceof OfflineError
+              ? e.message
+              : e instanceof NetworkError
+                ? `Nie udało się połączyć z MusicBrainz.\n(${detail})`
+                : `Nie udało się pobrać wydań: ${detail}`,
         });
       },
     );

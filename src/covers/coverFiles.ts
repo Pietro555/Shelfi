@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 import { newId } from '@/db/id';
 import { USER_AGENT } from '@/musicbrainz/client';
+import { assertOnline, isOfflineMode, onlineFetch } from '@/offline/offlineMode';
 
 export function coversDir(): Directory {
   const dir = new Directory(Paths.document, 'covers');
@@ -18,6 +19,7 @@ const DOWNLOAD_HEADERS = { 'User-Agent': USER_AGENT };
 
 /** Pobiera obraz (zdjęcie artysty) do katalogu okładek pod nową nazwą. Rzuca wyjątek z przyczyną błędu. */
 export async function downloadImageFile(url: string, prefix: string): Promise<string> {
+  assertOnline();
   if (Platform.OS === 'web') {
     return url;
   }
@@ -38,8 +40,10 @@ export async function downloadImageFile(url: string, prefix: string): Promise<st
  * więc zwracamy adres zdalny.
  */
 export async function downloadCoverFile(url: string, fileName: string): Promise<string | null> {
+  // Tryb offline: okładki nie da się pobrać (tak jak przy braku pliku).
+  if (isOfflineMode()) return null;
   if (Platform.OS === 'web') {
-    const response = await fetch(url, { method: 'HEAD' });
+    const response = await onlineFetch(url, { method: 'HEAD' });
     return response.ok ? url : null;
   }
   const target = new File(coversDir(), fileName);

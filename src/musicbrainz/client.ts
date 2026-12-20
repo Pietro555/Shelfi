@@ -1,5 +1,6 @@
 import { APP_VERSION } from '@/appVersion';
 import { normalizeBarcode } from '@/barcode/normalize';
+import { OfflineError, onlineFetch } from '@/offline/offlineMode';
 import { typoBudget } from '@/search/fuzzy';
 import { foldText } from '@/shelf/filterShelf';
 import type { AlbumFormat, NewAlbum } from '@/shelf/types';
@@ -60,7 +61,7 @@ export interface SearchPage {
 }
 
 export function createMusicBrainzClient(opts: Options = {}) {
-  const doFetch = opts.fetch ?? fetch;
+  const doFetch = opts.fetch ?? onlineFetch;
   const now = opts.now ?? Date.now;
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
 
@@ -91,6 +92,8 @@ export function createMusicBrainzClient(opts: Options = {}) {
           signal: controller.signal,
         });
       } catch (e) {
+        // Tryb offline to nie chwilowy błąd sieci – bez ponawiania.
+        if (e instanceof OfflineError) throw e;
         const reason = e instanceof Error && e.message ? ` (${e.message})` : '';
         throw new NetworkError(`Brak połączenia z internetem${reason}`);
       } finally {
