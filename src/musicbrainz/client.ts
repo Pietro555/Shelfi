@@ -67,15 +67,19 @@ export function createMusicBrainzClient(opts: Options = {}) {
   // Kolejka: każde zapytanie startuje ≥ MIN_INTERVAL_MS po poprzednim (limit MusicBrainz: 1/s).
   let queue: Promise<unknown> = Promise.resolve();
   let lastStart: number | null = null;
+  // Po 503/429 przerwa dotyczy całej kolejki, nie tylko ponawianego zapytania: limit MusicBrainz liczy wszystkie
+  // zapytania z telefonu, a inne czekające (np. kolejne kody ze skanowania seryjnego) przedłużałyby przeciążenie.
+  // Każde kolejne 503 pod rząd (z dowolnego zapytania) wydłuża przerwę; udana odpowiedź ją zeruje.
+  let pausedUntil = 0;
+  let busyStreak = 0;
 
   /** Jedna próba, zawsze przez kolejkę (limit 1/s dotyczy też ponowień). */
   function attempt(url: string): Promise<unknown> {
     const run = async () => {
-      if (lastStart !== null) {
-        const wait = lastStart + MIN_INTERVAL_MS - now();
-        if (wait > 0) {
-          await sleep(wait);
-        }
+      const earliest = Math.max(lastStart === null ? 0 : lastStart + MIN_INTERVAL_MS, pausedUntil);
+      const wait = earliest - now();
+      if (wait > 0) {
+        await sleep(wait);
       }
       lastStart = now();
       const controller = new AbortController();
@@ -94,14 +98,21 @@ export function createMusicBrainzClient(opts: Options = {}) {
       }
       if (response.status >= 500 || response.status === 429) {
         const busy = response.status === 503 || response.status === 429;
+        const retryAfter = retryAfterMs(response.headers.get('Retry-After'));
+        if (busy) {
+          busyStreak += 1;
+          const pause = Math.min(retryAfter ?? BUSY_DELAY_MS * busyStreak, MAX_BUSY_DELAY_MS);
+          pausedUntil = Math.max(pausedUntil, now() + pause);
+        }
         throw new NetworkError(
           busy
             ? `MusicBrainz jest przeciążony (HTTP ${response.status})`
             : `MusicBrainz jest chwilowo niedostępny (HTTP ${response.status})`,
           busy,
-          retryAfterMs(response.headers.get('Retry-After')),
+          retryAfter,
         );
       }
+      busyStreak = 0;
       if (!response.ok) {
         throw new Error(`MusicBrainz: HTTP ${response.status}`);
       }
@@ -112,8 +123,8 @@ export function createMusicBrainzClient(opts: Options = {}) {
     return result;
   }
 
-  // Chwilowe błędy ponawiamy: zerwane połączenie krótko (3 próby), przeciążenie serwera dłużej (5 prób, rosnące
-  // przerwy albo Retry-After). Od drugiej próby po przeciążeniu idą lżejsze parametry (`lighter`), jeśli podano.
+  // Chwilowe błędy ponawiamy: zerwane połączenie krótko (3 próby), przeciążenie serwera dłużej (5 prób; na przerwę
+  // czeka kolejka, patrz `pausedUntil`). Od drugiej próby po przeciążeniu idą lżejsze parametry (`lighter`).
   async function getJson(
     path: string,
     params: Record<string, string>,
@@ -136,7 +147,6 @@ export function createMusicBrainzClient(opts: Options = {}) {
         }
         if (e.busy) {
           if (lighter) url = toUrl({ ...params, ...lighter });
-          await sleep(Math.min(e.retryAfterMs ?? BUSY_DELAY_MS * i, MAX_BUSY_DELAY_MS));
         } else {
           await sleep(RETRY_DELAY_MS * i);
         }
