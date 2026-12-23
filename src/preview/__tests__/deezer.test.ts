@@ -62,6 +62,17 @@ test('album z większą liczbą utworów niż w odpowiedzi – dociąga pełną 
   expect(album?.tracks).toHaveLength(4);
 });
 
+/** Artysta w Deezerze i jego dyskografia (strony po 100 albumów). */
+const ED = { '/search/artist': { data: [{ id: 384236, name: 'Ed Sheeran' }] } };
+const discography = (albums: { id: number; title: string }[]) => ({
+  ...ED,
+  '/artist/384236/albums?limit=100&index=0': { data: albums, total: albums.length },
+});
+const xAlbums = [
+  { id: 11, title: '÷ (Deluxe)' },
+  { id: 10, title: 'x (Deluxe Edition)' },
+];
+
 describe('płyty, których tytuł albo kod nie pasuje wprost (np. „×” Eda Sheerana na winylu)', () => {
   const shelfX = [
     { title: 'One', lengthMs: 253000 },
@@ -70,24 +81,25 @@ describe('płyty, których tytuł albo kod nie pasuje wprost (np. „×” Eda S
   ];
   const query = { barcode: '0825646285877', artist: 'Ed Sheeran', title: '×', tracks: shelfX };
 
-  test('kod winyla nieznany, ścisłe wyszukiwanie puste: album artysty wybrany po liście utworów', async () => {
+  test('kod winyla nieznany, wyszukiwanie bez trafienia: album z dyskografii artysty wybrany po utworach', async () => {
     const { get, calls } = fakeGet({
-      'search/album?q=artist%3A%22Ed%20Sheeran%22&': x.artistSearch,
+      ...discography(xAlbums),
       '/album/10': x.deluxe,
       '/album/11': x.divide,
-      '/search/album': { data: [] },
+      // Album innego wykonawcy o tym samym tytule nie jest nawet pobierany.
+      '/search/album': { data: [{ id: 99, title: 'x', artist: { id: 5, name: 'Some Tribute Band' } }] },
     });
     const album = await findDeezerAlbum(query, get);
     expect(album?.id).toBe(10);
-    // Album innego wykonawcy o tym samym tytule nie jest nawet pobierany.
     expect(calls.some((c) => c.includes('/album/99'))).toBe(false);
   });
 
-  test('albumy artysty bez wspólnych utworów – brak albumu zamiast fragmentów innych piosenek', async () => {
+  test('albumy artysty i pojedyncze utwory bez zgodności – brak odsłuchu zamiast fragmentów innych piosenek', async () => {
     const { get } = fakeGet({
-      'search/album?q=artist%3A%22Ed%20Sheeran%22&': { data: [x.artistSearch.data[0]] },
+      ...discography([xAlbums[0]]),
       '/album/11': x.divide,
       '/search/album': { data: [] },
+      '/search/track': { data: [] },
     });
     expect(await findDeezerAlbum(query, get)).toBeNull();
   });
@@ -95,7 +107,7 @@ describe('płyty, których tytuł albo kod nie pasuje wprost (np. „×” Eda S
   test('album znaleziony po kodzie, ale bez wspólnych utworów – szuka dalej', async () => {
     const { get } = fakeGet({
       '/album/upc:0825646285877': x.divide,
-      'search/album?q=artist%3A%22Ed%20Sheeran%22&': x.artistSearch,
+      ...discography(xAlbums),
       '/album/10': x.deluxe,
       '/album/11': x.divide,
       '/search/album': { data: [] },
@@ -106,7 +118,7 @@ describe('płyty, których tytuł albo kod nie pasuje wprost (np. „×” Eda S
 
 test('„÷” (sam symbol w tytule), utwór bez czasu – album „÷ (Deluxe)” po tytule i utworach', async () => {
   const { get } = fakeGet({
-    'search/album?q=artist%3A%22Ed%20Sheeran%22&': x.artistSearch,
+    ...discography(xAlbums),
     '/album/10': x.deluxe,
     '/album/11': x.divide,
     '/search/album': { data: [] },
@@ -121,4 +133,66 @@ test('„÷” (sam symbol w tytule), utwór bez czasu – album „÷ (Deluxe)�
     get,
   );
   expect(album?.id).toBe(11);
+});
+
+test('starszy album dalej w dyskografii (druga strona) – też się znajduje („+”)', async () => {
+  const plus = {
+    id: 20,
+    title: '+',
+    nb_tracks: 1,
+    artist: { name: 'Ed Sheeran' },
+    tracks: {
+      data: [{ title: 'The A Team', title_short: 'The A Team', duration: 258, preview: 'https://p/ateam.mp3' }],
+    },
+  };
+  const { get, calls } = fakeGet({
+    ...ED,
+    '/artist/384236/albums?limit=100&index=0': {
+      data: Array.from({ length: 100 }, (_, i) => ({ id: 1000 + i, title: `Single ${i}` })),
+      total: 101,
+      next: 'https://api.deezer.com/artist/384236/albums?limit=100&index=100',
+    },
+    '/artist/384236/albums?limit=100&index=100': { data: [{ id: 20, title: '+' }], total: 101 },
+    '/album/20': plus,
+    '/search/album': { data: [] },
+  });
+  const album = await findDeezerAlbum(
+    { barcode: '5052498646524', artist: 'Ed Sheeran', title: '+', tracks: [{ title: 'The A Team', lengthMs: 258000 }] },
+    get,
+  );
+  expect(album?.id).toBe(20);
+  expect(calls.filter((c) => c.includes('/album/10'))).toEqual([]);
+});
+
+test('żaden album nie pasuje: fragmenty pojedynczych utworów, tylko przy zgodnym artyście, tytule i czasie', async () => {
+  const { get } = fakeGet({
+    ...discography([]),
+    '/search/album': { data: [] },
+    'track%3A%22Lego%20House%22': {
+      data: [
+        { title: 'Lego House', duration: 185, preview: 'https://p/cover.mp3', artist: { name: 'Cover Singer' } },
+        { title: 'Lego House (Live)', duration: 400, preview: 'https://p/live.mp3', artist: { name: 'Ed Sheeran' } },
+        { title: 'Lego House', duration: 186, preview: 'https://p/lego.mp3', artist: { name: 'Ed Sheeran' } },
+      ],
+    },
+    'track%3A%22Drunk%22': {
+      data: [{ title: 'Drunk', duration: 400, preview: 'https://p/drunk-remix.mp3', artist: { name: 'Ed Sheeran' } }],
+    },
+  });
+  const log: string[] = [];
+  const album = await findDeezerAlbum(
+    {
+      barcode: null,
+      artist: 'Ed Sheeran',
+      title: '+',
+      tracks: [
+        { title: 'Lego House', lengthMs: 185000 },
+        { title: 'Drunk', lengthMs: 200000 },
+      ],
+    },
+    get,
+    (line) => log.push(line),
+  );
+  expect(album?.tracks.map((t) => [t.title, t.preview])).toEqual([['Lego House', 'https://p/lego.mp3']]);
+  expect(log.join('\n')).toMatch(/pojedyncze utwory: 1\/2/);
 });

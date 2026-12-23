@@ -19,14 +19,16 @@ const SAME_TITLE_MAX_DIFF_SEC = 25;
 const SAME_POSITION_MAX_DIFF_SEC = 3;
 
 /**
- * Tytuł do porównań: małe litery bez znaków diakrytycznych, „×” jako „x”, bez dopisków w nawiasach i po myślniku
+ * Tytuł do porównań: małe litery bez znaków diakrytycznych, „×” jako „x”, „−” jako „-”, bez dopisków w nawiasach i po myślniku
  * („(Deluxe Edition)”, „- 2011 Remaster”) i bez interpunkcji. Tytuł z samych symboli (np. „÷”) zostaje symbolem.
  */
 export function titleKey(title: string): string {
   const base = foldText(title)
     .replace(/×/g, 'x')
+    // Różne kreski (minus „−”, półpauza, pauza) jako zwykły łącznik.
+    .replace(/[−–—‐]/g, '-')
     .replace(/[([{].*?[)\]}]/g, ' ')
-    .replace(/\s[-–—]\s.*$/, ' ');
+    .replace(/\s-\s.*$/, ' ');
   const words = base.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   return words || base.replace(/\s+/g, '');
 }

@@ -8,6 +8,8 @@ import type { PreviewDeps } from './useTrackPreviews';
 const TIMEOUT_MS = 10000;
 /** Linki do fragmentów wygasają, więc album trzymamy w pamięci tylko przez chwilę. */
 const CACHE_MS = 20 * 60 * 1000;
+/** „Nie znaleziono” pamiętamy krócej – chwilowy błąd sieci nie blokuje odsłuchu na długo. */
+const MISS_CACHE_MS = 2 * 60 * 1000;
 
 async function getJson(url: string): Promise<unknown> {
   const controller = new AbortController();
@@ -27,8 +29,8 @@ const cache = new Map<string, { at: number; album: DeezerAlbum | null }>();
 export async function findDeezerAlbumCached(query: AlbumQuery, now = Date.now()): Promise<DeezerAlbum | null> {
   const key = `${query.barcode ?? ''}|${query.artist}|${query.title}`;
   const hit = cache.get(key);
-  if (hit && now - hit.at < CACHE_MS) return hit.album;
-  const album = await findDeezerAlbum(query, getJson);
+  if (hit && now - hit.at < (hit.album ? CACHE_MS : MISS_CACHE_MS)) return hit.album;
+  const album = await findDeezerAlbum(query, getJson, (line) => appLog.info('odsłuch', `„${query.title}”: ${line}`));
   // Bez dopasowania przy utworach nie ma przycisku ▶ – log mówi, czy album w ogóle się znalazł.
   appLog.info(
     'odsłuch',

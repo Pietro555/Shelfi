@@ -58,3 +58,8 @@ test('klucz tytułu: znak mnożenia jak litera x, same symbole zostają, dopiski
   expect(titleKey('÷ (Deluxe)')).toBe('÷');
   expect(titleKey('Abbey Road - 2019 Mix')).toBe('abbey road');
 });
+
+test('klucz tytułu: minus „−” i pauzy jak zwykły łącznik', () => {
+  expect(titleKey('−')).toBe(titleKey('-'));
+  expect(titleKey('Song – Live')).toBe('song');
+});
