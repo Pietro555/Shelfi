@@ -24,13 +24,16 @@ test('downloadCover bierze pierwszą udaną', async () => {
   expect(path).toMatch(/^\/docs\/covers\/cover-/);
 });
 
-test('gdy obie 404 zwraca null, a wyjątek pobierania traktuje jak brak', async () => {
+test('gdy obie 404 zwraca null (okładki naprawdę nie ma)', async () => {
   expect(await downloadCover(['a', 'b'], { download: async () => null })).toBeNull();
-  expect(
-    await downloadCover(['a'], {
-      download: async () => {
-        throw new Error('offline');
-      },
-    }),
-  ).toBeNull();
+});
+
+test('błąd pobierania to nie brak okładki: próbuje następny adres, a bez wyniku rzuca ten błąd', async () => {
+  const error = new Error('HTTP 503');
+  const failing = async (url: string) => {
+    if (url === 'a') throw error;
+    return url === 'b' ? '/b.jpg' : null;
+  };
+  expect(await downloadCover(['a', 'b'], { download: failing })).toBe('/b.jpg');
+  await expect(downloadCover(['a', 'c'], { download: failing })).rejects.toBe(error);
 });

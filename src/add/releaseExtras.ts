@@ -1,5 +1,6 @@
 import type { ArtistBio } from '@/artistBio/artistBio';
 import { coverUrls } from '@/covers/covers';
+import { NetworkError } from '@/musicbrainz/client';
 import { topGenres } from '@/musicbrainz/genres';
 import type { StreamingLinks } from '@/musicbrainz/streamingLinks';
 import type { MbGenre } from '@/musicbrainz/types';
@@ -42,7 +43,7 @@ export interface ExtrasDeps {
 }
 
 /** Pobieranie plików samo nie ma limitu czasu. */
-export const DOWNLOAD_TIMEOUT_MS = 20000;
+const DOWNLOAD_TIMEOUT_MS = 20000;
 
 export interface ExtrasHandlers {
   patch: (p: ExtrasPatch) => void;
@@ -52,36 +53,43 @@ export interface ExtrasHandlers {
   discard: (path: string) => void;
 }
 
-/** Wynik albo `null` po limicie czasu; spóźniony plik trafia do `late`. Błąd = `null`. */
-export function withTimeout(
+/**
+ * Wynik pobierania z limitem czasu. Po limicie rzuca `NetworkError`, a spóźniony plik trafia do `late`
+ * (do skasowania).
+ */
+export function limitTime(
   start: () => Promise<string | null>,
   ms: number,
   late: (path: string) => void,
 ): Promise<string | null> {
-  let task: Promise<string | null>;
-  try {
-    task = start();
-  } catch (e) {
-    task = Promise.reject(e);
-  }
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
-      resolve(null);
+      reject(new NetworkError(`Pobieranie trwało ponad ${Math.round(ms / 1000)} s`, true));
     }, ms);
-    task.then(
+    // `async`: wyjątek rzucony od razu przez `start` też trafia do obsługi błędu.
+    (async () => start())().then(
       (path) => {
         clearTimeout(timer);
         if (!timedOut) resolve(path);
         else if (path) late(path);
       },
-      () => {
+      (e: unknown) => {
         clearTimeout(timer);
-        resolve(null);
+        reject(e);
       },
     );
   });
+}
+
+/** Jak `limitTime`, ale każdy błąd to `null` (dodatki podglądu są opcjonalne). */
+function withTimeout(
+  start: () => Promise<string | null>,
+  ms: number,
+  late: (path: string) => void,
+): Promise<string | null> {
+  return limitTime(start, ms, late).catch(() => null);
 }
 
 /** Sama okładka (łatka z `null`, gdy jej nie ma) – tyle wystarcza, żeby płyta z listy skanów trafiła na półkę. */

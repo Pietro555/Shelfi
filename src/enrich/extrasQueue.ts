@@ -1,18 +1,24 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { useSyncExternalStore } from 'react';
 
-import { DOWNLOAD_TIMEOUT_MS, withTimeout, type ExtrasDeps } from '@/add/releaseExtras';
+import { limitTime, type ExtrasDeps } from '@/add/releaseExtras';
 import { coverUrls } from '@/covers/covers';
 import { albumArtists, albums, artists } from '@/db/schema';
 import type { ShelfDb } from '@/db/types';
+import { appLog, errorText } from '@/log/log';
 import { NetworkError } from '@/musicbrainz/client';
 import { topGenres } from '@/musicbrainz/genres';
 import { OfflineError } from '@/offline/offlineMode';
 import { defaultKvStore, type KeyValueStore } from '@/settings/kvStore';
 import type { NewAlbum } from '@/shelf/types';
 
-const STEPS = ['cover', 'disc', 'genres', 'links', 'artists'] as const;
+const STEPS = ['cover', 'disc', 'artists', 'genres', 'links'] as const;
 type Step = (typeof STEPS)[number];
+/** Obrazy z Cover Art Archive i dane z MusicBrainz idą równolegle, więc wolny serwer obrazów nie wstrzymuje danych. */
+const LANES: readonly (readonly Step[])[] = [
+  ['cover', 'disc'],
+  ['artists', 'genres', 'links'],
+];
 
 interface Job {
   albumId: string;
@@ -20,8 +26,8 @@ interface Job {
   steps: Step[];
   /** Gatunki zapisane przy dodaniu (kolumna `genres`); inne w bazie = zmienione ręcznie, więc ich nie ruszamy. */
   genres: string | null;
-  /** Błędy inne niż brak połączenia (np. HTTP 404) od ostatniego porzuconego kroku. */
-  failures: number;
+  /** Nieudane próby kroków (bez braku połączenia, który się nie liczy). */
+  failures: Partial<Record<Step, number>>;
 }
 
 export interface ExtrasQueueDeps extends Omit<ExtrasDeps, 'knownArtist' | 'timeoutMs'> {
@@ -44,12 +50,15 @@ export interface ExtrasQueue {
 }
 
 const STORAGE_KEY = 'shelfi.extrasQueue';
-/** Krok z trwałym błędem jest porzucany; dane można dociągnąć w „Uzupełnij dane płyt”. */
-const MAX_FAILURES = 3;
-/** Pierwsza przerwa: krótka przy braku sieci, dłuższa przy przeciążonym serwerze (503), żeby nie przedłużać blokady. */
+/** Po tylu błędach krok jest porzucany; dane można dociągnąć w „Uzupełnij dane płyt”. */
+const MAX_BUSY_FAILURES = 10;
+const MAX_OTHER_FAILURES = 3;
+/** Przerwa po braku sieci (wspólna dla toru) i po błędzie serwera; każda kolejna jest dwa razy dłuższa. */
 const NETWORK_PAUSE_MS = 3_000;
 const BUSY_PAUSE_MS = 10_000;
 const MAX_PAUSE_MS = 30_000;
+/** W tle nikt nie czeka na obraz, a archive.org bywa bardzo wolne. */
+const DOWNLOAD_TIMEOUT_MS = 60_000;
 
 function isJob(v: unknown): v is Job {
   const j = v as Partial<Job> | null;
@@ -57,34 +66,56 @@ function isJob(v: unknown): v is Job {
     typeof j?.albumId === 'string' &&
     Array.isArray(j.steps) &&
     j.steps.every((s) => STEPS.includes(s)) &&
-    (j.genres === null || typeof j.genres === 'string') &&
-    typeof j.failures === 'number'
+    (j.genres === null || typeof j.genres === 'string')
   );
 }
 
 function loadJobs(kv: KeyValueStore | null): Job[] {
   try {
     const parsed: unknown = JSON.parse(kv?.getItemSync(STORAGE_KEY) ?? '[]');
-    return Array.isArray(parsed) ? parsed.filter(isJob) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(isJob)
+      .map((j) => ({ ...j, failures: typeof j.failures === 'object' ? (j.failures ?? {}) : {} }));
   } catch {
     return [];
   }
 }
 
+interface Lane {
+  steps: readonly Step[];
+  busy: boolean;
+  current: Promise<void>;
+  timer: ReturnType<typeof setTimeout> | null;
+  /** Brak sieci albo przeciążony MusicBrainz: do tej chwili tor nie wysyła niczego. */
+  pausedUntil: number;
+  /** Przerwy pod rząd – każda podwaja następną. */
+  retries: number;
+}
+
+const doubled = (base: number, times: number) => Math.min(base * 2 ** times, MAX_PAUSE_MS);
+
 /**
- * Trwała kolejka uzupełniania płyt dodanych z listy skanów: zdjęcie płyty, gatunki, linki, opis i zdjęcie artysty
- * (oraz okładka, gdy nie udała się przy dodawaniu). Płyty idą po jednej, a stan zapisuje się po każdym kroku, więc
- * zamknięcie aplikacji niczego nie gubi. Brak połączenia zatrzymuje kolejkę na rosnącą przerwę (od 3 s, po 503 od 10 s, najwyżej 30 s).
+ * Trwała kolejka uzupełniania płyt dodanych z listy skanów: okładka (gdy nie udała się przy dodawaniu), zdjęcie
+ * płyty, gatunki, linki, opis i zdjęcie artysty. Stan zapisuje się po każdym kroku, więc zamknięcie aplikacji
+ * niczego nie gubi. Nieudany krok wraca po przerwie (od 3 s bez sieci, od 10 s po błędzie serwera, najwyżej 30 s)
+ * i ustępuje krokom, których jeszcze nie próbowano.
  */
 export function createExtrasQueue(kv: KeyValueStore | null = null): ExtrasQueue {
   let jobs = loadJobs(kv);
   let context: { db: ShelfDb; deps: ExtrasQueueDeps } | null = null;
-  let busy = false;
-  let current: Promise<void> = Promise.resolve();
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  /** Nieudane przebiegi pod rząd – każdy podwaja przerwę. */
-  let retries = 0;
+  /** Kiedy najwcześniej ponowić nieudany krok (`albumId/krok`); brak wpisu = jeszcze nie próbowano. */
+  const retryAt = new Map<string, number>();
+  const lanes: Lane[] = LANES.map((steps) => ({
+    steps,
+    busy: false,
+    current: Promise.resolve(),
+    timer: null,
+    pausedUntil: 0,
+    retries: 0,
+  }));
   const listeners = new Set<() => void>();
+  const keyOf = (albumId: string, step: Step) => `${albumId}/${step}`;
 
   const commit = (next: Job[]) => {
     const changed = next.length !== jobs.length;
@@ -97,84 +128,112 @@ export function createExtrasQueue(kv: KeyValueStore | null = null): ExtrasQueue 
     if (changed) listeners.forEach((l) => l());
   };
 
-  /** Zastępuje zadanie (bez kroków – usuwa); `last`: przenosi je na koniec, żeby nie blokowało innych płyt. */
-  const replace = (job: Job, last = false) => {
-    if (job.steps.length === 0) commit(jobs.filter((j) => j.albumId !== job.albumId));
-    else if (last) commit([...jobs.filter((j) => j.albumId !== job.albumId), job]);
-    else commit(jobs.map((j) => (j.albumId === job.albumId ? job : j)));
+  /** Krok zrobiony albo porzucony; płyta bez kroków znika z kolejki. */
+  const finish = (albumId: string, step: Step) => {
+    retryAt.delete(keyOf(albumId, step));
+    commit(
+      jobs
+        .map((j) => (j.albumId === albumId ? { ...j, steps: j.steps.filter((s) => s !== step) } : j))
+        .filter((j) => j.steps.length > 0),
+    );
   };
 
-  async function run(db: ShelfDb, deps: ExtrasQueueDeps): Promise<void> {
-    while (jobs.length > 0) {
-      if (deps.isOffline()) return; // ruszy po wyłączeniu trybu offline (`wake`)
-      const job = jobs[0];
-      const [step, ...rest] = job.steps;
-      if (!step || !db.select({ id: albums.id }).from(albums).where(eq(albums.id, job.albumId)).get()) {
-        replace({ ...job, steps: [] }); // płyta usunięta z półki
-        continue;
+  /** Następny krok toru: najpierw jeszcze niepróbowane (w kolejności dodania), potem najdawniej nieudany. */
+  const pick = (lane: Lane): { job: Job; step: Step; at: number } | null => {
+    let best: { job: Job; step: Step; at: number } | null = null;
+    for (const job of jobs) {
+      for (const step of lane.steps) {
+        if (!job.steps.includes(step)) continue;
+        const at = retryAt.get(keyOf(job.albumId, step)) ?? 0;
+        if (!best || at < best.at) best = { job, step, at };
       }
-      try {
-        await runStep(db, deps, job, step);
-        replace({ ...job, steps: rest });
-        if (rest.length === 0) retries = 0;
-      } catch (e) {
-        if (e instanceof OfflineError) return;
-        if (e instanceof NetworkError) {
-          replace({ ...job, steps: [...rest, step] }, true);
-          const pause = Math.min((e.busy ? BUSY_PAUSE_MS : NETWORK_PAUSE_MS) * 2 ** retries, MAX_PAUSE_MS);
-          retries += 1;
-          timer = setTimeout(() => {
-            timer = null;
-            kick();
-          }, pause);
+    }
+    return best;
+  };
+
+  const onError = (lane: Lane, job: Job, step: Step, e: unknown) => {
+    appLog.warn('uzupełnianie', `${step}: ${errorText(e)}`);
+    const now = Date.now();
+    const busy = e instanceof NetworkError && e.busy;
+    if (e instanceof NetworkError && !busy) {
+      lane.pausedUntil = now + doubled(NETWORK_PAUSE_MS, lane.retries++);
+      retryAt.set(keyOf(job.albumId, step), now);
+      return;
+    }
+    const failures = (job.failures[step] ?? 0) + 1;
+    if (failures >= (busy ? MAX_BUSY_FAILURES : MAX_OTHER_FAILURES)) {
+      finish(job.albumId, step);
+      return;
+    }
+    commit(jobs.map((j) => (j.albumId === job.albumId ? { ...j, failures: { ...j.failures, [step]: failures } } : j)));
+    retryAt.set(keyOf(job.albumId, step), now + doubled(BUSY_PAUSE_MS, failures - 1));
+    // MusicBrainz liczy wszystkie zapytania z telefonu, więc po 503 czeka cały tor danych.
+    if (busy && !lane.steps.includes('cover')) lane.pausedUntil = now + doubled(BUSY_PAUSE_MS, lane.retries++);
+  };
+
+  async function run(lane: Lane, db: ShelfDb, deps: ExtrasQueueDeps): Promise<void> {
+    try {
+      for (let next = pick(lane); next; next = pick(lane)) {
+        if (deps.isOffline()) return; // ruszy po wyłączeniu trybu offline (`wake`)
+        const { job, step, at } = next;
+        if (!db.select({ id: albums.id }).from(albums).where(eq(albums.id, job.albumId)).get()) {
+          commit(jobs.filter((j) => j.albumId !== job.albumId)); // płyta usunięta z półki
+          continue;
+        }
+        const wait = Math.max(at, lane.pausedUntil) - Date.now();
+        if (wait > 0) {
+          lane.timer = setTimeout(() => kick(lane), wait);
           return;
         }
-        const failures = job.failures + 1;
-        replace(
-          failures >= MAX_FAILURES
-            ? { ...job, steps: rest, failures: 0 }
-            : { ...job, steps: [...rest, step], failures },
-        );
+        try {
+          await runStep(db, deps, job, step);
+          lane.retries = 0;
+          finish(job.albumId, step);
+        } catch (e) {
+          if (e instanceof OfflineError) return;
+          onError(lane, job, step, e);
+        }
       }
+    } finally {
+      // Gaśnie dokładnie z końcem pętli, więc płyta dodana zaraz potem uruchomi nowy przebieg.
+      lane.busy = false;
     }
   }
 
-  function kick(): void {
-    if (busy || timer || !context || jobs.length === 0) return;
+  function kick(lane: Lane): void {
+    if (lane.busy || !context) return;
+    if (lane.timer) clearTimeout(lane.timer);
+    lane.timer = null;
     const { db, deps } = context;
-    busy = true;
-    // `busy` gaśnie w tej samej chwili, w której pętla kończy – płyta dodana zaraz potem uruchomi nowy przebieg.
-    current = (async () => {
-      try {
-        await run(db, deps);
-      } catch {
-        // błąd bazy – kolejka zostaje zapisana, spróbuje przy następnym `wake`
-      } finally {
-        busy = false;
-      }
-    })();
+    lane.busy = true;
+    lane.current = run(lane, db, deps).catch(() => {
+      // błąd bazy – kolejka zostaje zapisana, spróbuje przy następnym `wake`
+    });
   }
 
   function wake(): void {
-    if (timer) clearTimeout(timer);
-    timer = null;
-    retries = 0;
-    kick();
+    // Bez czekania, ale nieudane kroki nadal po niepróbowanych.
+    for (const key of retryAt.keys()) retryAt.set(key, 1);
+    for (const lane of lanes) {
+      lane.pausedUntil = 0;
+      lane.retries = 0;
+      kick(lane);
+    }
   }
 
   return {
     add(albumId, album) {
       const steps = STEPS.filter((s) => s !== 'cover' || !album.coverPath);
       const genres = album.genres == null ? null : JSON.stringify(album.genres);
-      commit([...jobs.filter((j) => j.albumId !== albumId), { albumId, steps, genres, failures: 0 }]);
-      kick();
+      commit([...jobs.filter((j) => j.albumId !== albumId), { albumId, steps, genres, failures: {} }]);
+      lanes.forEach(kick);
     },
     start(db, deps) {
       context = { db, deps };
       wake();
     },
     wake,
-    idle: () => current,
+    idle: async () => void (await Promise.all(lanes.map((l) => l.current))),
     getSnapshot: () => jobs.length,
     subscribe(listener) {
       listeners.add(listener);
@@ -183,12 +242,9 @@ export function createExtrasQueue(kv: KeyValueStore | null = null): ExtrasQueue 
   };
 }
 
-/** Pobranie pliku z limitem czasu; `null` = nie udało się. W trybie offline `OfflineError`, żeby krok poczekał. */
-async function download(deps: ExtrasQueueDeps, start: () => Promise<string | null>): Promise<string | null> {
-  const path = await withTimeout(start, DOWNLOAD_TIMEOUT_MS, deps.deleteFile);
-  if (!path && deps.isOffline()) throw new OfflineError();
-  return path;
-}
+/** Pobranie pliku z limitem czasu; `null` = obrazu nie ma, błąd = do ponowienia. */
+const download = (deps: ExtrasQueueDeps, start: () => Promise<string | null>) =>
+  limitTime(start, DOWNLOAD_TIMEOUT_MS, deps.deleteFile);
 
 const changes = (result: unknown) => (result as { changes?: number }).changes ?? 0;
 
@@ -261,25 +317,29 @@ async function runStep(db: ShelfDb, deps: ExtrasQueueDeps, job: Job, step: Step)
         .where(eq(albumArtists.albumId, job.albumId))
         .all();
       // Ten sam artysta może wystąpić w opisie kilka razy („X feat. X”).
-      const missing = new Map(credits.filter((a) => a.mbid && !a.bio).map((a) => [a.id, a]));
+      const missing = new Map(credits.filter((a) => a.mbid && (!a.bio || !a.imagePath)).map((a) => [a.id, a]));
+      const touch = () => db.update(albums).set({ updatedAt: Date.now() }).where(byId).run();
       for (const artist of missing.values()) {
         const bio = await deps.fetchBio(artist.mbid!);
         if (!bio) continue;
         const { imageUrl, ...text } = bio;
-        const path =
-          imageUrl && !artist.imagePath ? await download(deps, () => deps.downloadArtistImage(imageUrl)) : null;
-        db.update(artists)
+        // Opis zapisujemy przed zdjęciem: nieudane pobranie zdjęcia ponawia krok, ale opis już jest.
+        const saved = db
+          .update(artists)
           .set(text)
           .where(and(eq(artists.id, artist.id), isNull(artists.bio)))
           .run();
-        db.update(albums).set({ updatedAt: Date.now() }).where(byId).run();
+        if (changes(saved) > 0) touch();
+        const path =
+          imageUrl && !artist.imagePath ? await download(deps, () => deps.downloadArtistImage(imageUrl)) : null;
         if (!path) continue;
         const result = db
           .update(artists)
           .set({ imagePath: path })
           .where(and(eq(artists.id, artist.id), isNull(artists.imagePath)))
           .run();
-        if (changes(result) === 0) deps.deleteFile(path);
+        if (changes(result) > 0) touch();
+        else deps.deleteFile(path);
       }
       return;
     }

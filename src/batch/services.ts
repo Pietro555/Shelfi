@@ -19,12 +19,15 @@ export function resolveDeps(db: ShelfDb): ResolveDeps {
   };
 }
 
+/** Przy dodawaniu z listy na okładkę czekamy krótko: gdy się nie uda, dociąga ją kolejka w tle. */
+const COVER_TIMEOUT_MS = 10_000;
+
 /** Dodawanie znalezionych płyt: okładka od razu, pozostałe dodatki przez trwałą kolejkę w tle. */
 export function addFoundDeps(db: ShelfDb): AddFoundDeps {
   const extras = extrasDeps(db);
   return {
     loadRelease,
-    loadCover: (album, on) => loadCover(album, extras, on),
+    loadCover: (album, on) => loadCover(album, { ...extras, timeoutMs: COVER_TIMEOUT_MS }, on),
     addAlbum: (album) => addAlbum(db, album, Date.now(), deleteCoverFile),
     deleteFile: deleteCoverFile,
     queueExtras: extrasQueue.add,

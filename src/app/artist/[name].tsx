@@ -6,6 +6,7 @@ import { findMergeSources } from '@/artist/mergeArtists';
 import { ArtistView } from '@/artist/components/ArtistView';
 import { useDiscography } from '@/artist/useDiscography';
 import { useDb } from '@/db/DbProvider';
+import { useDbRefresh } from '@/db/useDbRefresh';
 import { useDeleteUndone } from '@/shelf/pendingDelete';
 
 /** Ekran artysty: dyskografia z MusicBrainz i zaznaczenie płyt z półki. */
@@ -21,6 +22,7 @@ export default function ArtistScreen() {
   }, [db, name]);
   useFocusEffect(refresh);
   useDeleteUndone(refresh);
+  useDbRefresh(refresh);
   const { state, retry } = useDiscography(shelf.mbid);
 
   return (

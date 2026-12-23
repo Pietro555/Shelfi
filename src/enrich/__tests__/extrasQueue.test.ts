@@ -167,6 +167,8 @@ test('trwały błąd (np. HTTP 404) jest porzucany po 3 próbach i nie blokuje r
   queue.start(db, deps);
   queue.add(id, album);
   await queue.idle();
+  await jest.advanceTimersByTimeAsync(10_000);
+  await jest.advanceTimersByTimeAsync(20_000);
   expect(deps.findDiscImage).toHaveBeenCalledTimes(3);
   expect(getAlbum(db, id)).toMatchObject({ discImagePath: null, genres: ['rock'], spotifyUrl: 'https://sp' });
   expect(queue.getSnapshot()).toBe(0);
@@ -211,14 +213,15 @@ test('płyta usunięta z półki: znika z kolejki, a pobrany w trakcie plik jest
   });
   queue.start(db, deps);
   await queue.idle();
-  expect(deleted).toEqual(['/late.jpg']);
+  // Zdjęcie płyty i zdjęcie artysty idą równolegle: oba pliki przyszły po usunięciu, oba są kasowane.
+  expect([...deleted].sort()).toEqual(['/artist.jpg', '/late.jpg']);
   expect(deps.fetchReleaseGroupGenres).not.toHaveBeenCalled();
   expect(queue.getSnapshot()).toBe(0);
 });
 
-test('znany artysta z opisem nie jest pobierany ponownie', async () => {
+test('znany artysta z opisem i zdjęciem nie jest pobierany ponownie', async () => {
   const { db, kv, deps, add } = setup();
-  const artists = [{ artist: { mbid: 'a1', name: 'Artysta 1', bio: 'Stary opis' } }];
+  const artists = [{ artist: { mbid: 'a1', name: 'Artysta 1', bio: 'Stary opis', imagePath: '/mam.jpg' } }];
   const { id, album } = add('1', { artists });
   const queue = createExtrasQueue(kv);
   queue.start(db, deps);
@@ -239,7 +242,7 @@ test('brak okładki przy dodawaniu: jedna dodatkowa próba w tle', async () => {
   expect(deps.downloadCover).toHaveBeenCalledTimes(1);
 });
 
-test('zawieszone pobieranie obrazu nie blokuje kolejki, a spóźniony plik jest kasowany', async () => {
+test('zawieszone pobieranie obrazu: po minucie kolejna próba, a spóźniony plik jest kasowany', async () => {
   const { db, kv, deps, deleted, add } = setup();
   const { id, album } = add('1', { coverPath: null });
   let finish!: (p: string) => void;
@@ -247,9 +250,9 @@ test('zawieszone pobieranie obrazu nie blokuje kolejki, a spóźniony plik jest 
   const queue = createExtrasQueue(kv);
   queue.start(db, deps);
   queue.add(id, album);
-  await jest.advanceTimersByTimeAsync(20_000);
-  await queue.idle();
-  expect(getAlbum(db, id)).toMatchObject({ coverPath: null, genres: ['rock'] });
+  await jest.advanceTimersByTimeAsync(60_000);
+  await jest.advanceTimersByTimeAsync(10_000);
+  expect(getAlbum(db, id)!.coverPath).toBe('/cover.jpg');
   finish('/late.jpg');
   await jest.advanceTimersByTimeAsync(0);
   expect(deleted).toEqual(['/late.jpg']);
@@ -290,4 +293,88 @@ test('uzupełnione dane liczą się jako zmiana do kopii zapasowej, a brak nowyc
     await queue.idle();
     expect(collectionStamp(db).lastChange).toBeGreaterThan(before);
   }
+});
+
+describe('obrazy, których nie udało się pobrać za pierwszym razem', () => {
+  test('okładka: błąd serwera nie jest „brakiem okładki” – kolejka próbuje dalej, a dane idą swoim torem', async () => {
+    const { db, kv, deps, add } = setup();
+    const { id, album } = add('1', { coverPath: null });
+    (deps.downloadCover as jest.Mock)
+      .mockRejectedValueOnce(new NetworkError('HTTP 503', true))
+      .mockRejectedValueOnce(new NetworkError('HTTP 503', true));
+    const queue = createExtrasQueue(kv);
+    queue.start(db, deps);
+    queue.add(id, album);
+    await queue.idle();
+    expect(getAlbum(db, id)).toMatchObject({ coverPath: null, discImagePath: '/disc.jpg', genres: ['rock'] });
+    expect(queue.getSnapshot()).toBe(1);
+    await jest.advanceTimersByTimeAsync(10_000);
+    await jest.advanceTimersByTimeAsync(20_000);
+    expect(getAlbum(db, id)!.coverPath).toBe('/cover.jpg');
+    expect(queue.getSnapshot()).toBe(0);
+  });
+
+  test('zdjęcie artysty: opis zapisuje się od razu, a samo zdjęcie jest ponawiane', async () => {
+    const { db, kv, deps, add } = setup();
+    const { id, album } = add('1');
+    (deps.downloadArtistImage as jest.Mock).mockRejectedValueOnce(new NetworkError('HTTP 429', true));
+    const queue = createExtrasQueue(kv);
+    queue.start(db, deps);
+    queue.add(id, album);
+    await queue.idle();
+    expect(getAlbum(db, id)!.artists[0]).toMatchObject({ bio: 'Opis', imagePath: null });
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(getAlbum(db, id)!.artists[0].imagePath).toBe('/artist.jpg');
+  });
+
+  test('artysta znany z opisu, ale bez zdjęcia, dostaje zdjęcie przy kolejnej płycie; opis zostaje', async () => {
+    const { db, kv, deps, add } = setup();
+    const { id, album } = add('1', { artists: [{ artist: { mbid: 'a1', name: 'Artysta 1', bio: 'Stary opis' } }] });
+    const queue = createExtrasQueue(kv);
+    queue.start(db, deps);
+    queue.add(id, album);
+    await queue.idle();
+    expect(getAlbum(db, id)!.artists[0]).toMatchObject({ bio: 'Stary opis', imagePath: '/artist.jpg' });
+  });
+
+  test('obrazy i dane idą równolegle: wolne pobieranie okładek nie wstrzymuje artystów', async () => {
+    const { db, kv, deps, add } = setup();
+    const { id, album } = add('1', { coverPath: null });
+    (deps.downloadCover as jest.Mock).mockImplementationOnce(() => new Promise(() => {}));
+    const queue = createExtrasQueue(kv);
+    queue.start(db, deps);
+    queue.add(id, album);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(getAlbum(db, id)).toMatchObject({ genres: ['rock'], spotifyUrl: 'https://sp' });
+    expect(getAlbum(db, id)!.artists[0].imagePath).toBe('/artist.jpg');
+  });
+
+  test('stale psująca się okładka jednej płyty nie blokuje pozostałych', async () => {
+    const { db, kv, deps, add } = setup();
+    const bad = add('1', { coverPath: null });
+    const good = add('2', { coverPath: null });
+    (deps.downloadCover as jest.Mock).mockImplementation(async (urls: string[]) => {
+      if (urls[0].includes('/r1/')) throw new NetworkError('HTTP 500', true);
+      return '/c2.jpg';
+    });
+    const queue = createExtrasQueue(kv);
+    queue.start(db, deps);
+    queue.add(bad.id, bad.album);
+    queue.add(good.id, good.album);
+    await queue.idle();
+    expect(getAlbum(db, good.id)!.coverPath).toBe('/c2.jpg');
+    expect(queue.getSnapshot()).toBe(1);
+  });
+
+  test('kolejka zapisana przez wcześniejszą wersję (jeden licznik błędów) nadal działa', async () => {
+    const { db, kv, deps, add } = setup();
+    const { id } = add('1', { coverPath: null });
+    createExtrasQueue(kv).add('x', newAlbum('9'));
+    const key = Object.keys(kv.data)[0];
+    kv.data[key] = JSON.stringify([{ albumId: id, steps: ['cover'], genres: null, failures: 1 }]);
+    const queue = createExtrasQueue(kv);
+    queue.start(db, deps);
+    await queue.idle();
+    expect(getAlbum(db, id)!.coverPath).toBe('/cover.jpg');
+  });
 });

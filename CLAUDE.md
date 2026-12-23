@@ -22,7 +22,8 @@ Tryb offline (Ustawienia → Internet, klucz `shelfi.offline`): `src/offline/`; 
 `onlineFetch`, a pobieranie plików przez moduł natywny poprzedza `assertOnline()` (inaczej tryb offline go nie zablokuje).
 Dodawanie z listy skanów: `src/batch/` (lista w kv-store `shelfi.batch`) zapisuje płytę po wydaniu i okładce, a resztę
 danych dociąga trwała kolejka `src/enrich/extrasQueue.ts` (`shelfi.extrasQueue`). Zapytania MusicBrainz w tle idą przez
-`musicBrainz.background` (ustępują wyszukiwaniu, wspólny limit 1/s). „Uzupełnij wszystko”: `src/enrich/fillAll.ts`.
+`musicBrainz.background` (ustępują wyszukiwaniu, wspólny limit 1/s). Brak obrazu to tylko 404, inne błędy pobierania rzucaj dalej
+(kolejka je ponawia). Ekran pokazujący dane uzupełniane w tle odświeżaj przez `useDbRefresh` (`src/db/`). „Uzupełnij wszystko”: `src/enrich/fillAll.ts`.
 Klawiatura: Android edge-to-edge nie zmniejsza okna, więc przewijane formularze używają `useKeyboardAwareScroll`
 (`src/keyboard/`, miejsce pod treścią + przewinięcie do pola z kursorem; bez dodatkowych bibliotek).
 Aparatu nie da się przetestować w chmurze ani na web: skaner sprawdza się na telefonie w Expo Go.

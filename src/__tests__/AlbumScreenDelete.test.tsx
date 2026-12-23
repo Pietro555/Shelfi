@@ -7,6 +7,8 @@ import ArtistScreen from '@/app/artist/[name]';
 import { deleteCoverFile } from '@/covers/coverFiles';
 import { UndoDeleteBar } from '@/shelf/components/UndoDeleteBar';
 import { UNDO_DELETE_MS } from '@/shelf/pendingDelete';
+import { resetChangeTracking, startChangeTracking } from '@/db/changes';
+import { albums } from '@/db/schema';
 import { addAlbum, listShelf } from '@/shelf/repository';
 
 let mockParams: Record<string, string> = {};
@@ -23,9 +25,15 @@ jest.mock('@/preview/useTrackPreviews', () => {
   return { useTrackPreviews: () => previews };
 });
 jest.mock('@/shelf/components/AlbumDetailsView', () => ({
-  AlbumDetailsView: ({ onDelete }: { onDelete: () => void }) => {
+  AlbumDetailsView: ({ album, onDelete }: { album: { coverPath: string | null }; onDelete: () => void }) => {
     const { Text } = jest.requireActual('react-native');
-    return jest.requireActual('react').createElement(Text, { onPress: onDelete }, 'Usuń album');
+    const { createElement, Fragment } = jest.requireActual('react');
+    return createElement(
+      Fragment,
+      null,
+      createElement(Text, { onPress: onDelete }, 'Usuń album'),
+      createElement(Text, null, `Okładka: ${album.coverPath}`),
+    );
   },
 }));
 jest.mock('@/artist/useDiscography', () => ({ useDiscography: () => ({ state: { kind: 'idle' }, retry: () => {} }) }));
@@ -95,4 +103,18 @@ test('cofnięcie na ekranie artysty od razu pokazuje przywróconą płytę', asy
   expect(screen.getByText('Płyty artysty: 0')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Cofnij usunięcie' }));
   expect(screen.getByText('Płyty artysty: 1')).toBeOnTheScreen();
+});
+
+test('otwarty ekran płyty pokazuje obrazy, które doszły w tle, bez wychodzenia i wracania', async () => {
+  let emit!: (e: { tableName: string }) => void;
+  startChangeTracking((listener) => (emit = listener));
+  await render(<AlbumScreen />);
+  expect(screen.getByText('Okładka: file:///okladka.jpg')).toBeTruthy();
+  db.update(albums).set({ coverPath: 'file:///nowa.jpg' }).run();
+  await act(async () => {
+    emit({ tableName: 'albums' });
+    jest.advanceTimersByTime(200);
+  });
+  expect(screen.getByText('Okładka: file:///nowa.jpg')).toBeTruthy();
+  resetChangeTracking();
 });

@@ -10,9 +10,13 @@ miało 6 osobnych przycisków.
   i dopisuje ją do kolejki. 20 płyt: ok. 21 s limitu (`src/batch/__tests__/addSpeed.test.ts`).
 - **Kolejka w tle** (`src/enrich/extrasQueue.ts`, klucz `shelfi.extrasQueue`): zdjęcie płyty, gatunki, linki, opis
   i zdjęcie artysty, a okładka tylko, gdy nie udała się przy dodawaniu. Stan zapisuje się po każdym kroku.
-  - brak połączenia albo 5xx: krok zostaje, przerwa od 3 s (po 503 od 10 s) rosnąca do 30 s; powrót do aplikacji próbuje od razu,
+  - dwa równoległe tory: obrazy płyty (okładka, zdjęcie płyty) i reszta (artyści, gatunki, linki), więc wolny serwer
+    okładek nie wstrzymuje zdjęć artystów i odwrotnie,
+  - brak połączenia: przerwa toru od 3 s rosnąca do 30 s, próby się nie liczą; powrót do aplikacji próbuje od razu,
+  - przeciążony serwer (5xx, 429, przekroczony czas): krok wraca od 10 s do 30 s później, do 10 prób, a pozostałe idą dalej,
   - tryb offline: czeka na jego wyłączenie,
-  - inny błąd (np. 404): po 3 próbach krok jest porzucany (zostaje „Uzupełnij wszystko”),
+  - inny błąd: po 3 próbach krok jest porzucany (zostaje „Uzupełnij wszystko”),
+  - „brak obrazu” to tylko 404; każdy inny błąd pobierania jest ponawiany i trafia do logów (`obrazy`, `uzupełnianie`),
   - uzupełniane są tylko puste pola, więc edycja użytkownika nie ginie; nowe dane zmieniają `updated_at`, żeby
     automatyczna kopia objęła także je.
 - **Priorytet zapytań**: `musicBrainz.background` ma te same metody co klient, ale jego zapytania ruszają dopiero, gdy
@@ -23,6 +27,7 @@ miało 6 osobnych przycisków.
   „Ponów nieudane (N)” ponawia wszystkie błędy naraz.
 - **„Uzupełnij wszystko”** (`src/enrich/fillAll.ts`): jeden przebieg zamiast 6 przycisków, z postępem, przerwaniem
   i podsumowaniem; trwa po wyjściu z ekranu. To samo wydanie pobiera raz.
+- **Otwarty ekran płyty i artysty** odświeża się sam, gdy dane dojdą w tle (`src/db/useDbRefresh.ts`).
 
 Bez migracji bazy i bez zmian formatu kopii: kolejka i lista są w `expo-sqlite/kv-store`.
 
