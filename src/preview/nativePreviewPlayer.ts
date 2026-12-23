@@ -12,6 +12,10 @@ const SILENCE_MS = 8000;
 let shared: AudioPlayer | null = null;
 const listeners = new Set<(status: PreviewStatus) => void>();
 let lastState = '';
+/** Numer ostatniego startu albo zatrzymania – start czekający na tryb dźwięku sprawdza, czy jest aktualny. */
+let turn = 0;
+let starting = false;
+let paused = false;
 let silence: ReturnType<typeof setTimeout> | null = null;
 
 function describe(s: AudioStatus): string {
@@ -71,34 +75,47 @@ function attempt(what: string, action: () => void) {
   }
 }
 
+function start(url: string) {
+  const p = audio();
+  p.replace({ uri: url });
+  if (paused) return;
+  p.play();
+  silence = setTimeout(() => {
+    silence = null;
+    appLog.warn(TAG, `Brak dźwięku po ${SILENCE_MS / 1000} s: ${describe(p.currentStatus)}`);
+  }, SILENCE_MS);
+}
+
 /** Wspólny odtwarzacz fragmentów: odsłuch przejmuje dźwięk (inna muzyka pauzuje), po zatrzymaniu oddaje. */
 export const nativePreviewPlayer: PreviewPlayer = {
   play(url) {
     appLog.info(TAG, `Start: ${url}`);
     lastState = '';
     clearSilence();
-    void setSharedAudioMode('preview');
-    attempt('Start fragmentu', () => {
-      const p = audio();
-      p.replace({ uri: url });
-      p.play();
-      silence = setTimeout(() => {
-        silence = null;
-        appLog.warn(TAG, `Brak dźwięku po ${SILENCE_MS / 1000} s: ${describe(p.currentStatus)}`);
-      }, SILENCE_MS);
+    paused = false;
+    starting = true;
+    const mine = ++turn;
+    // Odtwarzacz sprawdza tryb cichy telefonu w chwili startu, więc tryb dźwięku musi już obowiązywać.
+    void setSharedAudioMode('preview').then(() => {
+      if (mine !== turn) return;
+      starting = false;
+      attempt('Start fragmentu', () => start(url));
     });
   },
   pause() {
     clearSilence();
+    paused = true;
     shared?.pause();
   },
   resume() {
-    attempt('Wznowienie', () => shared?.play());
+    paused = false;
+    if (!starting) attempt('Wznowienie', () => shared?.play());
   },
   stop() {
     clearSilence();
-    if (!shared) return;
-    shared.pause();
+    turn++;
+    starting = false;
+    shared?.pause();
     void setSharedAudioMode('ui');
   },
   seekTo(seconds) {

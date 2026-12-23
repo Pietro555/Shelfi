@@ -17,6 +17,8 @@ instalator (`expo-intent-launcher`, `REQUEST_INSTALL_PACKAGES`), w Expo Go linku
 APK budowany tylko dla `arm64-v8a`. Wibracja przy skanie: `src/barcode/scanFeedback.ts` (`expo-haptics`).
 Dźwięki interfejsu: `src/sound/` (`expo-audio`, próbki z `scripts/generate-sounds.js` w `assets/sounds/`, ustawienie
 `shelfi.sounds`); odsłuch 30 s: `src/preview/` (Deezer API bez klucza, linki fragmentów wygasają – nie zapisywać).
+Tryb dźwięku tylko przez `src/sound/audioMode.ts` (poczekaj na obietnicę przed `play()`): odsłuch gra także przy telefonie
+wyciszonym lub na wibracji, dźwięki interfejsu nie; `playsInSilentMode` zawsze jawnie (pominięte działa na Androidzie jak `false`).
 Kolor grzbietu z okładki: `src/spineColor/` (`expo-image-manipulator` 24×24 + `jpeg-js`, liczony w tle, kolumna `spine_color`).
 Tryb offline (Ustawienia → Internet, klucz `shelfi.offline`): `src/offline/`; każde zapytanie sieciowe idzie przez
 `onlineFetch`, a pobieranie plików przez moduł natywny poprzedza `assertOnline()` (inaczej tryb offline go nie zablokuje).
