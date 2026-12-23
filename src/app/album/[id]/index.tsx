@@ -2,12 +2,12 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
-import { deleteCoverFile } from '@/covers/coverFiles';
 import { useDb } from '@/db/DbProvider';
 import { previewDeps } from '@/preview/services';
 import { useTrackPreviews } from '@/preview/useTrackPreviews';
 import { AlbumDetailsView } from '@/shelf/components/AlbumDetailsView';
-import { deleteAlbum, getAlbum, setFavorite } from '@/shelf/repository';
+import { deleteWithUndo } from '@/shelf/pendingDelete';
+import { getAlbum, setFavorite } from '@/shelf/repository';
 import type { AlbumDetails } from '@/shelf/types';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
@@ -49,10 +49,7 @@ export default function AlbumScreen() {
         text: 'Usuń',
         style: 'destructive',
         onPress: () => {
-          const artistImages = deleteAlbum(db, album.id);
-          deleteCoverFile(album.coverPath);
-          deleteCoverFile(album.discImagePath);
-          artistImages.forEach(deleteCoverFile);
+          deleteWithUndo(db, [album.id]);
           if (router.canGoBack()) router.back();
           else router.replace('/');
         },

@@ -9,6 +9,7 @@ import { spinDelays, spinFrames } from '@/random/spin';
 import { artistYear } from '@/shelf/albumMeta';
 import { AlbumCover } from '@/shelf/components/AlbumCover';
 import { Chips } from '@/shelf/components/ShelfToolbar';
+import { useDeleteUndone } from '@/shelf/pendingDelete';
 import { listShelf } from '@/shelf/repository';
 import type { ShelfItem } from '@/shelf/types';
 import { playSound } from '@/sound/playSound';
@@ -61,14 +62,14 @@ export default function RandomScreen() {
   }, []);
   useEffect(() => stopSpin, [stopSpin]);
 
-  useFocusEffect(
-    useCallback(() => {
-      const all = listShelf(db);
-      setItems(all);
-      // Ta sama płyta ze świeżymi danymi; gdy zniknęła z półki – brak wyniku.
-      setPicked((prev) => all.find((i) => i.id === prev?.id) ?? null);
-    }, [db]),
-  );
+  const refresh = useCallback(() => {
+    const all = listShelf(db);
+    setItems(all);
+    // Ta sama płyta ze świeżymi danymi; gdy zniknęła z półki – brak wyniku.
+    setPicked((prev) => all.find((i) => i.id === prev?.id) ?? null);
+  }, [db]);
+  useFocusEffect(refresh);
+  useDeleteUndone(refresh);
 
   const candidates = items.filter((i) => format === 'ALL' || i.format === format);
 

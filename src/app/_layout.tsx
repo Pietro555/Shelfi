@@ -10,6 +10,7 @@ import { DbProvider } from '@/db/DbProvider';
 import { useExtrasQueue } from '@/enrich/useExtrasQueue';
 import { startLog } from '@/log/startLog';
 import { useOrphanCleanup } from '@/storage/useOrphanCleanup';
+import { UndoDeleteBar } from '@/shelf/components/UndoDeleteBar';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { useStartupUpdateCheck } from '@/update/useStartupUpdateCheck';
 import { useWhatsNewOnStart } from '@/whatsNew/useWhatsNewOnStart';
@@ -88,6 +89,7 @@ function ThemedStack() {
         <Stack.Screen name="artist/[name]" options={{ title: 'Artysta' }} />
         <Stack.Screen name="whats-new" options={{ title: 'Co nowego', presentation: 'modal' }} />
       </Stack>
+      <UndoDeleteBar />
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
     </NavigationThemeProvider>
   );
