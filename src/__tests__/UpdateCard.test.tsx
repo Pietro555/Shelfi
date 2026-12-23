@@ -129,3 +129,11 @@ test('tryb offline: sprawdzenie nie łączy się z GitHubem i mówi o trybie off
     resetOfflineModeCache();
   }
 });
+
+test('wariant testowy – bez aktualizacji, tylko informacja', async () => {
+  setUpdate({ version: '9.0.0', url: URL });
+  await render(<UpdateCard check={jest.fn()} openUrl={jest.fn()} testVariant />);
+  expect(screen.getByText(/Wersja testowa/)).toBeTruthy();
+  expect(screen.queryByText(/Dostępna wersja/)).toBeNull();
+  expect(screen.queryByRole('button')).toBeNull();
+});
