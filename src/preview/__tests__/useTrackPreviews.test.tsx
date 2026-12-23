@@ -36,9 +36,9 @@ const deezer: DeezerAlbum = {
   title: 'Discovery',
   artist: 'Daft Punk',
   tracks: [
-    { title: 'One More Time', preview: 'u1' },
-    { title: 'Aerodynamic', preview: null },
-    { title: 'Digital Love', preview: 'u3' },
+    { title: 'One More Time', preview: 'u1', durationSec: null },
+    { title: 'Aerodynamic', preview: null, durationSec: null },
+    { title: 'Digital Love', preview: 'u3', durationSec: null },
   ],
 };
 
@@ -51,7 +51,12 @@ async function setup(find = jest.fn().mockResolvedValue(deezer)) {
 
 test('znalezione fragmenty: adresy przy utworach, brak fragmentu = null', async () => {
   const { result, find } = await setup();
-  expect(find).toHaveBeenCalledWith({ barcode: '724384960650', artist: 'Daft Punk', title: 'Discovery' });
+  expect(find).toHaveBeenCalledWith({
+    barcode: '724384960650',
+    artist: 'Daft Punk',
+    title: 'Discovery',
+    tracks: album.tracks,
+  });
   expect(result.current.status).toBe('ready');
   expect(result.current.available).toEqual([true, false, true]);
 });

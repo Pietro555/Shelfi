@@ -1,3 +1,4 @@
+import { appLog } from '@/log/log';
 import { onlineFetch } from '@/offline/offlineMode';
 
 import { findDeezerAlbum, type AlbumQuery, type DeezerAlbum } from './deezer';
@@ -28,6 +29,11 @@ export async function findDeezerAlbumCached(query: AlbumQuery, now = Date.now())
   const hit = cache.get(key);
   if (hit && now - hit.at < CACHE_MS) return hit.album;
   const album = await findDeezerAlbum(query, getJson);
+  // Bez dopasowania przy utworach nie ma przycisku ▶ – log mówi, czy album w ogóle się znalazł.
+  appLog.info(
+    'odsłuch',
+    album ? `Deezer: album ${album.id} „${album.title}”` : `Deezer: brak pasującego albumu dla „${query.title}”`,
+  );
   cache.set(key, { at: now, album });
   return album;
 }

@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 import { appLog, errorText } from '@/log/log';
 
 import type { AlbumQuery, DeezerAlbum } from './deezer';
-import { matchTracks } from './matchTracks';
+import { matchTracks, type ShelfTrack } from './matchTracks';
 import type { PreviewPlayer } from './player';
 
 /** Dane płyty potrzebne do znalezienia fragmentów. */
@@ -12,7 +12,7 @@ export interface PreviewAlbum {
   barcode: string | null | undefined;
   artistCredit: string;
   title: string;
-  tracks: { title: string }[];
+  tracks: ShelfTrack[];
 }
 
 export interface PreviewDeps {
@@ -80,7 +80,7 @@ export function useTrackPreviews(album: PreviewAlbum | null | undefined, deps: P
       urlsRef.current = next;
       setFoundState({ key, urls: next });
     };
-    find({ barcode: a.barcode, artist: a.artistCredit, title: a.title })
+    find({ barcode: a.barcode, artist: a.artistCredit, title: a.title, tracks: a.tracks })
       .then((hit) => done(hit ? matchTracks(a.tracks, hit.tracks) : a.tracks.map(() => null)))
       .catch((e: unknown) => {
         appLog.warn('odsłuch', `Szukanie w Deezerze: ${errorText(e)}`);

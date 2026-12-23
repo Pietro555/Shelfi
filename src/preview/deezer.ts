@@ -1,4 +1,4 @@
-import { foldText } from '@/shelf/filterShelf';
+import { matchTracks, titleKey, type ShelfTrack } from './matchTracks';
 
 /**
  * Darmowe, publiczne API Deezera (bez klucza): album po kodzie kreskowym (UPC/EAN) albo po artyście i tytule,
@@ -10,6 +10,8 @@ export interface DeezerTrack {
   title: string;
   /** Adres fragmentu MP3 (30 s) albo `null`, gdy Deezer go nie udostępnia. */
   preview: string | null;
+  /** Czas całego utworu w sekundach (do sprawdzenia, że to ten sam utwór). */
+  durationSec: number | null;
 }
 
 export interface DeezerAlbum {
@@ -26,12 +28,15 @@ export interface AlbumQuery {
   barcode: string | null | undefined;
   artist: string;
   title: string;
+  /** Utwory płyty z półki: po nich wybieramy album, gdy kod kreskowy i tytuł nie wystarczą. */
+  tracks?: ShelfTrack[];
 }
 
 interface RawTrack {
   title?: string;
   title_short?: string;
   preview?: string;
+  duration?: number;
 }
 
 interface RawAlbum {
@@ -56,10 +61,12 @@ export function barcodeCandidates(barcode: string | null | undefined): string[] 
   return [digits];
 }
 
-const same = (a: string | undefined, b: string) => foldText((a ?? '').trim()) === foldText(b.trim());
-
 function mapTracks(raw: RawTrack[]): DeezerTrack[] {
-  return raw.map((t) => ({ title: t.title_short || t.title || '', preview: t.preview ? t.preview : null }));
+  return raw.map((t) => ({
+    title: t.title_short || t.title || '',
+    preview: t.preview ? t.preview : null,
+    durationSec: typeof t.duration === 'number' && t.duration > 0 ? t.duration : null,
+  }));
 }
 
 async function albumFrom(raw: RawAlbum, get: GetJson): Promise<DeezerAlbum | null> {
@@ -73,16 +80,79 @@ async function albumFrom(raw: RawAlbum, get: GetJson): Promise<DeezerAlbum | nul
   return { id: raw.id, title: raw.title ?? '', artist: raw.artist?.name ?? '', tracks: mapTracks(tracks) };
 }
 
-/** Album Deezera dla płyty z półki: najpierw po kodzie kreskowym, potem po artyście i tytule; `null` – brak. */
+/** Ile albumów-kandydatów pobieramy, żeby porównać listy utworów (każdy to 1–2 zapytania). */
+const MAX_CANDIDATES = 4;
+
+/** Ile utworów płyty z półki ma fragment w albumie Deezera (dopasowanie po tytule i czasie). */
+function matchedCount(album: DeezerAlbum, tracks: ShelfTrack[]): number {
+  return matchTracks(tracks, album.tracks).filter(Boolean).length;
+}
+
+/** Album pasuje, gdy wspólnych utworów jest dość: co najmniej połowa płyty albo 3 (krótsze płyty – wszystkie). */
+function enoughMatched(count: number, total: number): boolean {
+  return count > 0 && (count >= Math.min(3, total) || count * 2 >= total);
+}
+
+function sameArtist(found: string | undefined, wanted: string): boolean {
+  const a = titleKey(found ?? '');
+  const b = titleKey(wanted);
+  return !!a && !!b && (a === b || a.includes(b) || b.includes(a));
+}
+
+async function searchAlbums(q: string, limit: number, get: GetJson): Promise<NonNullable<RawSearch['data']>> {
+  const res = (await get(`${BASE_URL}/search/album?q=${encodeURIComponent(q)}&limit=${limit}`)) as RawSearch;
+  return res.data ?? [];
+}
+
+/**
+ * Album Deezera dla płyty z półki: najpierw po kodzie kreskowym, potem wyszukiwaniem (ścisłym, luźnym i wśród albumów
+ * artysty). Gdy znamy utwory płyty, wygrywa album z największą liczbą wspólnych utworów, a album bez dość wspólnych
+ * utworów odpada – lepiej brak odsłuchu niż fragmenty innych piosenek. `null` – brak.
+ */
 export async function findDeezerAlbum(query: AlbumQuery, get: GetJson): Promise<DeezerAlbum | null> {
+  const tracks = query.tracks ?? [];
+  const fits = (album: DeezerAlbum) => !tracks.length || enoughMatched(matchedCount(album, tracks), tracks.length);
+
+  const tried = new Set<number>();
   for (const code of barcodeCandidates(query.barcode)) {
     const album = await albumFrom((await get(`${BASE_URL}/album/upc:${code}`)) as RawAlbum, get);
-    if (album) return album;
+    if (!album) continue;
+    tried.add(album.id);
+    if (fits(album)) return album;
   }
-  if (!query.artist.trim() || !query.title.trim()) return null;
-  const q = `artist:"${query.artist}" album:"${query.title}"`;
-  const search = (await get(`${BASE_URL}/search/album?q=${encodeURIComponent(q)}&limit=10`)) as RawSearch;
-  const hit = (search.data ?? []).find((a) => same(a.title, query.title) && same(a.artist?.name, query.artist));
-  if (!hit || typeof hit.id !== 'number') return null;
-  return albumFrom((await get(`${BASE_URL}/album/${hit.id}`)) as RawAlbum, get);
+  const artist = query.artist.trim();
+  const title = query.title.trim();
+  if (!artist || !title) return null;
+
+  // Kandydaci: wykonawca musi się zgadzać; najpierw zgodny tytuł (bez dopisków typu „Deluxe”), potem reszta.
+  const wantedTitle = titleKey(title);
+  const candidates: { id: number; titleFits: boolean }[] = [];
+  const consider = (list: NonNullable<RawSearch['data']>) => {
+    for (const a of list) {
+      if (typeof a.id !== 'number' || tried.has(a.id) || !sameArtist(a.artist?.name, artist)) continue;
+      if (candidates.some((c) => c.id === a.id)) continue;
+      candidates.push({ id: a.id, titleFits: titleKey(a.title ?? '') === wantedTitle });
+    }
+  };
+  consider(await searchAlbums(`artist:"${artist}" album:"${title}"`, 10, get));
+  // Bez listy utworów nie da się sprawdzić albumu – zostaje tylko ścisłe wyszukiwanie po tytule.
+  if (!tracks.length) {
+    const hit = candidates.find((c) => c.titleFits);
+    return hit ? albumFrom((await get(`${BASE_URL}/album/${hit.id}`)) as RawAlbum, get) : null;
+  }
+  if (!candidates.some((c) => c.titleFits)) consider(await searchAlbums(`${artist} ${title}`, 10, get));
+  if (!candidates.some((c) => c.titleFits)) consider(await searchAlbums(`artist:"${artist}"`, 25, get));
+  candidates.sort((a, b) => Number(b.titleFits) - Number(a.titleFits));
+
+  let best: { album: DeezerAlbum; count: number; titleFits: boolean } | null = null;
+  for (const c of candidates.slice(0, MAX_CANDIDATES)) {
+    const album = await albumFrom((await get(`${BASE_URL}/album/${c.id}`)) as RawAlbum, get);
+    if (!album) continue;
+    const count = matchedCount(album, tracks);
+    if (!enoughMatched(count, tracks.length)) continue;
+    if (!best || count > best.count) best = { album, count, titleFits: c.titleFits };
+    // Zgodny tytuł i komplet utworów – lepszego kandydata nie będzie.
+    if (c.titleFits && count === tracks.length) break;
+  }
+  return best?.album ?? null;
 }
