@@ -8,9 +8,9 @@ export const MAX_COVER_SIDE = 1000;
 export async function shrinkPhoto(photo: { uri: string; width: number; height: number }): Promise<string> {
   if (Math.max(photo.width, photo.height) <= MAX_COVER_SIDE) return photo.uri;
   try {
+    type Manipulator = typeof import('expo-image-manipulator');
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- leniwe ładowanie modułu natywnego
-    const { ImageManipulator, SaveFormat } =
-      require('expo-image-manipulator') as typeof import('expo-image-manipulator');
+    const { ImageManipulator, SaveFormat }: Manipulator = require('expo-image-manipulator');
     const context = ImageManipulator.manipulate(photo.uri);
     try {
       const side = photo.width >= photo.height ? { width: MAX_COVER_SIDE } : { height: MAX_COVER_SIDE };
