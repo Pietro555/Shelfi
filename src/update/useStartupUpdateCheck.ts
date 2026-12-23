@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 
-import { isTestVariant } from '@/appVariant';
 import { APP_VERSION } from '@/appVersion';
 import { isOfflineMode } from '@/offline/offlineMode';
 
@@ -16,8 +15,6 @@ export function useStartupUpdateCheck(): void {
     } catch {
       // spróbujemy przy następnym starcie
     }
-    // Wydania to zwykła aplikacja, więc „Shelfi Test” nie ma się do czego aktualizować.
-    if (isTestVariant()) return;
     // Tryb offline: bez sprawdzania (i bez zapisu „sprawdzono dziś”) – sprawdzi start po wyłączeniu trybu.
     if (isOfflineMode()) return;
     void runStartupUpdateCheck(updateKvStore(), APP_VERSION).catch(() => {});
