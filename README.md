@@ -31,7 +31,7 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 - **Ulubione** – serduszko przy płycie i filtr „Tylko ulubione”.
 - **Odsłuch 30 s** – przycisk ▶ przy utworach i pasek odtwarzacza; fragmenty z Deezera (po kodzie kreskowym
   albo artyście i tytule), także w podglądzie przed dodaniem. Suwak postępu przewija fragment; po fragmencie gra
-  następny utwór.
+  następny utwór. Gra także przy telefonie w trybie cichym lub na wibracji.
 - **Posłuchaj** – przyciski Spotify i YouTube Music.
 - **Sprawdź cenę** – wyszukiwanie płyty w sklepach (Empik, Winylownia dla winyli, Discogs po kodzie kreskowym).
 
@@ -64,6 +64,9 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 - **Co nowego** – po aktualizacji okno z opisem zmian w nowej wersji (także z Ustawień → O aplikacji).
 - **Tryb offline** – przełącznik w Ustawieniach (Internet): aplikacja nie łączy się z internetem, nawet gdy telefon
   ma połączenie; półka, wyszukiwanie w kolekcji i kopie zapasowe działają dalej.
+- **Logi i narzędzia deweloperskie** – po 7 stuknięciach w numer wersji (Ustawienia → O aplikacji) pojawiają się
+  „Narzędzia deweloperskie” z dziennikiem aplikacji (zapytania, błędy, np. odtwarzacza), który można skopiować
+  albo udostępnić przy zgłaszaniu błędu.
 - **Wygląd** – motyw automatyczny (jak system), jasny, ciemny i różowy.
 - **Dźwięki** – sygnał po odczycie kodu, a do wyboru także stuknięcie po dodaniu płyty, szelest papierowej koperty
   przy wysuwaniu płyty i tykanie losowania. Grają razem z muzyką z innej aplikacji, bez jej zatrzymywania.
@@ -75,7 +78,8 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 Shelfi nie ma konta, reklam ani analityki i nie wysyła nigdzie Twojej kolekcji. Aplikacja łączy się tylko z
 MusicBrainz, Cover Art Archive, Wikidata i Wikipedią (dane o płytach i artystach), z Deezerem (wyszukanie
 fragmentów utworów po otwarciu płyty; wysyłany jest tylko kod kreskowy albo artysta i tytuł) oraz z GitHubem
-(sprawdzenie i pobranie nowej wersji, opis zmian). Tryb offline w Ustawieniach wyłącza wszystkie te połączenia. Przyciski „Posłuchaj” (Spotify, YouTube Music) i „Sprawdź cenę” (Empik, Winylownia,
+(sprawdzenie i pobranie nowej wersji, opis zmian). Tryb offline w Ustawieniach wyłącza wszystkie te połączenia.
+Logi zostają w telefonie (bez parametrów zapytań) i wychodzą z niego tylko wtedy, gdy sam je udostępnisz. Przyciski „Posłuchaj” (Spotify, YouTube Music) i „Sprawdź cenę” (Empik, Winylownia,
 Discogs) otwierają te serwisy dopiero po stuknięciu.
 
 ## Instalacja
