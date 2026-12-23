@@ -38,7 +38,7 @@ function player(name: SoundName): AudioPlayer {
 /** Krótkie dźwięki przez `expo-audio`: jeden odtwarzacz na dźwięk, tworzony przy pierwszym użyciu. */
 export const nativeSoundEngine = {
   play(name: SoundName) {
-    // Najpierw tryb dźwięku – inaczej pierwszy dźwięk zagrałby także przy wyciszonym telefonie.
+    // Najpierw tryb dźwięku – inaczej pierwszy dźwięk zagrałby w domyślnym trybie (np. zatrzymałby muzykę innej aplikacji).
     void ensureUiAudioMode()
       .then(() => {
         const p = player(name);

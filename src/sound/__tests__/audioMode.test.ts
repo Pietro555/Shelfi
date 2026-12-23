@@ -12,11 +12,11 @@ function load() {
 
 beforeEach(() => mockSetMode.mockReset().mockResolvedValue(undefined));
 
-test('odsłuch gra też przy wibracji i w trybie cichym, dźwięki interfejsu nie', async () => {
+test('tryb dzwonka (cichy, wibracje) nie wycisza ani dźwięków interfejsu, ani odsłuchu', async () => {
   const { setSharedAudioMode } = load();
   await setSharedAudioMode('ui');
   expect(mockSetMode).toHaveBeenLastCalledWith(
-    expect.objectContaining({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }),
+    expect.objectContaining({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' }),
   );
   await setSharedAudioMode('preview');
   expect(mockSetMode).toHaveBeenLastCalledWith(

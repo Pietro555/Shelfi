@@ -2,8 +2,9 @@ import { appLog, errorText } from '@/log/log';
 
 /**
  * Wspólny tryb dźwięku aplikacji. `ui` – dźwięki interfejsu grają razem z muzyką z innej aplikacji (nie zatrzymują
- * Spotify) i milkną, gdy telefon jest w trybie cichym albo wibracji; `preview` – odsłuch fragmentu przejmuje dźwięk
- * (inna muzyka pauzuje) i gra zawsze, bo użytkownik sam go uruchomił.
+ * Spotify); `preview` – odsłuch fragmentu przejmuje dźwięk (inna muzyka pauzuje). Tryb dzwonka telefonu (normalny,
+ * wibracje, cichy) nie wpływa na żaden z nich: o dźwięku decydują ustawienie „Dźwięki” w aplikacji i głośność
+ * multimediów (decyzja Seby, 2026-12-23).
  */
 export type AudioUse = 'ui' | 'preview';
 
@@ -27,7 +28,8 @@ async function apply(use: AudioUse): Promise<void> {
     await setAudioModeAsync({
       interruptionMode: use === 'ui' ? 'mixWithOthers' : 'doNotMix',
       // Zawsze jawnie: pominięte pole Android w expo-audio 58 traktuje jak `false`, choć dokumentacja podaje `true`.
-      playsInSilentMode: use === 'preview',
+      // `false` sprawiłoby, że przy wibracji lub trybie cichym odtwarzacze pauzują.
+      playsInSilentMode: true,
       shouldPlayInBackground: false,
       allowsRecording: false,
     });
