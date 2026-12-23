@@ -23,8 +23,11 @@ Tryb offline (Ustawienia → Internet, klucz `shelfi.offline`): `src/offline/`; 
 Klawiatura: Android edge-to-edge nie zmniejsza okna, więc przewijane formularze używają `useKeyboardAwareScroll`
 (`src/keyboard/`, miejsce pod treścią + przewinięcie do pola z kursorem; bez dodatkowych bibliotek).
 Aparatu nie da się przetestować w chmurze ani na web: skaner sprawdza się na telefonie w Expo Go.
-Narzędzia deweloperskie (tylko `__DEV__`, czyli Expo Go): Ustawienia → „Narzędzia deweloperskie” (`src/app/dev.tsx`,
-`src/devTools/`): 500 płyt testowych z okładkami (mbid `test-…`, usuwane jednym przyciskiem) i pomiar czasów na telefonie.
+Logi (`src/log/`, ekran `src/app/logs.tsx`): `appLog.info/warn/error(tag, tekst)` – ostatnie 300 wpisów w kv `shelfi.log`,
+adresy bez parametrów; zapytania zapisuje `onlineFetch`, awarie `startLog()`. Błąd, którego nie widać na ekranie, zapisuj w logu.
+Narzędzia deweloperskie: Ustawienia → „Narzędzia deweloperskie” (`src/app/dev.tsx`, `src/devTools/`), w Expo Go zawsze,
+w APK po 7 stuknięciach w numer wersji (`src/devTools/devMode.ts`). Pomiar czasów na telefonie;
+dane testowe tylko w `__DEV__`: 500 płyt z okładkami (mbid `test-…`, usuwane jednym przyciskiem).
 Pliki obrazów: nieużywane sprząta `src/storage/orphanCleanup.ts` raz na dobę po starcie; w SDK 58 `File.copy`/`write`
 są asynchroniczne, w kodzie synchronicznym używaj `copySync`/`writeSync`.
 

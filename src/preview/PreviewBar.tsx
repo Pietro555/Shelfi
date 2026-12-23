@@ -12,6 +12,8 @@ interface Props {
   playing: boolean;
   positionSec: number;
   durationSec: number;
+  /** Fragmentu nie udało się odtworzyć. */
+  failed: boolean;
   onToggle: () => void;
   onStop: () => void;
   /** Przewinięcie fragmentu do podanej sekundy. */
@@ -21,7 +23,17 @@ interface Props {
 }
 
 /** Pasek odtwarzanego fragmentu przy dolnej krawędzi ekranu płyty. */
-export function PreviewBar({ title, playing, positionSec, durationSec, onToggle, onStop, onSeek, bottomInset }: Props) {
+export function PreviewBar({
+  title,
+  playing,
+  positionSec,
+  durationSec,
+  failed,
+  onToggle,
+  onStop,
+  onSeek,
+  bottomInset,
+}: Props) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const [width, setWidth] = useState(0);
@@ -78,9 +90,15 @@ export function PreviewBar({ title, playing, positionSec, durationSec, onToggle,
           <Text style={styles.title} numberOfLines={1}>
             {title}
           </Text>
-          <Text style={styles.source}>
-            {formatSec(drag !== null ? drag * durationSec : positionSec)} / {formatSec(durationSec)} · Deezer
-          </Text>
+          {failed ? (
+            <Text style={[styles.source, styles.failed]} accessibilityLiveRegion="polite">
+              Nie udało się odtworzyć fragmentu. Spróbuj ponownie.
+            </Text>
+          ) : (
+            <Text style={styles.source}>
+              {formatSec(drag !== null ? drag * durationSec : positionSec)} / {formatSec(durationSec)} · Deezer
+            </Text>
+          )}
         </View>
         <Pressable onPress={onStop} hitSlop={8} accessibilityRole="button" accessibilityLabel="Zatrzymaj odsłuch">
           <Ionicons name="close" size={24} color={theme.colors.textMuted} />
@@ -131,4 +149,5 @@ const makeStyles = (t: Theme) =>
     texts: { flex: 1 },
     title: { fontWeight: '600' },
     source: { color: t.colors.textMuted, fontSize: 12 },
+    failed: { color: t.colors.danger },
   });

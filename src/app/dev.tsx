@@ -4,6 +4,7 @@ import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { deleteCoverFile } from '@/covers/coverFiles';
 import { useDb } from '@/db/DbProvider';
+import { useDevMode } from '@/devTools/devMode';
 import { measureShelf, type Measurement } from '@/devTools/measure';
 import { createTestCovers } from '@/devTools/testCovers';
 import { addTestData, countTestData, removeTestData } from '@/devTools/testData';
@@ -18,7 +19,7 @@ import { forgetWhatsNewSeen } from '@/whatsNew/whatsNewState';
 
 const BATCH = 500;
 
-/** Narzędzia deweloperskie (tylko Expo Go / `__DEV__`): dane testowe i pomiar wydajności. */
+/** Narzędzia deweloperskie (Expo Go albo tryb deweloperski w APK): logi i pomiar, a tylko w Expo Go dane testowe. */
 export default function DevToolsScreen() {
   const styles = useThemedStyles(makeStyles);
   const bottomPadding = useBottomPadding(16);
@@ -27,9 +28,12 @@ export default function DevToolsScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [whatsNewMessage, setWhatsNewMessage] = useState<string | null>(null);
+  const [devMode, setDevMode] = useDevMode();
+  // Stan z wejścia na ekran: wyłączenie trybu samo wraca na półkę, bez drugiego przekierowania.
+  const [allowed] = useState(__DEV__ || devMode);
   const [results, setResults] = useState<Measurement[] | null>(null);
 
-  if (!__DEV__) return <Redirect href="/" />;
+  if (!allowed) return <Redirect href="/" />;
 
   const add = async () => {
     setBusy(true);
@@ -63,26 +67,50 @@ export default function DevToolsScreen() {
   return (
     <ScrollView contentContainerStyle={[styles.content, bottomPadding]}>
       <View style={styles.card}>
-        <Text style={styles.section}>Dane testowe</Text>
-        <Text style={styles.text}>
-          Płyty testowe na półce: {count}. Mają okładki 500×500 i 8–14 utworów. Rozpoznawane po mbid „test-”,
-          więc usunięcie nie rusza Twoich płyt. Widoczne tylko w Expo Go.
-        </Text>
-        <Button label={`Dodaj ${BATCH} płyt testowych`} icon="add" disabled={busy} onPress={() => void add()} />
-        <Button
-          label="Usuń dane testowe"
-          icon="trash-outline"
-          variant="danger"
-          disabled={busy || count === 0}
-          onPress={remove}
-        />
-        <ActionMessage text={message} />
+        <Text style={styles.section}>Logi</Text>
+        <Text style={styles.text}>Błędy, zapytania sieciowe i zdarzenia odtwarzacza z tego telefonu.</Text>
+        <Button label="Logi" icon="document-text-outline" onPress={() => router.push('/logs')} />
+        {devMode ? (
+          <Button
+            label="Wyłącz tryb deweloperski"
+            icon="lock-closed-outline"
+            variant="secondary"
+            onPress={() => {
+              setDevMode(false);
+              router.dismissTo('/');
+            }}
+          />
+        ) : null}
       </View>
+
+      {__DEV__ ? (
+        <View style={styles.card}>
+          <Text style={styles.section}>Dane testowe</Text>
+          <Text style={styles.text}>
+            Płyty testowe na półce: {count}. Mają okładki 500×500 i 8–14 utworów. Rozpoznawane po mbid „test-”, więc
+            usunięcie nie rusza Twoich płyt. Widoczne tylko w Expo Go.
+          </Text>
+          <Button label={`Dodaj ${BATCH} płyt testowych`} icon="add" disabled={busy} onPress={() => void add()} />
+          <Button
+            label="Usuń dane testowe"
+            icon="trash-outline"
+            variant="danger"
+            disabled={busy || count === 0}
+            onPress={remove}
+          />
+          <ActionMessage text={message} />
+        </View>
+      ) : null}
 
       <View style={styles.card}>
         <Text style={styles.section}>Pomiar</Text>
         <Text style={styles.text}>Czasy najcięższych operacji na tym telefonie (w Expo Go wolniej niż w APK).</Text>
-        <Button label="Zmierz" icon="speedometer-outline" disabled={busy} onPress={() => setResults(measureShelf(db))} />
+        <Button
+          label="Zmierz"
+          icon="speedometer-outline"
+          disabled={busy}
+          onPress={() => setResults(measureShelf(db))}
+        />
         {results?.map((r) => (
           <Text key={r.label} style={styles.result}>
             {r.label}: {Math.round(r.ms)} ms{r.detail ? ` (${r.detail})` : ''}

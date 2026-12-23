@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { appLog, errorText } from '@/log/log';
+
 import type { AlbumQuery, DeezerAlbum } from './deezer';
 import { matchTracks } from './matchTracks';
 import type { PreviewPlayer } from './player';
@@ -28,6 +30,8 @@ export interface TrackPreviews {
   playing: boolean;
   positionSec: number;
   durationSec: number;
+  /** Bieżącego fragmentu nie udało się odtworzyć (stuknięcie próbuje ponownie). */
+  failed: boolean;
   /** Stuknięcie przycisku utworu: start, pauza albo wznowienie. */
   toggle(index: number): void;
   stop(): void;
@@ -42,6 +46,7 @@ export function useTrackPreviews(album: PreviewAlbum | null | undefined, deps: P
   const [found, setFoundState] = useState<{ key: string; urls: (string | null)[] } | null>(null);
   const [current, setCurrentState] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [position, setPosition] = useState({ positionSec: 0, durationSec: 0 });
 
   // Kopie stanu dla słuchacza odtwarzacza (zdarzenia przychodzą poza renderem).
@@ -77,7 +82,10 @@ export function useTrackPreviews(album: PreviewAlbum | null | undefined, deps: P
     };
     find({ barcode: a.barcode, artist: a.artistCredit, title: a.title })
       .then((hit) => done(hit ? matchTracks(a.tracks, hit.tracks) : a.tracks.map(() => null)))
-      .catch(() => done([]));
+      .catch((e: unknown) => {
+        appLog.warn('odsłuch', `Szukanie w Deezerze: ${errorText(e)}`);
+        done([]);
+      });
     return () => {
       cancelled = true;
     };
@@ -93,6 +101,7 @@ export function useTrackPreviews(album: PreviewAlbum | null | undefined, deps: P
       durationRef.current = 0;
       setPosition({ positionSec: 0, durationSec: 0 });
       setPlaying(true);
+      setFailed(false);
       player.play(url);
     },
     [player, setCurrent],
@@ -103,6 +112,7 @@ export function useTrackPreviews(album: PreviewAlbum | null | undefined, deps: P
     player.stop();
     setCurrent(null);
     setPlaying(false);
+    setFailed(false);
   }, [player, setCurrent]);
 
   useEffect(
@@ -110,6 +120,11 @@ export function useTrackPreviews(album: PreviewAlbum | null | undefined, deps: P
       player.subscribe((s) => {
         const index = currentRef.current;
         if (index === null) return;
+        if (s.error) {
+          setPlaying(false);
+          setFailed(true);
+          return;
+        }
         if (s.finished) {
           const next = urlsRef.current.findIndex((u, i) => i > index && u);
           if (next >= 0) playAt(next);
@@ -136,7 +151,7 @@ export function useTrackPreviews(album: PreviewAlbum | null | undefined, deps: P
 
   const toggle = useCallback(
     (index: number) => {
-      if (index !== currentRef.current) {
+      if (index !== currentRef.current || failed) {
         playAt(index);
       } else if (playing) {
         player.pause();
@@ -146,7 +161,7 @@ export function useTrackPreviews(album: PreviewAlbum | null | undefined, deps: P
         setPlaying(true);
       }
     },
-    [playAt, player, playing],
+    [failed, playAt, player, playing],
   );
 
   const seek = useCallback(
@@ -162,5 +177,5 @@ export function useTrackPreviews(album: PreviewAlbum | null | undefined, deps: P
 
   const available = (album?.tracks ?? []).map((_, i) => !!urls[i]);
 
-  return { status, available, current, playing, ...position, toggle, stop, seek };
+  return { status, available, current, playing, failed, ...position, toggle, stop, seek };
 }

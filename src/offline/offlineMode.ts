@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { appLog } from '@/log/log';
+import { loggedFetch } from '@/log/loggedFetch';
 import { choiceSetting, defaultKvStore, type KeyValueStore } from '@/settings/kvStore';
 
 /**
@@ -58,7 +60,7 @@ export function guardFetch(inner: typeof fetch, offline: () => boolean = () => i
 }
 
 /** Wspólny `fetch` aplikacji – globalny `fetch` brany przy wywołaniu (testy mogą go podmienić). */
-export const onlineFetch: typeof fetch = guardFetch((input, init) => fetch(input, init));
+export const onlineFetch: typeof fetch = guardFetch(loggedFetch((input, init) => fetch(input, init), appLog));
 
 /** Tylko dla testów: zapomina odczytane ustawienie. */
 export function resetOfflineModeCache(): void {
