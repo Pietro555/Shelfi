@@ -135,9 +135,10 @@ const sounds = {
   },
   /** Losowanie: tyknięcie przy zmianie okładki. */
   tick() {
-    const b = buffer(0.03);
-    mix(b, 0, 0.03, (t) => (sine(2400, t) * 0.6 + noise() * 0.4) * env(t, 0.0005, 0.004));
-    return normalize(b, 0.5);
+    // Dłuższe i pełniejsze niż pierwotne 30 ms: bardzo krótkie dźwięki Android potrafi zagrać ledwo słyszalnie.
+    const b = buffer(0.09);
+    mix(b, 0, 0.09, (t) => (sine(1500, t) * 0.7 + sine(3000, t) * 0.2 + noise() * 0.3) * env(t, 0.0008, 0.014));
+    return normalize(b, 0.95);
   },
   /** Koniec losowania: dzwoneczek. */
   ding() {
