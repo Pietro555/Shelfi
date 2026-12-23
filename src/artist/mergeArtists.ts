@@ -1,6 +1,6 @@
 import { eq, inArray, sql } from 'drizzle-orm';
 
-import { albumArtists, artists } from '@/db/schema';
+import { albumArtists, albums, artists } from '@/db/schema';
 import type { ShelfDb } from '@/db/types';
 import { foldText } from '@/shelf/filterShelf';
 
@@ -101,6 +101,12 @@ export function mergeArtists(db: ShelfDb, sources: MergeSource[], targetId: stri
         .where(eq(artists.id, targetId))
         .run();
     }
+    // Płyty zmieniły artystę – liczy się to jako edycja (automatyczna kopia i przypomnienie).
+    const moved = tx
+      .select({ id: albumArtists.albumId })
+      .from(albumArtists)
+      .where(inArray(albumArtists.artistId, sourceIds));
+    tx.update(albums).set({ updatedAt: Date.now() }).where(inArray(albums.id, moved)).run();
     tx.update(albumArtists).set({ artistId: targetId }).where(inArray(albumArtists.artistId, sourceIds)).run();
     tx.delete(artists).where(inArray(artists.id, sourceIds)).run();
     return unusedFiles;

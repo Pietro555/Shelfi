@@ -26,7 +26,10 @@ export function runDeviceAutoBackup(
   store: KeyValueStore,
   options?: { force?: boolean },
 ): Promise<AutoBackupResult> {
-  return runAutoBackup({ db, store, openFolder: openSafFolder, fill: fillBackupFile }, options);
+  return runAutoBackup(
+    { db, store, openFolder: openSafFolder, nameOf: (file) => safName(file.uri), fill: fillBackupFile },
+    options,
+  );
 }
 
 /** Wybór folderu automatycznej kopii; adres albo `null` po anulowaniu. */

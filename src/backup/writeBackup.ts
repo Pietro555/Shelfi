@@ -1,6 +1,6 @@
 import type { ShelfDb } from '@/db/types';
 
-import { backupAlbums, backupHeader, type ReadImage } from './exportBackup';
+import { backupAlbums, backupHeader, type BackupKind, type ReadImage } from './exportBackup';
 
 /** Miejsce, do którego kopia jest dopisywana kawałek po kawałku (plik, a w testach tablica). */
 export interface BackupSink {
@@ -20,11 +20,12 @@ export async function writeBackup(
   readImage: ReadImage,
   sink: BackupSink,
   now: Date = new Date(),
+  kind: BackupKind = 'full',
 ): Promise<number> {
-  const header = JSON.stringify(backupHeader(now));
+  const header = JSON.stringify(backupHeader(now, kind));
   let buffer = `${header.slice(0, -1)},"albums":[`;
   let count = 0;
-  for await (const album of backupAlbums(db, readImage)) {
+  for await (const album of backupAlbums(db, readImage, kind)) {
     const json = JSON.stringify(album);
     if (buffer.length > 0 && buffer.length + json.length > FLUSH_CHARS) {
       await sink.write(buffer);

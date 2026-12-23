@@ -70,6 +70,10 @@ Produkt końcowy to plik APK do instalacji na dowolnym Androidzie. Instrukcja dl
 - Dane w Expo Go i w zainstalowanym APK są oddzielne. Kolekcję (także na inny telefon) przenosi się przez
   półka → Ustawienia (koło zębate) → „Kopia zapasowa” → „Zapisz na telefonie” (wybór folderu) lub „Udostępnij kopię”, a na docelowym urządzeniu „Importuj z pliku” (jeden plik JSON z okładkami).
   Kopia zapisuje się płyta po płycie (`src/backup/writeBackup.ts`), bez całej kolekcji w pamięci.
+  Import też czyta plik po kawałku (`readBackup.ts`, `albumSplitter.ts`); nie wracaj do `File.text()` + `JSON.parse`.
+  Kopia skrócona (tylko automatyczna, `images: "own"`) pomija obrazy do ponownego pobrania; zdjęcia użytkownika
+  poznaje po nazwie pliku `own-…` (`ownCover.ts`), więc zachowuj ten prefiks. Każda zmiana płyty ma ustawiać
+  `updatedAt`, inaczej automatyczna kopia ją pominie. Przed „Zastąp” powstaje kopia półki (`safetyCopy.ts`).
   Automatyczna kopia (`src/autoBackup/`): folder SAF, pliki `shelfi-auto-*.json`, rotacja, uruchamiana po starcie i przy wyjściu z aplikacji.
 - `eas.json` zostaje jako alternatywa (EAS Build wymaga konta Expo).
 

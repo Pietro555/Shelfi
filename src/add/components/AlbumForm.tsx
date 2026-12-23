@@ -8,6 +8,7 @@ import { AlbumCover } from '@/shelf/components/AlbumCover';
 import { DISC_COLORS } from '@/disc/discColors';
 import { FORMAT_LABEL } from '@/shelf/albumMeta';
 import type { AlbumFormat, DiscColor, VinylSpeed } from '@/shelf/types';
+import { shrinkPhoto } from '@/covers/shrinkPhoto';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Text, TextInput } from '@/ui/Text';
@@ -78,7 +79,7 @@ async function pickFromLibrary(): Promise<string | null> {
     aspect: [1, 1],
     quality: 0.8,
   });
-  return result.canceled ? null : (result.assets[0]?.uri ?? null);
+  return result.canceled || !result.assets[0] ? null : shrinkPhoto(result.assets[0]);
 }
 
 /** Zdjęcie okładki aparatem, od razu przycięte do kwadratu. Bez zgody na aparat – komunikat i `null`. */
@@ -94,7 +95,7 @@ async function takePhotoWithCamera(): Promise<string | null> {
     aspect: [1, 1],
     quality: 0.8,
   });
-  return result.canceled ? null : (result.assets[0]?.uri ?? null);
+  return result.canceled || !result.assets[0] ? null : shrinkPhoto(result.assets[0]);
 }
 
 export function validateAlbumForm(v: AlbumFormValues): Errors {
