@@ -1,5 +1,7 @@
 import type { AudioPlayer } from 'expo-audio';
 
+import { appLog, errorText } from '@/log/log';
+
 import { ensureUiAudioMode } from './audioMode';
 import type { SoundName } from './sounds';
 
@@ -26,7 +28,6 @@ function player(name: SoundName): AudioPlayer {
   if (!p) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- leniwe ładowanie modułu natywnego
     const { createAudioPlayer } = require('expo-audio') as typeof import('expo-audio');
-    void ensureUiAudioMode();
     p = createAudioPlayer(FILES[name]());
     p.volume = VOLUMES[name] ?? VOLUME;
     players.set(name, p);
@@ -37,9 +38,14 @@ function player(name: SoundName): AudioPlayer {
 /** Krótkie dźwięki przez `expo-audio`: jeden odtwarzacz na dźwięk, tworzony przy pierwszym użyciu. */
 export const nativeSoundEngine = {
   play(name: SoundName) {
-    const p = player(name);
-    // Ten sam dźwięk szybko po sobie (tykanie losowania) zaczyna od początku.
-    void p.seekTo(0).catch(() => {});
-    p.play();
+    // Najpierw tryb dźwięku – inaczej pierwszy dźwięk zagrałby także przy wyciszonym telefonie.
+    void ensureUiAudioMode()
+      .then(() => {
+        const p = player(name);
+        // Ten sam dźwięk szybko po sobie (tykanie losowania) zaczyna od początku.
+        void p.seekTo(0).catch(() => {});
+        p.play();
+      })
+      .catch((e: unknown) => appLog.warn('dźwięk', `${name}: ${errorText(e)}`));
   },
 };
