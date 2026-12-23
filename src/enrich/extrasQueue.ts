@@ -46,8 +46,10 @@ export interface ExtrasQueue {
 const STORAGE_KEY = 'shelfi.extrasQueue';
 /** Krok z trwałym błędem jest porzucany; dane można dociągnąć w „Uzupełnij dane płyt”. */
 const MAX_FAILURES = 3;
-const FIRST_PAUSE_MS = 30_000;
-const MAX_PAUSE_MS = 5 * 60_000;
+/** Pierwsza przerwa: krótka przy braku sieci, dłuższa przy przeciążonym serwerze (503), żeby nie przedłużać blokady. */
+const NETWORK_PAUSE_MS = 3_000;
+const BUSY_PAUSE_MS = 10_000;
+const MAX_PAUSE_MS = 30_000;
 
 function isJob(v: unknown): v is Job {
   const j = v as Partial<Job> | null;
@@ -72,7 +74,7 @@ function loadJobs(kv: KeyValueStore | null): Job[] {
 /**
  * Trwała kolejka uzupełniania płyt dodanych z listy skanów: zdjęcie płyty, gatunki, linki, opis i zdjęcie artysty
  * (oraz okładka, gdy nie udała się przy dodawaniu). Płyty idą po jednej, a stan zapisuje się po każdym kroku, więc
- * zamknięcie aplikacji niczego nie gubi. Brak połączenia zatrzymuje kolejkę na rosnącą przerwę (30 s–5 min).
+ * zamknięcie aplikacji niczego nie gubi. Brak połączenia zatrzymuje kolejkę na rosnącą przerwę (od 3 s, po 503 od 10 s, najwyżej 30 s).
  */
 export function createExtrasQueue(kv: KeyValueStore | null = null): ExtrasQueue {
   let jobs = loadJobs(kv);
@@ -80,7 +82,8 @@ export function createExtrasQueue(kv: KeyValueStore | null = null): ExtrasQueue 
   let busy = false;
   let current: Promise<void> = Promise.resolve();
   let timer: ReturnType<typeof setTimeout> | null = null;
-  let pause = FIRST_PAUSE_MS;
+  /** Nieudane przebiegi pod rząd – każdy podwaja przerwę. */
+  let retries = 0;
   const listeners = new Set<() => void>();
 
   const commit = (next: Job[]) => {
@@ -113,16 +116,17 @@ export function createExtrasQueue(kv: KeyValueStore | null = null): ExtrasQueue 
       try {
         await runStep(db, deps, job, step);
         replace({ ...job, steps: rest });
-        if (rest.length === 0) pause = FIRST_PAUSE_MS;
+        if (rest.length === 0) retries = 0;
       } catch (e) {
         if (e instanceof OfflineError) return;
         if (e instanceof NetworkError) {
           replace({ ...job, steps: [...rest, step] }, true);
+          const pause = Math.min((e.busy ? BUSY_PAUSE_MS : NETWORK_PAUSE_MS) * 2 ** retries, MAX_PAUSE_MS);
+          retries += 1;
           timer = setTimeout(() => {
             timer = null;
             kick();
           }, pause);
-          pause = Math.min(pause * 2, MAX_PAUSE_MS);
           return;
         }
         const failures = job.failures + 1;
@@ -154,7 +158,7 @@ export function createExtrasQueue(kv: KeyValueStore | null = null): ExtrasQueue 
   function wake(): void {
     if (timer) clearTimeout(timer);
     timer = null;
-    pause = FIRST_PAUSE_MS;
+    retries = 0;
     kick();
   }
 

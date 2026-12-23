@@ -11,9 +11,9 @@ export interface ResolveDeps {
   wait?: (ms: number) => Promise<void>;
 }
 
-/** Przeciążony MusicBrainz (503/429) zwykle odpuszcza po kilkudziesięciu sekundach – tyle dodatkowych rund. */
-const BUSY_ROUNDS = 2;
-const BUSY_ROUND_DELAY_MS = 30000;
+/** Przeciążony MusicBrainz (503/429) zwykle odpuszcza po kilkunastu sekundach – tyle dodatkowych rund. */
+const BUSY_ROUNDS = 4;
+const BUSY_ROUND_DELAY_MS = 10000;
 
 /** Co z kodem: już na półce (offline), jedno wydanie, kilka do wyboru, nic albo błąd. Nie rzuca wyjątków. */
 export async function resolveBarcode(barcode: string, deps: ResolveDeps): Promise<BatchState> {

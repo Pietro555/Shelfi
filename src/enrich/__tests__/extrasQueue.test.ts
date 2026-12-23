@@ -88,7 +88,7 @@ test('kolejka przetrwa zamknięcie aplikacji: niedokończona płyta uzupełnia s
   expect(createExtrasQueue(kv).getSnapshot()).toBe(0);
 });
 
-test('brak sieci: gotowe kroki się nie powtarzają, reszta czeka 30 s i dokańcza się sama', async () => {
+test('przeciążony serwer (503): gotowe kroki się nie powtarzają, reszta czeka 10 s i dokańcza się sama', async () => {
   const { db, kv, deps, add } = setup();
   const { id, album } = add('1');
   (deps.fetchReleaseGroupLinks as jest.Mock).mockRejectedValueOnce(new NetworkError('503', true));
@@ -98,7 +98,7 @@ test('brak sieci: gotowe kroki się nie powtarzają, reszta czeka 30 s i dokańc
   await queue.idle();
   expect(getAlbum(db, id)).toMatchObject({ genres: ['rock'], spotifyUrl: null });
   expect(queue.getSnapshot()).toBe(1);
-  await jest.advanceTimersByTimeAsync(29_000);
+  await jest.advanceTimersByTimeAsync(9_000);
   expect(deps.fetchReleaseGroupLinks).toHaveBeenCalledTimes(1);
   await jest.advanceTimersByTimeAsync(1_000);
   await queue.idle();
@@ -107,7 +107,7 @@ test('brak sieci: gotowe kroki się nie powtarzają, reszta czeka 30 s i dokańc
   expect(queue.getSnapshot()).toBe(0);
 });
 
-test('przerwy po kolejnych błędach rosną, a nowa płyta ich nie skraca', async () => {
+test('brak sieci: pierwsza próba już po 3 s, kolejne przerwy rosną najwyżej do 30 s, a nowa płyta ich nie skraca', async () => {
   const { db, kv, deps, add } = setup();
   const { id, album } = add('1');
   (deps.findDiscImage as jest.Mock).mockRejectedValue(new NetworkError());
@@ -115,14 +115,19 @@ test('przerwy po kolejnych błędach rosną, a nowa płyta ich nie skraca', asyn
   queue.start(db, deps);
   queue.add(id, album);
   await queue.idle();
-  await jest.advanceTimersByTimeAsync(30_000);
+  await jest.advanceTimersByTimeAsync(3_000);
   expect(deps.findDiscImage).toHaveBeenCalledTimes(2);
   const second = add('2');
   queue.add(second.id, second.album);
-  await jest.advanceTimersByTimeAsync(59_000);
+  await jest.advanceTimersByTimeAsync(5_000);
   expect(deps.findDiscImage).toHaveBeenCalledTimes(2);
   await jest.advanceTimersByTimeAsync(1_000);
   expect(deps.findDiscImage).toHaveBeenCalledTimes(3);
+  await jest.advanceTimersByTimeAsync(12_000 + 24_000 + 30_000 + 30_000);
+  expect((deps.findDiscImage as jest.Mock).mock.calls.filter(([mbid]) => mbid === 'r1').length).toBeGreaterThan(3);
+  const calls = (deps.findDiscImage as jest.Mock).mock.calls.length;
+  await jest.advanceTimersByTimeAsync(30_000);
+  expect((deps.findDiscImage as jest.Mock).mock.calls.length).toBe(calls + 1);
 });
 
 test('tryb offline: nic nie pobiera, a po wyłączeniu `wake` rusza od razu', async () => {

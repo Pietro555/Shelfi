@@ -108,18 +108,18 @@ describe('przeciążony MusicBrainz przy skanowaniu seryjnym', () => {
         expect(store.getSnapshot()[0].status).toBe('searching');
       },
     });
-    expect(waits).toEqual([30000]);
+    expect(waits).toEqual([10000]);
     expect(store.getSnapshot()[0]).toMatchObject({ status: 'found', candidate: { mbid: 'a' } });
   });
 
-  test('po 2 dodatkowych rundach – błąd z komunikatem (do ręcznego ponowienia)', async () => {
+  test('po 4 dodatkowych rundach – błąd z komunikatem (do ręcznego ponowienia)', async () => {
     const store = createBatchStore();
     const a = store.add('1')!;
     const search = jest.fn(async () => {
       throw busy();
     });
     await searchItem(store, a, { findOnShelf: noShelf, search, wait: async () => {} });
-    expect(search).toHaveBeenCalledTimes(3);
+    expect(search).toHaveBeenCalledTimes(5);
     expect(store.getSnapshot()[0]).toMatchObject({ status: 'error', error: busy().message });
   });
 
