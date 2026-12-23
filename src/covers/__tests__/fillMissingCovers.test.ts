@@ -4,7 +4,7 @@ import { albums } from '@/db/schema';
 import { createTestDb } from '@/db/testing/testDb';
 import { addAlbum } from '@/shelf/repository';
 
-import { coverFillMessage, fillMissingCovers } from '../fillMissingCovers';
+import { fillMissingCovers } from '../fillMissingCovers';
 
 function seed() {
   const db = createTestDb();
@@ -42,15 +42,6 @@ test('pobiera okładki tylko płytom z MusicBrainz bez okładki i nie zmienia da
     Ręczna: null,
   });
   expect(rows.every((r) => r.updatedAt === null)).toBe(true);
-});
-
-test('komunikaty', () => {
-  expect(coverFillMessage({ missing: 0, filled: 0, noImage: 0, failed: 0, lastError: null })).toBe(
-    'Wszystkie płyty z MusicBrainz mają już okładki.',
-  );
-  expect(coverFillMessage({ missing: 3, filled: 2, noImage: 1, failed: 0, lastError: null })).toBe(
-    'Uzupełnione okładki: 2. Bez okładki w Cover Art Archive: 1.',
-  );
 });
 
 test('nie nadpisuje okładki ustawionej w trakcie pobierania i kasuje pobrany plik', async () => {

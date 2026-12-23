@@ -41,9 +41,10 @@ export interface ExtrasDeps {
   timeoutMs?: number;
 }
 
-const DEFAULT_TIMEOUT_MS = 20000;
+/** Pobieranie plików samo nie ma limitu czasu. */
+export const DOWNLOAD_TIMEOUT_MS = 20000;
 
-interface Handlers {
+export interface ExtrasHandlers {
   patch: (p: ExtrasPatch) => void;
   /** Plik pobrany do podglądu (do skasowania, gdy płyta nie zostanie dodana). Pliki z bazy tu nie trafiają. */
   file: (path: string) => void;
@@ -52,7 +53,17 @@ interface Handlers {
 }
 
 /** Wynik albo `null` po limicie czasu; spóźniony plik trafia do `late`. Błąd = `null`. */
-function withTimeout(task: Promise<string | null>, ms: number, late: (path: string) => void): Promise<string | null> {
+export function withTimeout(
+  start: () => Promise<string | null>,
+  ms: number,
+  late: (path: string) => void,
+): Promise<string | null> {
+  let task: Promise<string | null>;
+  try {
+    task = start();
+  } catch (e) {
+    task = Promise.reject(e);
+  }
   return new Promise((resolve) => {
     let timedOut = false;
     const timer = setTimeout(() => {
@@ -73,32 +84,39 @@ function withTimeout(task: Promise<string | null>, ms: number, late: (path: stri
   });
 }
 
+/** Sama okładka (łatka z `null`, gdy jej nie ma) – tyle wystarcza, żeby płyta z listy skanów trafiła na półkę. */
+export async function loadCover(
+  album: NewAlbum,
+  deps: Pick<ExtrasDeps, 'downloadCover' | 'timeoutMs'>,
+  on: ExtrasHandlers,
+): Promise<void> {
+  const mbid = album.mbid ?? null;
+  const path = mbid
+    ? await withTimeout(
+        () => deps.downloadCover(coverUrls(mbid, album.releaseGroupMbid ?? null)),
+        deps.timeoutMs ?? DOWNLOAD_TIMEOUT_MS,
+        on.discard,
+      )
+    : null;
+  if (path) on.file(path);
+  on.patch({ kind: 'cover', path });
+}
+
 /**
  * Okładka, zdjęcie płyty i opisy artystów – wszystko naraz, zaraz po pobraniu wydania. Każdy wynik trafia do
  * `on.patch`, gdy tylko dotrze. Dodatki są opcjonalne: błąd kończy się łatką z `null` (albo brakiem łatki
  * artysty), więc zwracana obietnica nigdy nie jest odrzucana.
  */
-export async function loadExtras(album: NewAlbum, deps: ExtrasDeps, on: Handlers): Promise<void> {
+export async function loadExtras(album: NewAlbum, deps: ExtrasDeps, on: ExtrasHandlers): Promise<void> {
   const keep = (path: string | null) => {
     if (path) on.file(path);
     return path;
   };
   const mbid = album.mbid ?? null;
-  const ms = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const limited = (task: () => Promise<string | null>) => {
-    let started: Promise<string | null>;
-    try {
-      started = task();
-    } catch (e) {
-      started = Promise.reject(e);
-    }
-    return withTimeout(started, ms, on.discard);
-  };
+  const ms = deps.timeoutMs ?? DOWNLOAD_TIMEOUT_MS;
+  const limited = (task: () => Promise<string | null>) => withTimeout(task, ms, on.discard);
 
-  const cover = (async () => {
-    const path = mbid ? await limited(() => deps.downloadCover(coverUrls(mbid, album.releaseGroupMbid ?? null))) : null;
-    on.patch({ kind: 'cover', path: keep(path) });
-  })();
+  const cover = loadCover(album, deps, on);
 
   const disc = (async () => {
     const path = mbid

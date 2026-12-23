@@ -38,6 +38,10 @@ const MAX_BUSY_ATTEMPTS = 5;
 const BUSY_DELAY_MS = 2000;
 const MAX_BUSY_DELAY_MS = 10000;
 
+type Priority = 'normal' | 'background';
+
+type GetJson = (path: string, params: Record<string, string>, lighter?: Record<string, string>) => Promise<unknown>;
+
 interface Options {
   fetch?: Fetch;
   now?: () => number;
@@ -65,8 +69,10 @@ export function createMusicBrainzClient(opts: Options = {}) {
   const now = opts.now ?? Date.now;
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
 
-  // Kolejka: każde zapytanie startuje ≥ MIN_INTERVAL_MS po poprzednim (limit MusicBrainz: 1/s).
-  let queue: Promise<unknown> = Promise.resolve();
+  // Kolejka: każde zapytanie startuje ≥ MIN_INTERVAL_MS po poprzednim (limit MusicBrainz: 1/s). Zapytania w tle
+  // (uzupełnianie danych) ruszają dopiero, gdy nie czeka żadne zwykłe (wyszukanie kodu, dodawanie płyty).
+  const waiting: Record<Priority, (() => Promise<void>)[]> = { normal: [], background: [] };
+  let draining = false;
   let lastStart: number | null = null;
   // Po 503/429 przerwa dotyczy całej kolejki, nie tylko ponawianego zapytania: limit MusicBrainz liczy wszystkie
   // zapytania z telefonu, a inne czekające (np. kolejne kody ze skanowania seryjnego) przedłużałyby przeciążenie.
@@ -74,14 +80,25 @@ export function createMusicBrainzClient(opts: Options = {}) {
   let pausedUntil = 0;
   let busyStreak = 0;
 
-  /** Jedna próba, zawsze przez kolejkę (limit 1/s dotyczy też ponowień). */
-  function attempt(url: string): Promise<unknown> {
-    const run = async () => {
+  /** Wysyła czekające zapytania po jednym. Wybór następnego dopiero po przerwie, żeby nowe zwykłe wyprzedziło tło. */
+  async function drain(): Promise<void> {
+    if (draining) return;
+    draining = true;
+    while (waiting.normal.length > 0 || waiting.background.length > 0) {
       const earliest = Math.max(lastStart === null ? 0 : lastStart + MIN_INTERVAL_MS, pausedUntil);
       const wait = earliest - now();
       if (wait > 0) {
         await sleep(wait);
       }
+      const send = waiting.normal.shift() ?? waiting.background.shift();
+      await send?.();
+    }
+    draining = false;
+  }
+
+  /** Jedna próba, zawsze przez kolejkę (limit 1/s dotyczy też ponowień). */
+  function attempt(url: string, priority: Priority): Promise<unknown> {
+    const run = async () => {
       lastStart = now();
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -121,14 +138,16 @@ export function createMusicBrainzClient(opts: Options = {}) {
       }
       return response.json();
     };
-    const result = queue.then(run, run);
-    queue = result.catch(() => undefined);
-    return result;
+    return new Promise((resolve, reject) => {
+      waiting[priority].push(() => run().then(resolve, reject));
+      void drain();
+    });
   }
 
   // Chwilowe błędy ponawiamy: zerwane połączenie krótko (3 próby), przeciążenie serwera dłużej (5 prób; na przerwę
   // czeka kolejka, patrz `pausedUntil`). Od drugiej próby po przeciążeniu idą lżejsze parametry (`lighter`).
-  async function getJson(
+  async function request(
+    priority: Priority,
     path: string,
     params: Record<string, string>,
     lighter?: Record<string, string>,
@@ -139,7 +158,7 @@ export function createMusicBrainzClient(opts: Options = {}) {
     const reasons: string[] = [];
     for (let i = 1; ; i++) {
       try {
-        return await attempt(url);
+        return await attempt(url, priority);
       } catch (e) {
         if (!(e instanceof NetworkError)) {
           throw e;
@@ -157,6 +176,12 @@ export function createMusicBrainzClient(opts: Options = {}) {
     }
   }
 
+  const normal = createApi((...args) => request('normal', ...args));
+  /** `background`: te same zapytania dla uzupełniania w tle – ustępują zwykłym, limit i przerwy są wspólne. */
+  return { ...normal, background: createApi((...args) => request('background', ...args)) };
+}
+
+function createApi(getJson: GetJson) {
   return {
     async searchReleases(query: SearchQuery): Promise<ReleaseCandidate[]> {
       return (await this.searchReleasesPage(query)).results;

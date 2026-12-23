@@ -12,13 +12,15 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/db/DbProvider', () => ({ useDb: () => ({}) }));
 const mockAddAlbum = jest.fn();
+const mockSearch = jest.fn(async (_q: unknown): Promise<ReleaseCandidate[]> => []);
 jest.mock('@/batch/services', () => ({
-  resolveDeps: () => ({ findOnShelf: () => null, search: async () => [] }),
+  resolveDeps: () => ({ findOnShelf: () => null, search: (q: unknown) => mockSearch(q) }),
   addFoundDeps: () => ({
     loadRelease: async (mbid: string) => ({ mbid, title: `T-${mbid}`, source: 'musicbrainz', artists: [], tracks: [] }),
-    loadExtras: async () => {},
+    loadCover: async () => {},
     addAlbum: (a: { mbid: string }) => mockAddAlbum(a),
     deleteFile: () => {},
+    queueExtras: () => {},
   }),
 }));
 
@@ -126,4 +128,16 @@ test('wyjście z ekranu nie przerywa dodawania', async () => {
   await view.unmount();
   await waitFor(() => expect(batchStore.getSnapshot().every((i) => i.status === 'added')).toBe(true));
   expect(mockAddAlbum).toHaveBeenCalledTimes(2);
+});
+
+test('„Ponów nieudane” ponawia wszystkie błędy naraz: wyszukiwania i dodawania', async () => {
+  mockSearch.mockResolvedValueOnce([cand('x')]);
+  put('1', { status: 'error', error: 'brak sieci' });
+  put('2', { status: 'error', error: 'dysk pełny', candidate: cand('b') });
+  put('3', { status: 'none' });
+  await render(<BatchScreen />);
+  await fireEvent.press(screen.getByText('Ponów nieudane (2)'));
+  await waitFor(() => expect(batchStore.getSnapshot().map((i) => i.status)).toEqual(['found', 'found', 'none']));
+  expect(mockSearch).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(screen.queryByText(/Ponów nieudane/)).toBeNull());
 });

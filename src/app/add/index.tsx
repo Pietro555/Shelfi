@@ -8,7 +8,7 @@ import { ownedReleaseGroups } from '@/add/sameAlbum';
 import { filterByKind, kindsOf, needsFuzzyRetry, rankCandidates, type KindFilter } from '@/add/searchRanking';
 import { musicBrainz } from '@/add/services';
 import { normalizeBarcode } from '@/barcode/normalize';
-import { batchStore } from '@/batch/batchStore';
+import { batchStore, useBatchItems } from '@/batch/batchStore';
 import { NetworkError, sortCandidates } from '@/musicbrainz/client';
 import { OfflineBanner } from '@/offline/OfflineBanner';
 import { OfflineError } from '@/offline/offlineMode';
@@ -37,6 +37,8 @@ export default function AddScreen() {
   const params = useLocalSearchParams<{ barcode?: string; scanId?: string; unmatched?: string; batchItem?: string }>();
   const batchItem = params.batchItem;
   const db = useDb();
+  // Lista skanów przetrwa zamknięcie aplikacji – stąd się do niej wraca.
+  const scanned = useBatchItems().length;
   const [text, setText] = useState('');
   const [barcode, setBarcode] = useState(params.barcode ?? '');
   const [state, setState] = useState<State>({ status: 'idle' });
@@ -204,6 +206,14 @@ export default function AddScreen() {
         {batchItem ? null : (
           <>
             <Button label="Skanuj kod kreskowy" icon="barcode-outline" onPress={() => router.push('/add/scan')} />
+            {scanned > 0 ? (
+              <Button
+                label={`Lista skanów (${scanned})`}
+                variant="secondary"
+                icon="albums-outline"
+                onPress={() => router.push('/add/batch')}
+              />
+            ) : null}
             <Text style={styles.or}>albo wyszukaj</Text>
           </>
         )}

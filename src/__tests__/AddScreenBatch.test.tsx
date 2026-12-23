@@ -70,3 +70,14 @@ test('z listy skanów: „Dodaj ręcznie” przekazuje kod i pozycję listy', as
     params: { barcode: '5901234123457', batchItem: item.id },
   });
 });
+
+test('niedokończona lista skanów (np. po ponownym uruchomieniu) jest dostępna z ekranu „Dodaj płytę”', async () => {
+  mockParams = {};
+  const view = await render(<AddScreen />);
+  expect(screen.queryByText(/Lista skanów/)).toBeNull();
+  await view.unmount();
+  batchStore.add('5901234123457');
+  await render(<AddScreen />);
+  await fireEvent.press(screen.getByText('Lista skanów (1)'));
+  expect(router.push).toHaveBeenCalledWith('/add/batch');
+});

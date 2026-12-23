@@ -1,5 +1,4 @@
-import type { ExtrasPatch } from '@/add/releaseExtras';
-import { applyExtrasPatch } from '@/add/releaseExtras';
+import { applyExtrasPatch, type ExtrasHandlers } from '@/add/releaseExtras';
 import { withScannedBarcode } from '@/add/scannedBarcode';
 import { DuplicateAlbumError, type NewAlbum } from '@/shelf/types';
 
@@ -7,21 +6,21 @@ import type { BatchStore } from './batchStore';
 
 export interface AddFoundDeps {
   loadRelease: (mbid: string) => Promise<NewAlbum>;
-  loadExtras: (
-    album: NewAlbum,
-    on: { patch: (p: ExtrasPatch) => void; file: (path: string) => void; discard: (path: string) => void },
-  ) => Promise<void>;
+  /** Okładka; reszta danych dochodzi w tle (`queueExtras`). */
+  loadCover: (album: NewAlbum, on: ExtrasHandlers) => Promise<void>;
   /** Zapis na półkę; zwraca id płyty, rzuca `DuplicateAlbumError`, gdy już jest. */
   addAlbum: (album: NewAlbum) => string;
   deleteFile: (path: string) => void;
+  /** Dodana płyta czeka na uzupełnienie w tle (gatunki, linki, zdjęcie płyty, opis artysty). */
+  queueExtras: (albumId: string, album: NewAlbum) => void;
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
  * Dodaje na półkę wszystkie pozycje „znaleziono”, po jednej (kolejka MusicBrainz i tak ogranicza tempo):
- * wydanie → dodatki (okładka, płyta, artyści, gatunki, linki) → zapis. Przy duplikacie albo błędzie pobrane
- * pliki są kasowane. `onProgress(gotowe, wszystkie)`; `isCancelled` przerywa przed kolejną płytą.
+ * wydanie → okładka → zapis, czyli jedno zapytanie do MusicBrainz na płytę; reszta danych trafia do kolejki w tle.
+ * Przy duplikacie albo błędzie pobrane pliki są kasowane. `onProgress(gotowe, wszystkie)`; `isCancelled` przerywa przed kolejną płytą.
  */
 export async function addFoundItems(
   store: BatchStore,
@@ -45,7 +44,7 @@ export async function addFoundItems(
     try {
       // Wydanie wybrane po tytule (kodu nie było w MusicBrainz) dostaje zeskanowany kod.
       let album = withScannedBarcode(await deps.loadRelease(candidate.mbid), current.barcode);
-      await deps.loadExtras(album, {
+      await deps.loadCover(album, {
         patch: (p) => {
           album = applyExtrasPatch(album, p);
         },
@@ -54,6 +53,7 @@ export async function addFoundItems(
       });
       const albumId = deps.addAlbum(album);
       store.set(item.id, { status: 'added', albumId, title: album.title, artistCredit: candidate.artistCredit });
+      deps.queueExtras(albumId, album);
     } catch (e) {
       for (const path of files) deps.deleteFile(path);
       if (e instanceof DuplicateAlbumError) {

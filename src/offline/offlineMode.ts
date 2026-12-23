@@ -47,6 +47,14 @@ export function setOfflineMode(offline: boolean, store?: KeyValueStore | null): 
   listeners.forEach((listener) => listener(offline));
 }
 
+/** Słuchacz zmiany trybu offline poza komponentami; zwraca funkcję wypisującą. */
+export function onOfflineModeChange(listener: (offline: boolean) => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 /** Rzuca `OfflineError`, gdy tryb offline jest włączony (np. przed pobraniem pliku przez moduł natywny). */
 export function assertOnline(store?: KeyValueStore | null): void {
   if (isOfflineMode(store)) throw new OfflineError();

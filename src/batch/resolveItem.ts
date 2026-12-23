@@ -60,3 +60,9 @@ export async function searchItem(store: BatchStore, item: BatchItem, deps: Resol
     if (current?.status !== 'searching') return; // usunięta albo zmieniona ręcznie
   }
 }
+
+/** Po starcie aplikacji: dokańcza wyszukiwania przerwane jej zamknięciem. */
+export async function resumeSearches(store: BatchStore, deps: ResolveDeps): Promise<void> {
+  const interrupted = store.getSnapshot().filter((i) => i.status === 'searching');
+  await Promise.all(interrupted.map((item) => searchItem(store, item, deps)));
+}

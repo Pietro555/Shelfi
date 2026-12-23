@@ -2,7 +2,7 @@ import { NetworkError } from '@/musicbrainz/client';
 import type { ReleaseCandidate } from '@/musicbrainz/types';
 
 import { createBatchStore } from '../batchStore';
-import { resolveBarcode, searchItem } from '../resolveItem';
+import { resolveBarcode, resumeSearches, searchItem } from '../resolveItem';
 
 const cand = (mbid: string, formats = ['CD']): ReleaseCandidate => ({
   mbid,
@@ -144,4 +144,15 @@ describe('przeciążony MusicBrainz przy skanowaniu seryjnym', () => {
     expect(search).toHaveBeenCalledTimes(1);
     expect(store.getSnapshot()).toHaveLength(0);
   });
+});
+
+test('resumeSearches: po starcie szuka tylko pozycji przerwanych w trakcie szukania', async () => {
+  const store = createBatchStore();
+  store.add('1');
+  const b = store.add('2')!;
+  store.set(b.id, { status: 'none' });
+  const search = jest.fn(async () => [cand('a')]);
+  await resumeSearches(store, { findOnShelf: noShelf, search });
+  expect(search).toHaveBeenCalledTimes(1);
+  expect(store.getSnapshot().map((i) => i.status)).toEqual(['found', 'none']);
 });

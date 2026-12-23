@@ -15,9 +15,10 @@ function setup(codes: string[]) {
   }
   const deleted: string[] = [];
   const added: NewAlbum[] = [];
+  const queued: string[] = [];
   const deps: AddFoundDeps = {
     loadRelease: async (mbid) => album(mbid),
-    loadExtras: async (_a, on) => {
+    loadCover: async (_a, on) => {
       on.file(`/f/${_a.mbid}.jpg`);
       on.patch({ kind: 'cover', path: `/f/${_a.mbid}.jpg` });
     },
@@ -26,11 +27,24 @@ function setup(codes: string[]) {
       return `id-${a.mbid}`;
     },
     deleteFile: (p) => deleted.push(p),
+    queueExtras: (id) => queued.push(id),
   };
-  return { store, deps, deleted, added };
+  return { store, deps, deleted, added, queued };
 }
 
 describe('addFoundItems', () => {
+  it('dodana płyta trafia do kolejki uzupełniania w tle, a duplikat i błąd nie', async () => {
+    const { store, deps, queued } = setup(['1', '2', '3']);
+    const addOk = deps.addAlbum;
+    deps.addAlbum = (a) => {
+      if (a.mbid === 'm1') throw new DuplicateAlbumError('old');
+      if (a.mbid === 'm2') throw new Error('dysk pełny');
+      return addOk(a);
+    };
+    await addFoundItems(store, deps, () => {});
+    expect(queued).toEqual(['id-m3']);
+  });
+
   it('kod z listy zapisuje się przy wydaniu bez własnego kodu (wybranym po tytule)', async () => {
     const { store, deps, added } = setup(['5901234123457']);
     await addFoundItems(store, deps, () => {});

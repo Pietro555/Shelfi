@@ -27,6 +27,7 @@ export async function fillReleaseInfo(
   db: ShelfDb,
   deps: ReleaseInfoDeps,
   onProgress?: (done: number, total: number) => void,
+  isCancelled: () => boolean = () => false,
 ): Promise<ReleaseInfoReport> {
   const missing = db
     .select({ id: albums.id, mbid: albums.mbid, catalogNumber: albums.catalogNumber, country: albums.country })
@@ -43,6 +44,10 @@ export async function fillReleaseInfo(
   const report: ReleaseInfoReport = { missing: missing.length, filled: 0, failed: 0, lastError: null };
   onProgress?.(0, missing.length);
   for (const [i, album] of missing.entries()) {
+    if (isCancelled()) {
+      report.missing = i;
+      break;
+    }
     try {
       const release = await deps.getRelease(album.mbid!);
       const catalogNumber = album.catalogNumber ?? release.catalogNumber ?? '';
@@ -57,16 +62,4 @@ export async function fillReleaseInfo(
     onProgress?.(i + 1, missing.length);
   }
   return report;
-}
-
-/** Komunikat po uzupełnianiu numeru katalogowego i kraju. */
-export function releaseInfoMessage(r: ReleaseInfoReport): string {
-  if (r.missing === 0) {
-    return 'Wszystkie płyty z MusicBrainz mają już sprawdzony numer katalogowy i kraj.';
-  }
-  const parts = [`Uzupełnione płyty: ${r.filled}.`];
-  const unchanged = r.missing - r.filled - r.failed;
-  if (unchanged > 0) parts.push(`Bez danych w MusicBrainz: ${unchanged}.`);
-  if (r.failed > 0) parts.push(`Nie udało się: ${r.failed}${r.lastError ? ` (${r.lastError})` : ''}.`);
-  return parts.join(' ');
 }

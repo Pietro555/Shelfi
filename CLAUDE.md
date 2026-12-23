@@ -20,6 +20,9 @@ Dźwięki interfejsu: `src/sound/` (`expo-audio`, próbki z `scripts/generate-so
 Kolor grzbietu z okładki: `src/spineColor/` (`expo-image-manipulator` 24×24 + `jpeg-js`, liczony w tle, kolumna `spine_color`).
 Tryb offline (Ustawienia → Internet, klucz `shelfi.offline`): `src/offline/`; każde zapytanie sieciowe idzie przez
 `onlineFetch`, a pobieranie plików przez moduł natywny poprzedza `assertOnline()` (inaczej tryb offline go nie zablokuje).
+Dodawanie z listy skanów: `src/batch/` (lista w kv-store `shelfi.batch`) zapisuje płytę po wydaniu i okładce, a resztę
+danych dociąga trwała kolejka `src/enrich/extrasQueue.ts` (`shelfi.extrasQueue`). Zapytania MusicBrainz w tle idą przez
+`musicBrainz.background` (ustępują wyszukiwaniu, wspólny limit 1/s). „Uzupełnij wszystko”: `src/enrich/fillAll.ts`.
 Klawiatura: Android edge-to-edge nie zmniejsza okna, więc przewijane formularze używają `useKeyboardAwareScroll`
 (`src/keyboard/`, miejsce pod treścią + przewinięcie do pola z kursorem; bez dodatkowych bibliotek).
 Aparatu nie da się przetestować w chmurze ani na web: skaner sprawdza się na telefonie w Expo Go.

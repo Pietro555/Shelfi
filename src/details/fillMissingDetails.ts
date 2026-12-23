@@ -37,6 +37,7 @@ export async function fillMissingDetails(
   db: ShelfDb,
   deps: DetailsDeps,
   onProgress?: (done: number, total: number) => void,
+  isCancelled: () => boolean = () => false,
 ): Promise<DetailsReport> {
   const missing = db
     .select({
@@ -60,6 +61,10 @@ export async function fillMissingDetails(
   const report: DetailsReport = { missing: missing.length, filled: 0, failed: 0, lastError: null };
   onProgress?.(0, missing.length);
   for (const [i, album] of missing.entries()) {
+    if (isCancelled()) {
+      report.missing = i;
+      break;
+    }
     try {
       let genres: string[] | null = null;
       let spotifyUrl = album.spotifyUrl;
@@ -94,20 +99,4 @@ export async function fillMissingDetails(
     onProgress?.(i + 1, missing.length);
   }
   return report;
-}
-
-/** Komunikat po uzupełnianiu gatunków i linków. */
-export function detailsFillMessage(r: DetailsReport): string {
-  if (r.missing === 0) {
-    return 'Wszystkie płyty z MusicBrainz mają już sprawdzone gatunki i linki.';
-  }
-  const parts = [`Uzupełnione płyty: ${r.filled}.`];
-  const unchanged = r.missing - r.filled - r.failed;
-  if (unchanged > 0) {
-    parts.push(`Bez nowych danych w MusicBrainz: ${unchanged}.`);
-  }
-  if (r.failed > 0) {
-    parts.push(`Nie udało się: ${r.failed}${r.lastError ? ` (${r.lastError})` : ''}.`);
-  }
-  return parts.join(' ');
 }

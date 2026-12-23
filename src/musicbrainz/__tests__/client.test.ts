@@ -405,3 +405,81 @@ test('tryb offline (OfflineError z fetch) przechodzi dalej bez ponawiania', asyn
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(sleep).not.toHaveBeenCalled();
 });
+
+describe('zapytania w tle (`background`)', () => {
+  /** Klient, którego kolejne zapytania czekają na zwolnienie; zapisuje ścieżki w kolejności wysłania. */
+  function gated() {
+    const sent: string[] = [];
+    const release: (() => void)[] = [];
+    const fetch = ((url: string) => {
+      const u = new URL(url);
+      sent.push(u.searchParams.get('query') ?? u.pathname.replace('/ws/2/', ''));
+      return new Promise<Response>((r) => release.push(() => r(new Response('{}', { status: 200 }))));
+    }) as unknown as Fetch;
+    const next = async () => {
+      release.shift()!();
+      await new Promise((r) => setTimeout(r, 0));
+    };
+    return { client: createMusicBrainzClient({ fetch, ...noWait() }), sent, next };
+  }
+
+  test('ustępują zwykłym: wyszukanie kodu wyprzedza czekające uzupełnianie', async () => {
+    const { client, sent, next } = gated();
+    const all = [
+      client.background.getReleaseGroupGenres('a'),
+      client.background.getReleaseGroupGenres('b'),
+      client.background.getReleaseGroupGenres('c'),
+      client.searchReleases({ barcode: '5901234123457' }),
+    ];
+    await new Promise((r) => setTimeout(r, 0));
+    await next();
+    await next();
+    await next();
+    await next();
+    await Promise.all(all);
+    expect(sent).toEqual(['release-group/a', 'barcode:5901234123457', 'release-group/b', 'release-group/c']);
+  });
+
+  test('wyszukanie dodane w trakcie przerwy między zapytaniami też idzie pierwsze, a odstęp jest wspólny', async () => {
+    jest.useFakeTimers({ now: 0 });
+    try {
+      const starts: [number, string][] = [];
+      const fetch = (async (url: string) => {
+        starts.push([Date.now(), new URL(url).pathname.replace('/ws/2/', '')]);
+        return new Response('{}', { status: 200 });
+      }) as unknown as Fetch;
+      const client = createMusicBrainzClient({ fetch });
+      const a = client.background.getReleaseGroupGenres('a');
+      const b = client.background.getReleaseGroupGenres('b');
+      await jest.advanceTimersByTimeAsync(500);
+      const search = client.searchReleases({ barcode: '5901234123457' });
+      await jest.runAllTimersAsync();
+      await Promise.all([a, b, search]);
+      expect(starts).toEqual([
+        [0, 'release-group/a'],
+        [1100, 'release'],
+        [2200, 'release-group/b'],
+      ]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test('przerwa po 503 z tła obowiązuje też zwykłe zapytania', async () => {
+    jest.useFakeTimers({ now: 0 });
+    try {
+      const starts: number[] = [];
+      const fetch = (async () => {
+        starts.push(Date.now());
+        return new Response('{}', { status: starts.length === 1 ? 503 : 200 });
+      }) as unknown as Fetch;
+      const client = createMusicBrainzClient({ fetch });
+      const all = [client.background.getReleaseGroupGenres('a'), client.searchReleases({ text: 'x' })];
+      await jest.runAllTimersAsync();
+      await Promise.all(all);
+      expect(starts).toEqual([0, 2000, 3100]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});

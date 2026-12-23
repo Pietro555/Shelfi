@@ -1,5 +1,5 @@
 import { createTestDb } from '@/db/testing/testDb';
-import { addAlbum, listShelf } from '@/shelf/repository';
+import { addAlbum, getAlbum, listShelf } from '@/shelf/repository';
 
 import { fillMissingArtistImages } from '../fillMissingImages';
 
@@ -45,4 +45,27 @@ test('nieudane pobranie jest liczone osobno z przyczyną', async () => {
     },
   });
   expect(report).toEqual({ missing: 2, filled: 0, noImage: 0, failed: 2, lastError: 'UnableToDownload: HTTP 403' });
+});
+
+test('przy okazji zapisuje brakujący opis artysty, także gdy artykuł nie ma zdjęcia', async () => {
+  const db = seed();
+  const report = await fillMissingArtistImages(db, {
+    fetchBio: async (mbid) => (mbid === 'm2' ? bioWith(null) : null),
+    download: async () => null,
+  });
+  expect(report).toMatchObject({ noImage: 2, failed: 0 });
+  const id = listShelf(db).find((i) => i.title === 'B')!.id;
+  expect(getAlbum(db, id)!.artists[0]).toMatchObject({ bio: 'x', bioLang: 'pl', bioSourceUrl: 'u' });
+});
+
+test('błąd pobrania opisu liczy się jako nieudany i nie przerywa pozostałych', async () => {
+  const db = seed();
+  const report = await fillMissingArtistImages(db, {
+    fetchBio: async (mbid) => {
+      if (mbid === 'm2') throw new Error('503');
+      return bioWith('https://img/x.jpg');
+    },
+    download: async () => '/x.jpg',
+  });
+  expect(report).toEqual({ missing: 2, filled: 1, noImage: 0, failed: 1, lastError: '503' });
 });

@@ -2,7 +2,7 @@ import { createTestDb } from '@/db/testing/testDb';
 import { addAlbum, getAlbum } from '@/shelf/repository';
 
 import { findDiscImageUrl } from '../discImage';
-import { discFillMessage, fillMissingDiscImages } from '../fillMissingDiscImages';
+import { fillMissingDiscImages } from '../fillMissingDiscImages';
 
 const caa = {
   images: [
@@ -82,9 +82,6 @@ describe('fillMissingDiscImages', () => {
       },
     });
     expect(report).toEqual({ missing: 2, filled: 0, noImage: 1, failed: 1, lastError: 'HTTP 503' });
-    expect(discFillMessage(report)).toBe(
-      'Uzupełnione zdjęcia płyt: 0. Bez zdjęcia w Cover Art Archive: 1. Nie udało się pobrać: 1 (HTTP 503).',
-    );
   });
 
   test('błąd sieci przy szukaniu zdjęcia → failed z przyczyną, nie „brak zdjęcia”', async () => {
@@ -97,11 +94,5 @@ describe('fillMissingDiscImages', () => {
       download: async () => 'file:///x.jpg',
     });
     expect(report).toEqual({ missing: 1, filled: 0, noImage: 0, failed: 1, lastError: 'Network request failed' });
-  });
-
-  test('komunikat, gdy niczego nie brakuje', () => {
-    expect(discFillMessage({ missing: 0, filled: 0, noImage: 0, failed: 0, lastError: null })).toBe(
-      'Wszystkie płyty z MusicBrainz mają już sprawdzone zdjęcia.',
-    );
   });
 });
