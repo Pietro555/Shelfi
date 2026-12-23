@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
+import type { BackupKind } from '@/backup/exportBackup';
 import { useTheme } from '@/theme/ThemeProvider';
 import type { KeyValueStore } from '@/theme/themeStorage';
 import type { Theme } from '@/theme/themes';
@@ -25,6 +26,17 @@ const INTERVALS: { value: AutoBackupInterval; label: string }[] = [
   { value: 'day', label: 'Codziennie' },
   { value: 'week', label: 'Co tydzień' },
 ];
+
+const KINDS: { value: BackupKind; label: string }[] = [
+  { value: 'full', label: 'Pełna' },
+  { value: 'short', label: 'Skrócona' },
+];
+
+const KIND_HINT: Record<BackupKind, string> = {
+  full: 'Wszystkie dane i obrazy. Największy plik, po wczytaniu nic nie trzeba pobierać.',
+  short:
+    'Wszystkie dane, ale bez obrazów, które da się pobrać z internetu. Twoje zdjęcia okładek i obrazy płyt dodanych ręcznie są w kopii.',
+};
 
 interface Props {
   store: KeyValueStore;
@@ -111,6 +123,13 @@ export function AutoBackupCard({ store, pickFolder, runNow }: Props) {
     if (status.error) await backupNow();
   };
 
+  // Po przejściu na pełną od razu jest pełna kopia – bez czekania na kolejną zmianę na półce.
+  const changeKind = async (kind: BackupKind) => {
+    if (kind === settings.kind) return;
+    update({ kind });
+    if (kind === 'full') await backupNow();
+  };
+
   return (
     <View style={styles.card}>
       <View style={styles.row}>
@@ -142,6 +161,16 @@ export function AutoBackupCard({ store, pickFolder, runNow }: Props) {
               <Text style={styles.link}>Zmień</Text>
             </Pressable>
           </View>
+
+          <Text style={styles.caption}>Rodzaj kopii</Text>
+          <Choice
+            options={KINDS}
+            selected={settings.kind}
+            onSelect={(kind) => void changeKind(kind)}
+            labelPrefix="Rodzaj kopii: "
+            disabled={busy}
+          />
+          <Text style={styles.hint}>{KIND_HINT[settings.kind]}</Text>
 
           <Text style={styles.caption}>Jak często</Text>
           <Choice
@@ -183,7 +212,7 @@ export function AutoBackupCard({ store, pickFolder, runNow }: Props) {
 
       <Text style={[styles.small, styles.divider]}>
         Kopia zapisuje się sama przy wyjściu z aplikacji, gdy od ostatniej kopii zmieniła się kolekcja. Starsze
-        automatyczne kopie ponad wybraną liczbę są usuwane; inne pliki w folderze zostają.
+        automatyczne kopie ponad wybraną liczbę są usuwane (pełne i skrócone liczone osobno); inne pliki w folderze zostają.
       </Text>
     </View>
   );
@@ -194,11 +223,13 @@ function Choice<T extends string | number>({
   selected,
   onSelect,
   labelPrefix = '',
+  disabled = false,
 }: {
   options: { value: T; label: string }[];
   selected: T;
   onSelect: (v: T) => void;
   labelPrefix?: string;
+  disabled?: boolean;
 }) {
   const styles = useThemedStyles(makeStyles);
   return (
@@ -210,9 +241,10 @@ function Choice<T extends string | number>({
             key={String(o.value)}
             style={[styles.chip, active && styles.chipActive]}
             onPress={() => onSelect(o.value)}
+            disabled={disabled}
             accessibilityRole="radio"
             accessibilityLabel={`${labelPrefix}${o.label}`}
-            accessibilityState={{ checked: active }}
+            accessibilityState={{ checked: active, disabled }}
           >
             <Text style={[styles.chipText, active && styles.chipTextActive]}>{o.label}</Text>
           </Pressable>
@@ -245,6 +277,7 @@ const makeStyles = (t: Theme) =>
     folder: { flex: 1, color: t.colors.text },
     link: { color: t.colors.accent, fontWeight: '600' },
     caption: { color: t.colors.textMuted, fontSize: 13, marginTop: t.space(1) },
+    hint: { color: t.colors.textMuted, fontSize: 13, lineHeight: 18 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space(2) },
     chip: {
       paddingHorizontal: t.space(3.5),

@@ -4,13 +4,14 @@ import { albums, artists } from '@/db/schema';
 import type { ShelfDb } from '@/db/types';
 import { addAlbum, deleteAlbum } from '@/shelf/repository';
 
-import type { Backup } from './types';
+import { readBackupAlbums, type OnProgress, type OpenBackup } from './readBackup';
+import type { BackupAlbum, BackupArtist } from './types';
 
 export type ImportMode = 'merge' | 'replace';
 
 interface Files {
-  /** Zapisuje obraz z base64 do pliku i zwraca ścieżkę. */
-  saveImage: (base64: string) => string;
+  /** Zapisuje obraz z base64 do pliku i zwraca ścieżkę; `own` = zdjęcie użytkownika. */
+  saveImage: (base64: string, own: boolean) => string;
   deleteImage: (path: string) => void;
 }
 
@@ -21,69 +22,92 @@ export interface ImportResult {
   removedImagePaths: string[];
 }
 
+/** Płyta z kopii z obrazami już zapisanymi w plikach (bez base64). */
+interface PreparedAlbum {
+  album: Omit<BackupAlbum, 'cover' | 'disc' | 'artists'>;
+  coverPath: string | null;
+  discImagePath: string | null;
+  artists: { artist: Omit<BackupArtist, 'image'>; imagePath: string | null; joinPhrase: string | null }[];
+}
+
+/** Obrazy dotychczasowej półki, których skrócona kopia nie ma: po co je kasować i pobierać od nowa. */
+interface ShelfImages {
+  covers: Map<string, string>;
+  discs: Map<string, string>;
+  artists: Map<string, string>;
+}
+
 /**
- * Import kopii w jednej transakcji. `merge` pomija płyty już obecne (klucz: `mbid`, a bez niego `id`),
+ * Import kopii płyta po płycie. Najpierw czyta cały plik i zapisuje obrazy do plików (w pamięci zostają same dane),
+ * potem zmienia półkę w jednej transakcji. `merge` pomija płyty już obecne (klucz: `mbid`, a bez niego `id`),
  * `replace` najpierw czyści półkę. Przy błędzie baza zostaje bez zmian, a zapisane już pliki są kasowane.
  */
-export function importBackup(db: ShelfDb, backup: Backup, mode: ImportMode, files: Files): ImportResult {
-  const written: string[] = [];
-  const save = (base64: string | null | undefined) => {
+export async function importBackup(
+  db: ShelfDb,
+  open: OpenBackup,
+  mode: ImportMode,
+  files: Files,
+  onProgress?: OnProgress,
+): Promise<ImportResult> {
+  const written = new Set<string>();
+  const save = (base64: string | null | undefined, own = false) => {
     if (!base64) return null;
-    const path = files.saveImage(base64);
-    written.push(path);
+    const path = files.saveImage(base64, own);
+    written.add(path);
     return path;
   };
 
   try {
-    return db.transaction((tx) => {
-      const removedImagePaths: string[] = [];
-      if (mode === 'replace') {
-        for (const row of tx
-          .select({ id: albums.id, coverPath: albums.coverPath, discImagePath: albums.discImagePath })
-          .from(albums)
-          .all()) {
-          if (row.coverPath) removedImagePaths.push(row.coverPath);
-          if (row.discImagePath) removedImagePaths.push(row.discImagePath);
-          removedImagePaths.push(...deleteAlbum(tx, row.id));
-        }
+    let short = false;
+    const prepared: PreparedAlbum[] = [];
+    let skipped = 0;
+    // Zdjęcie artysty: jeden plik na artystę. Kopia niesie je tylko przy jednej płycie (starsze kopie przy każdej),
+    // także takiej, która zostanie pominięta. Artysta, który już ma zdjęcie na półce, je zachowuje.
+    const artistImages = new Map<string, string>();
+    const saveArtistImage = (mbid: string, image: string | null) => {
+      if (!image || artistImages.has(mbid)) return;
+      if (mode === 'merge' && artistOnShelf(db, mbid)?.imagePath) return;
+      artistImages.set(mbid, save(image)!);
+    };
+    const albumsInFile = readBackupAlbums(open, onProgress, (header) => {
+      short = header.images === 'own';
+    });
+    for await (const { cover, disc, artists: credits, ...album } of albumsInFile) {
+      for (const { artist } of credits) if (artist.mbid) saveArtistImage(artist.mbid, artist.image);
+      if (mode === 'merge' && findExisting(db, album)) {
+        skipped++;
+        continue;
       }
+      prepared.push({
+        album,
+        coverPath: save(cover?.base64, cover?.own),
+        discImagePath: save(disc?.base64),
+        artists: credits.map(({ artist: { image, ...artist }, joinPhrase }) => ({
+          artist,
+          imagePath: artist.mbid ? null : save(image),
+          joinPhrase,
+        })),
+      });
+    }
 
-      // Zdjęcie artysty: jeden plik na artystę. Kopia niesie je tylko przy jednej płycie (starsze kopie
-      // przy każdej), więc najpierw zbieramy obrazy z całej kopii – także z płyt, które zostaną pominięte.
-      // Artysta, który już ma zdjęcie na półce, je zachowuje.
-      const imageInBackup = new Map<string, string>();
-      for (const a of backup.albums) {
-        for (const { artist } of a.artists) {
-          if (artist.mbid && artist.image && !imageInBackup.has(artist.mbid)) {
-            imageInBackup.set(artist.mbid, artist.image);
-          }
-        }
-      }
-      const artistImages = new Map<string, string | null>();
-      const artistImage = (mbid: string | null | undefined, image: string | null) => {
-        if (!mbid) return save(image);
-        if (!artistImages.has(mbid)) {
-          const onShelf = tx.select({ imagePath: artists.imagePath }).from(artists).where(eq(artists.mbid, mbid)).get();
-          artistImages.set(mbid, onShelf?.imagePath ?? save(imageInBackup.get(mbid)));
-        }
-        return artistImages.get(mbid) ?? null;
-      };
-
+    const used = new Set<string>();
+    const result = db.transaction((tx) => {
+      const kept = mode === 'replace' && short ? shelfImages(tx) : null;
+      const removed = mode === 'replace' ? clearShelf(tx) : [];
       // Miejsca z kopii stają za płytami już ustawionymi na półce (przy zastąpieniu półka jest pusta).
       const lastOrder = tx.select({ last: max(albums.shelfOrder) }).from(albums).get()?.last ?? 0;
-
+      const markUsed = (path: string | null | undefined) => {
+        if (path) used.add(path);
+        return path ?? null;
+      };
       let added = 0;
-      let skipped = 0;
-      for (const a of backup.albums) {
-        const existing = tx
-          .select({ id: albums.id })
-          .from(albums)
-          .where(a.mbid ? eq(albums.mbid, a.mbid) : eq(albums.id, a.id))
-          .get();
-        if (existing) {
+      for (const { album: a, coverPath, discImagePath, artists: credits } of prepared) {
+        // Ta sama płyta dwa razy w pliku.
+        if (findExisting(tx, a)) {
           skipped++;
           continue;
         }
+        const key = albumKey(a);
         addAlbum(
           tx,
           {
@@ -97,8 +121,8 @@ export function importBackup(db: ShelfDb, backup: Backup, mode: ImportMode, file
             barcode: a.barcode,
             format: a.format,
             notes: a.notes,
-            coverPath: save(a.cover?.base64),
-            discImagePath: save(a.disc?.base64),
+            coverPath: markUsed(coverPath ?? kept?.covers.get(key)),
+            discImagePath: markUsed(discImagePath ?? kept?.discs.get(key)),
             discColor: a.discColor ?? null,
             genres: a.genres ?? null,
             spotifyUrl: a.spotifyUrl ?? null,
@@ -111,8 +135,13 @@ export function importBackup(db: ShelfDb, backup: Backup, mode: ImportMode, file
             // Bez miejsca w kopii – domyślnie (na końcu, gdy kolejność na półce jest już ustalona).
             ...(a.shelfOrder != null ? { shelfOrder: lastOrder + a.shelfOrder } : {}),
             spineColor: a.spineColor ?? null,
-            artists: a.artists.map(({ artist: { image, ...artist }, joinPhrase }) => ({
-              artist: { ...artist, imagePath: artistImage(artist.mbid, image) },
+            artists: credits.map(({ artist, imagePath, joinPhrase }) => ({
+              artist: {
+                ...artist,
+                imagePath: markUsed(
+                  artist.mbid ? (artistImages.get(artist.mbid) ?? kept?.artists.get(artist.mbid)) : imagePath,
+                ),
+              },
               joinPhrase,
             })),
             tracks: a.tracks,
@@ -121,10 +150,57 @@ export function importBackup(db: ShelfDb, backup: Backup, mode: ImportMode, file
         );
         added++;
       }
-      return { added, skipped, removedImagePaths };
+      return { added, skipped, removedImagePaths: removed.filter((path) => !used.has(path)) };
     });
+    for (const path of written) if (!used.has(path)) files.deleteImage(path);
+    return result;
   } catch (e) {
     written.forEach(files.deleteImage);
     throw e;
   }
+}
+
+type AlbumId = Pick<BackupAlbum, 'id' | 'mbid'>;
+
+const albumKey = (a: AlbumId) => a.mbid ?? a.id;
+
+function findExisting(db: ShelfDb, a: AlbumId) {
+  return db
+    .select({ id: albums.id })
+    .from(albums)
+    .where(a.mbid ? eq(albums.mbid, a.mbid) : eq(albums.id, a.id))
+    .get();
+}
+
+function artistOnShelf(db: ShelfDb, mbid: string) {
+  return db.select({ imagePath: artists.imagePath }).from(artists).where(eq(artists.mbid, mbid)).get();
+}
+
+function shelfImages(db: ShelfDb): ShelfImages {
+  const images: ShelfImages = { covers: new Map(), discs: new Map(), artists: new Map() };
+  for (const row of db
+    .select({ id: albums.id, mbid: albums.mbid, cover: albums.coverPath, disc: albums.discImagePath })
+    .from(albums)
+    .all()) {
+    if (row.cover) images.covers.set(albumKey(row), row.cover);
+    if (row.disc) images.discs.set(albumKey(row), row.disc);
+  }
+  for (const row of db.select({ mbid: artists.mbid, imagePath: artists.imagePath }).from(artists).all()) {
+    if (row.mbid && row.imagePath) images.artists.set(row.mbid, row.imagePath);
+  }
+  return images;
+}
+
+/** Usuwa wszystkie płyty; zwraca pliki ich obrazów i zdjęć artystów. */
+function clearShelf(db: ShelfDb): string[] {
+  const removed: string[] = [];
+  for (const row of db
+    .select({ id: albums.id, coverPath: albums.coverPath, discImagePath: albums.discImagePath })
+    .from(albums)
+    .all()) {
+    if (row.coverPath) removed.push(row.coverPath);
+    if (row.discImagePath) removed.push(row.discImagePath);
+    removed.push(...deleteAlbum(db, row.id));
+  }
+  return removed;
 }

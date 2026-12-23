@@ -1,7 +1,7 @@
 import { autoBackupFileName, filesToRotate, shouldAutoBackup } from '../plan';
 import type { AutoBackupSettings } from '../settings';
 
-const on: AutoBackupSettings = { enabled: true, folderUri: 'content://tree/x', interval: 'day', keep: 5 };
+const on: AutoBackupSettings = { enabled: true, folderUri: 'content://tree/x', interval: 'day', keep: 5, kind: 'full' };
 const at = (s: string) => new Date(s).getTime();
 const stamp = (count: number, lastChange: number) => ({ count, firstChange: 0, lastChange });
 

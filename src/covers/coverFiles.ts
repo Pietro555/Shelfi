@@ -1,6 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 
+import { OWN_COVER_PREFIX } from '@/backup/ownCover';
 import { newId } from '@/db/id';
 import { USER_AGENT } from '@/musicbrainz/client';
 import { assertOnline, isOfflineMode, onlineFetch } from '@/offline/offlineMode';
@@ -61,13 +62,13 @@ export async function downloadCoverFile(url: string, fileName: string): Promise<
   }
 }
 
-/** Kopiuje zdjęcie wybrane z aparatu/galerii do katalogu okładek. */
+/** Kopiuje zdjęcie wybrane z aparatu/galerii do katalogu okładek; nazwa mówi skróconej kopii, że to zdjęcie użytkownika. */
 export function saveCoverFromDevice(uri: string): string {
   if (Platform.OS === 'web') {
     return uri;
   }
   const source = new File(uri);
-  const target = new File(coversDir(), `cover-${newId()}.jpg`);
+  const target = new File(coversDir(), `${OWN_COVER_PREFIX}${newId()}.jpg`);
   // W SDK 58 `copy` jest asynchroniczne – bez czekania ścieżka trafiała do bazy, zanim plik powstał.
   source.copySync(target);
   return target.uri;

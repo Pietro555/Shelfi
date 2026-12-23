@@ -25,9 +25,9 @@ export function reorderIds(order: string[], moving: ReadonlySet<string>, beforeI
 /**
  * Przesuwa płyty na półce („Moja kolejność”) przed płytę `beforeId` albo na koniec (`null`).
  * Zapisuje miejsce każdej płyty (1, 2, 3…; tylko zmienione wiersze), więc pierwsze przesunięcie utrwala dotychczasową kolejność.
- * Jedna transakcja; zwraca liczbę przesuniętych płyt.
+ * Zmiana liczy się jako edycja, żeby kolejność trafiła do kopii zapasowej. Jedna transakcja; zwraca liczbę przesuniętych płyt.
  */
-export function moveAlbums(db: ShelfDb, ids: string[], beforeId: string | null): number {
+export function moveAlbums(db: ShelfDb, ids: string[], beforeId: string | null, now: number = Date.now()): number {
   const items = listShelf(db).sort(compareManual);
   const order = items.map((item) => item.id);
   const current = new Map(items.map((item) => [item.id, item.shelfOrder ?? null]));
@@ -39,7 +39,7 @@ export function moveAlbums(db: ShelfDb, ids: string[], beforeId: string | null):
     next.forEach((id, i) => {
       if (current.get(id) === i + 1) return;
       tx.update(albums)
-        .set({ shelfOrder: i + 1 })
+        .set({ shelfOrder: i + 1, updatedAt: now })
         .where(eq(albums.id, id))
         .run();
     });

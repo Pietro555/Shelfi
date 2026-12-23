@@ -15,7 +15,8 @@ export interface BackupAlbum {
   format: AlbumFormat;
   addedAt: number;
   notes: string | null;
-  cover: { mime: 'image/jpeg'; base64: string } | null;
+  /** `own`: zdjęcie użytkownika przy płycie z MusicBrainz (nie da się go pobrać ponownie). */
+  cover: { mime: 'image/jpeg'; base64: string; own?: true } | null;
   /** Od wersji 2; w kopii v1 brak (= null). */
   discColor?: DiscColor | null;
   /** Zdjęcie płyty, od wersji 2. */
@@ -46,5 +47,7 @@ export interface Backup {
   app: 'shelfi';
   version: 1 | 2 | 3 | 4 | 5 | 6;
   exportedAt: string;
+  /** `own` = skrócona kopia: tylko obrazy, których nie da się pobrać z internetu. Brak = pełna. */
+  images?: 'own';
   albums: BackupAlbum[];
 }

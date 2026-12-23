@@ -11,15 +11,15 @@ function memoryStore(): KeyValueStore {
 }
 
 test('domyślnie wyłączona, codziennie, 5 kopii, bez folderu', () => {
-  expect(loadAutoBackupSettings(memoryStore())).toEqual({ enabled: false, folderUri: null, interval: 'day', keep: 5 });
+  expect(loadAutoBackupSettings(memoryStore())).toEqual({ enabled: false, folderUri: null, interval: 'day', keep: 5, kind: 'full' });
 });
 
 test('zapis i odczyt ustawień; nieznane wartości wracają do domyślnych', () => {
   const store = memoryStore();
-  saveAutoBackupSettings(store, { enabled: true, folderUri: 'content://x', interval: 'week', keep: 10 });
-  expect(loadAutoBackupSettings(store)).toEqual({ enabled: true, folderUri: 'content://x', interval: 'week', keep: 10 });
+  saveAutoBackupSettings(store, { enabled: true, folderUri: 'content://x', interval: 'week', keep: 10, kind: 'short' });
+  expect(loadAutoBackupSettings(store)).toEqual({ enabled: true, folderUri: 'content://x', interval: 'week', keep: 10, kind: 'short' });
   store.setItemSync('shelfi.autoBackup', JSON.stringify({ enabled: 'tak', interval: 'rok', keep: 7 }));
-  expect(loadAutoBackupSettings(store)).toEqual({ enabled: false, folderUri: null, interval: 'day', keep: 5 });
+  expect(loadAutoBackupSettings(store)).toEqual({ enabled: false, folderUri: null, interval: 'day', keep: 5, kind: 'full' });
   store.setItemSync('shelfi.autoBackup', '{zepsute');
   expect(loadAutoBackupSettings(store).enabled).toBe(false);
 });

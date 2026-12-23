@@ -60,5 +60,5 @@ test('deleteCoverFile kasuje lokalny plik, pomija pustą ścieżkę i adres zdal
 test('saveCoverFromDevice zwraca ścieżkę dopiero po skopiowaniu pliku', () => {
   const path = saveCoverFromDevice('file:///picker/zdjecie.jpg');
   expect(mockCopied).toEqual([path]);
-  expect(path).toMatch(/^file:\/\/\/doc\/covers\/cover-.*\.jpg$/);
+  expect(path).toMatch(/^file:\/\/\/doc\/covers\/own-.*\.jpg$/);
 });

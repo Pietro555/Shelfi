@@ -7,11 +7,13 @@ import { parseBackup } from '../parseBackup';
 const mockFiles: { name: string; mime: string | null; chunks: string[]; deleted: boolean }[] = [];
 const mockPick = jest.fn();
 let mockFailWrite = false;
+/** Ile bajtów pliku naprawdę trafiło na dysk (`null` = wszystkie). */
+let mockCutAt: number | null = null;
 jest.mock('expo-file-system', () => {
   class Directory {
     static pickDirectoryAsync = (...args: unknown[]) => mockPick(...args);
   }
-  return { Directory, File: class {}, Paths: { cache: 'file:///cache' } };
+  return { Directory, File: class {}, FileMode: { ReadOnly: 'r' }, Paths: { cache: 'file:///cache' } };
 });
 
 function pickedDir() {
@@ -32,6 +34,17 @@ function pickedDir() {
           if (!options?.append) entry.chunks.length = 0;
           entry.chunks.push(content);
         },
+        open: () => {
+          const bytes = Buffer.from(entry.chunks.join('')).subarray(0, mockCutAt ?? undefined);
+          return {
+            size: bytes.length,
+            offset: 0,
+            readBytesSync(n: number) {
+              return new Uint8Array(bytes.subarray(this.offset, this.offset + n));
+            },
+            close: () => {},
+          };
+        },
       };
     },
   };
@@ -47,6 +60,7 @@ beforeEach(() => {
   mockFiles.length = 0;
   mockPick.mockReset();
   mockFailWrite = false;
+  mockCutAt = null;
 });
 
 test('zapisuje kopię w wybranym folderze pod nazwą z datą', async () => {
@@ -62,6 +76,13 @@ test('błąd zapisu usuwa niedokończony plik', async () => {
   mockPick.mockResolvedValue(pickedDir());
   mockFailWrite = true;
   await expect(saveBackupToFolder(seededDb(), new Date())).rejects.toThrow('brak miejsca');
+  expect(mockFiles[0].deleted).toBe(true);
+});
+
+test('plik ucięty mimo zapisu bez błędu: kopia nieudana, plik usunięty', async () => {
+  mockPick.mockResolvedValue(pickedDir());
+  mockCutAt = 100;
+  await expect(saveBackupToFolder(seededDb(), new Date())).rejects.toThrow('plik kopii jest niepełny');
   expect(mockFiles[0].deleted).toBe(true);
 });
 
