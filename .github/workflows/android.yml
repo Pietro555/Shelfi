@@ -1,8 +1,7 @@
 name: Android APK
 
 # Tag vX.Y.Z: podpisany kluczem wydania APK w GitHub Releases.
-# PR zmieniający budowanie i uruchomienie ręczne: „Shelfi Test” (osobny pakiet, klucz debug) jako artefakt;
-# instaluje się obok zwykłej aplikacji i poza tym jest budowany tak samo jak wydanie (assembleRelease, R8).
+# PR zmieniający budowanie i uruchomienie ręczne: tylko sprawdzenie, że APK się buduje (klucz debug, bez artefaktu).
 on:
   push:
     tags: ['v*']
@@ -32,8 +31,6 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     env:
       IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
-      # Czytane przez app.config.js w prebuild i w Gradle (bundle JS, app.config w APK), więc dla całego joba.
-      SHELFI_VARIANT: ${{ !startsWith(github.ref, 'refs/tags/v') && 'test' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -98,7 +95,7 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          if [ "$IS_RELEASE" = "true" ]; then APK="shelfi-$VERSION.apk"; else APK="shelfi-test-$VERSION-$GITHUB_RUN_NUMBER.apk"; fi
+          APK="shelfi-$VERSION.apk"
           cp android/app/build/outputs/apk/release/app-release.apk "$APK"
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           # Odcisk certyfikatu: przy każdym wydaniu musi być ten sam (inaczej aktualizacja się nie zainstaluje).
@@ -107,8 +104,8 @@ jobs:
             echo "::error::Wydanie podpisane kluczem debug – przerwano."
             exit 1
           fi
-          # Zły identyfikator pakietu = APK testowy zastąpiłby zwykłą aplikację (albo wydanie nie byłoby aktualizacją).
-          if [ "$IS_RELEASE" = "true" ]; then EXPECTED="com.pietro555.shelfi"; else EXPECTED="com.pietro555.shelfi.test"; fi
+          # Inny identyfikator pakietu = osobna aplikacja zamiast aktualizacji.
+          EXPECTED="com.pietro555.shelfi"
           AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
           "$AAPT2" dump badging "$APK" > badging.txt
           grep -E "^(package|application-label|uses-permission)" badging.txt
@@ -122,7 +119,9 @@ jobs:
           fi
           echo "file=$APK" >> "$GITHUB_OUTPUT"
 
+      # Tylko wydanie: APK z kluczem debug nie zaktualizuje zainstalowanej aplikacji, więc go nie udostępniamy.
       - uses: actions/upload-artifact@v4
+        if: env.IS_RELEASE == 'true'
         with:
           name: ${{ steps.apk.outputs.file }}
           path: ${{ steps.apk.outputs.file }}
