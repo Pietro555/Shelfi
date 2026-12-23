@@ -102,7 +102,7 @@ function nextShelfOrder(tx: Tx): number | null {
 }
 
 /** Artysta o tej samej nazwie (bez względu na wielkość liter, ogonki i spacje); z MusicBrainz ma pierwszeństwo. */
-function findArtistByName(tx: Tx, name: string): { id: string; mbid: string | null } | null {
+export function findArtistByName(tx: Tx, name: string): { id: string; mbid: string | null } | null {
   const key = foldText(name.trim());
   const matches = tx
     .select({ id: artists.id, mbid: artists.mbid, name: artists.name })

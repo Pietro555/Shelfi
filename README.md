@@ -41,6 +41,7 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 - **Filtry i sortowanie** w zwijanym panelu: nośnik, gatunek, dekada, ulubione; sortowanie po artyście, tytule, roku,
   dacie dodania albo **„Moja kolejność”** (płyty ustawiane ręcznie). Indeks A–Z przy prawej krawędzi.
 - **Zaznaczanie wielu płyt** – zmiana nośnika i gatunków, przesuwanie na półce i usuwanie kilku płyt naraz.
+- **Cofnij usunięcie** – przez kilka sekund po usunięciu jednej lub wielu płyt można je przywrócić razem z obrazami.
 - **Ekran artysty** – dyskografia z MusicBrainz z zaznaczeniem płyt z półki, filtr „Brakuje” i dodawanie
   brakującego albumu.
 - **Losowanie** – „Czego dziś posłuchać?”, z filtrem nośnika.

@@ -6,6 +6,7 @@ import { findMergeSources } from '@/artist/mergeArtists';
 import { ArtistView } from '@/artist/components/ArtistView';
 import { useDiscography } from '@/artist/useDiscography';
 import { useDb } from '@/db/DbProvider';
+import { useDeleteUndone } from '@/shelf/pendingDelete';
 
 /** Ekran artysty: dyskografia z MusicBrainz i zaznaczenie płyt z półki. */
 export default function ArtistScreen() {
@@ -14,12 +15,12 @@ export default function ArtistScreen() {
   const [shelf, setShelf] = useState<ArtistShelf>(() => getArtistShelf(db, name));
   const [canMerge, setCanMerge] = useState(() => findMergeSources(db, name).length > 0);
   // Po powrocie z płyty (np. usuniętej albo edytowanej) albo po połączeniu artystów półka artysty może się zmienić.
-  useFocusEffect(
-    useCallback(() => {
-      setShelf(getArtistShelf(db, name));
-      setCanMerge(findMergeSources(db, name).length > 0);
-    }, [db, name]),
-  );
+  const refresh = useCallback(() => {
+    setShelf(getArtistShelf(db, name));
+    setCanMerge(findMergeSources(db, name).length > 0);
+  }, [db, name]);
+  useFocusEffect(refresh);
+  useDeleteUndone(refresh);
   const { state, retry } = useDiscography(shelf.mbid);
 
   return (

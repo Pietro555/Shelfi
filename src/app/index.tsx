@@ -2,13 +2,11 @@ import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { deleteCoverFile } from '@/covers/coverFiles';
-
 import { useDb } from '@/db/DbProvider';
 import { alphaIndexKeys, letterTargets } from '@/shelf/alphaIndex';
 import { ALPHA_INDEX_INSET, AlphaIndexBar } from '@/shelf/components/AlphaIndexBar';
 import { FORMAT_LABEL } from '@/shelf/albumMeta';
-import { changeAlbumsGenres, deleteAlbums, type GenreChange, setAlbumsFormat } from '@/shelf/bulkEdit';
+import { changeAlbumsGenres, type GenreChange, setAlbumsFormat } from '@/shelf/bulkEdit';
 import { albumCountLabel, ShelfByArtist } from '@/shelf/components/ShelfByArtist';
 import { ShelfMoveBar, ShelfSelectionBar } from '@/shelf/components/ShelfSelectionBar';
 import { ShelfGrid } from '@/shelf/components/ShelfGrid';
@@ -28,6 +26,7 @@ import {
   warmUpSearch,
 } from '@/shelf/filterShelf';
 import { groupByArtist } from '@/shelf/groupByArtist';
+import { deleteWithUndo, useDeleteUndone } from '@/shelf/pendingDelete';
 import { seedSampleData } from '@/shelf/sampleData';
 import { moveAlbums } from '@/shelf/shelfOrder';
 import { loadShelfSort, saveShelfSort } from '@/shelf/shelfSort';
@@ -56,6 +55,7 @@ export default function ShelfScreen() {
   const styles = useThemedStyles(makeStyles);
   const db = useDb();
   const [items, refresh] = useShelfItems(db);
+  useDeleteUndone(refresh);
   const [kv] = useState(defaultKvStore);
   const [filter, setFilterState] = useState<ShelfFilter>(() => {
     try {
@@ -167,16 +167,15 @@ export default function ShelfScreen() {
   };
   const confirmDelete = () => {
     const ids = selectedIds();
-    Alert.alert(`Usunąć ${albumCountLabel(ids.length)} z półki?`, 'Tej operacji nie można cofnąć.', [
+    Alert.alert(`Usunąć ${albumCountLabel(ids.length)} z półki?`, 'Przez kilka sekund będzie można to cofnąć.', [
       { text: 'Anuluj', style: 'cancel' },
       {
         text: 'Usuń',
         style: 'destructive',
         onPress: () => {
-          deleteAlbums(db, ids).forEach(deleteCoverFile);
+          deleteWithUndo(db, ids);
           refresh();
           selection.clear();
-          setBulkMessage(`Usunięto: ${albumCountLabel(ids.length)}`);
         },
       },
     ]);

@@ -30,6 +30,8 @@ w APK po 7 stuknięciach w numer wersji (`src/devTools/devMode.ts`). Pomiar czas
 dane testowe tylko w `__DEV__`: 500 płyt z okładkami (mbid `test-…`, usuwane jednym przyciskiem).
 Pliki obrazów: nieużywane sprząta `src/storage/orphanCleanup.ts` raz na dobę po starcie; w SDK 58 `File.copy`/`write`
 są asynchroniczne, w kodzie synchronicznym używaj `copySync`/`writeSync`.
+Usuwanie płyt z ekranów: zawsze `deleteWithUndo` (`src/shelf/pendingDelete.ts`): wiersze znikają od razu, obrazy po 8 s, a pasek
+„Cofnij” (`UndoDeleteBar`) stoi w `_layout.tsx`; ekran z listą płyt odświeża się po cofnięciu przez `useDeleteUndone(refresh)`.
 
 ## Polecenia
 

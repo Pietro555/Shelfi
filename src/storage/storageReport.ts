@@ -39,7 +39,7 @@ export interface StorageReport extends Record<ImageKind, CategoryUsage> {
 }
 
 /** Nazwa pliku: ścieżki z bazy i z listy folderu mogą mieć inny prefiks (`file:/` i `file:///`). */
-function fileName(uri: string): string {
+export function fileName(uri: string): string {
   return uri.slice(uri.lastIndexOf('/') + 1);
 }
 
