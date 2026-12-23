@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 
-import { isTestVariant } from '@/appVariant';
 import { APP_VERSION } from '@/appVersion';
 import { OFFLINE_MESSAGE, useOfflineMode } from '@/offline/offlineMode';
 import type { Theme } from '@/theme/themes';
@@ -54,18 +53,15 @@ function installText(state: InstallState): string | null {
 /**
  * Ustawienia → O aplikacji: nowa wersja i ręczne sprawdzenie. W zainstalowanym APK „Pobierz i zainstaluj”
  * pobiera plik w aplikacji i otwiera instalator; w Expo Go (i przy błędzie) zostaje link w przeglądarce.
- * „Shelfi Test” pokazuje tylko informację, bo wydania dotyczą zwykłej aplikacji.
  */
 export function UpdateCard({
   check = defaultCheck,
   openUrl = defaultOpenUrl,
   installerFor = apkInstallerFor,
-  testVariant = isTestVariant(),
 }: {
   check?: () => Promise<UpdateCheckResult>;
   openUrl?: (url: string) => void;
   installerFor?: (url: string) => ApkInstaller | null;
-  testVariant?: boolean;
 }) {
   const styles = useThemedStyles(makeStyles);
   const update = useAvailableUpdate();
@@ -106,16 +102,6 @@ export function UpdateCard({
       setMessage('Masz najnowszą wersję');
     } else setMessage('Nie udało się sprawdzić. Spróbuj później.');
   };
-
-  if (testVariant) {
-    return (
-      <View style={styles.box}>
-        <Text style={styles.small}>
-          Wersja testowa: osobna aplikacja z własną półką, bez aktualizacji. Nowszą pobierz z GitHub Actions.
-        </Text>
-      </View>
-    );
-  }
 
   return (
     <View style={styles.box}>
