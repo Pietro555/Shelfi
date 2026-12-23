@@ -214,6 +214,7 @@ describe('odsłuch fragmentów', () => {
     playing: false,
     positionSec: 0,
     durationSec: 0,
+    failed: false,
     toggle: jest.fn(),
     stop: jest.fn(),
     seek: jest.fn(),
@@ -248,10 +249,16 @@ describe('odsłuch fragmentów', () => {
     expect(screen.queryByRole('button', { name: /Posłuchaj fragmentu/ })).toBeNull();
   });
 
+  test('błąd odtwarzania: komunikat na pasku zamiast ciszy', async () => {
+    await render(<AlbumDetailsView album={album()} previews={previews({ current: 0, failed: true })} />);
+    expect(screen.getByText('Nie udało się odtworzyć fragmentu. Spróbuj ponownie.')).toBeTruthy();
+  });
+
   test('pasek postępu: stuknięcie lub przeciągnięcie przewija fragment, czytnik ekranu ±5 s', async () => {
     const p = previews({ current: 0, playing: true, positionSec: 10, durationSec: 30 });
     await render(<AlbumDetailsView album={album()} previews={p} />);
     const bar = screen.getByRole('adjustable', { name: 'Postęp fragmentu' });
+    expect(screen.queryByText(/Nie udało się odtworzyć fragmentu/)).toBeNull();
     await fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 300, height: 24, x: 0, y: 0 } } });
     await fireEvent(bar, 'responderGrant', { nativeEvent: { locationX: 150 } });
     await fireEvent(bar, 'responderMove', { nativeEvent: { locationX: 240 } });

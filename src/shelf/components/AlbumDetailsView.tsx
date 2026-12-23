@@ -196,6 +196,7 @@ export function AlbumDetailsView({ album, onDelete, actions, onArtistPress, onTo
           playing={previews.playing}
           positionSec={previews.positionSec}
           durationSec={previews.durationSec}
+          failed={previews.failed}
           onToggle={() => previews.toggle(previews.current!)}
           onStop={previews.stop}
           onSeek={previews.seek}

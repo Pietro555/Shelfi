@@ -5,6 +5,8 @@ export interface PreviewStatus {
   durationSec: number;
   /** Fragment właśnie się skończył. */
   finished: boolean;
+  /** Treść błędu odtwarzacza albo `null`. */
+  error: string | null;
 }
 
 /** Odtwarzacz 30-sekundowych fragmentów (w aplikacji jeden wspólny, przez `expo-audio`). */
