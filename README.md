@@ -67,6 +67,8 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 - **Wygląd** – motyw automatyczny (jak system), jasny, ciemny i różowy.
 - **Dźwięki** – sygnał po odczycie kodu, a do wyboru także stuknięcie po dodaniu płyty, szelest papierowej koperty
   przy wysuwaniu płyty i tykanie losowania. Grają razem z muzyką z innej aplikacji, bez jej zatrzymywania.
+  Tryb cichy i wibracje telefonu ich nie wyciszają: głośność ustawia się klawiszami głośności (multimedia),
+  a dźwięki wyłącza w Ustawieniach.
 
 ## Prywatność
 
