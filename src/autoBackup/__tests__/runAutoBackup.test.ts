@@ -4,7 +4,12 @@ import { addAlbum } from '@/shelf/repository';
 import type { KeyValueStore } from '@/theme/themeStorage';
 
 import { runAutoBackup, type AutoBackupFolder } from '../runAutoBackup';
-import { loadAutoBackupStatus, saveAutoBackupSettings, type AutoBackupSettings } from '../settings';
+import {
+  loadAutoBackupStatus,
+  loadPendingBackup,
+  saveAutoBackupSettings,
+  type AutoBackupSettings,
+} from '../settings';
 
 function memoryStore(): KeyValueStore {
   const data = new Map<string, string>();
@@ -37,7 +42,7 @@ function fakeFolder(existing: string[]) {
   return { folder, names: () => files.filter((f) => !f.deleted).map((f) => f.name).sort() };
 }
 
-const settings: AutoBackupSettings = { enabled: true, folderUri: 'content://tree/kopie', interval: 'day', keep: 1 };
+const settings: AutoBackupSettings = { enabled: true, folderUri: 'content://tree/kopie', interval: 'day', keep: 1, kind: 'full' };
 const now = new Date(2026, 11, 14, 18, 30);
 
 function setup(existing: string[] = []) {
@@ -48,7 +53,7 @@ function setup(existing: string[] = []) {
   const { folder, names } = fakeFolder(existing);
   const openFolder = jest.fn(() => folder);
   const fill = jest.fn(async () => 1);
-  return { db, store, names, deps: { db, store, openFolder, fill, now: () => now } };
+  return { db, store, names, deps: { db, store, openFolder, nameOf: (f: FakeFile) => f.name, fill, now: () => now } };
 }
 
 test('robi kopię w wybranym folderze, rotuje stare i zapamiętuje stan', async () => {
@@ -67,7 +72,7 @@ test('robi kopię w wybranym folderze, rotuje stare i zapamiętuje stan', async 
   ]);
   expect(loadAutoBackupStatus(store)).toEqual({ lastAt: now.getTime(), lastCount: 1, error: null });
   expect(loadBackupState(store)).toMatchObject({ count: 1, at: now.getTime() });
-  expect(deps.fill).toHaveBeenCalledWith(db, expect.objectContaining({ name: 'shelfi-auto-2026-12-14-1830.json' }), now);
+  expect(deps.fill).toHaveBeenCalledWith(db, expect.objectContaining({ name: 'shelfi-auto-2026-12-14-1830.json' }), now, 'full');
 });
 
 test('bez zmian od ostatniej kopii – pomija; „Zrób kopię teraz” (force) robi mimo to', async () => {
@@ -132,4 +137,34 @@ test('nieudane usuwanie starej kopii nie psuje wyniku', async () => {
   };
   deps.openFolder.mockReturnValue(folder as never);
   expect(await runAutoBackup(deps)).toMatchObject({ kind: 'done' });
+});
+
+test('skrócona kopia ma własną nazwę i nie usuwa pełnej', async () => {
+  const { deps, db, store, names } = setup([
+    'shelfi-auto-2026-12-10-1000.json',
+    'shelfi-auto-2026-12-11-1000-skrocona.json',
+  ]);
+  saveAutoBackupSettings(store, { ...settings, kind: 'short' });
+  await runAutoBackup(deps);
+  expect(deps.fill).toHaveBeenCalledWith(db, expect.anything(), now, 'short');
+  expect(names()).toEqual(['shelfi-auto-2026-12-10-1000.json', 'shelfi-auto-2026-12-14-1830-skrocona.json']);
+});
+
+test('kopia przerwana zamknięciem aplikacji jest usuwana przy następnej, a dobre zostają', async () => {
+  const { deps, store, names } = setup(['shelfi-auto-2026-12-12-1000.json']);
+  // Aplikacja ginie w trakcie zapisu: obietnica nigdy się nie kończy, więc następny start to nowy moduł.
+  deps.fill.mockImplementationOnce(() => new Promise<number>(() => {}));
+  void runAutoBackup(deps);
+  expect(loadPendingBackup(store)).toMatchObject({ name: 'shelfi-auto-2026-12-14-1830.json' });
+
+  let restarted!: typeof runAutoBackup;
+  jest.isolateModules(() => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- świeży moduł jak po ponownym uruchomieniu
+    restarted = require('../runAutoBackup').runAutoBackup;
+  });
+  saveAutoBackupSettings(store, { ...settings, keep: 3 });
+  const later = new Date(2026, 11, 15, 9, 0);
+  expect(await restarted({ ...deps, now: () => later })).toMatchObject({ kind: 'done' });
+  expect(names()).toEqual(['shelfi-auto-2026-12-12-1000.json', 'shelfi-auto-2026-12-15-0900.json']);
+  expect(loadPendingBackup(store)).toBeNull();
 });

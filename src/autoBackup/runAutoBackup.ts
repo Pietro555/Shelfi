@@ -1,10 +1,17 @@
+import type { BackupKind } from '@/backup/exportBackup';
 import { collectionStamp } from '@/backupReminder/plan';
 import { loadBackupState, recordBackup } from '@/backupReminder/reminderStorage';
 import type { ShelfDb } from '@/db/types';
 import type { KeyValueStore } from '@/theme/themeStorage';
 
 import { autoBackupFileName, filesToRotate, shouldAutoBackup } from './plan';
-import { loadAutoBackupSettings, loadAutoBackupStatus, saveAutoBackupStatus } from './settings';
+import {
+  loadAutoBackupSettings,
+  loadAutoBackupStatus,
+  loadPendingBackup,
+  saveAutoBackupStatus,
+  savePendingBackup,
+} from './settings';
 
 /** Folder kopii (w aplikacji katalog SAF z expo-file-system, w testach atrapa). */
 export interface AutoBackupFolder<F> {
@@ -16,8 +23,10 @@ export interface AutoBackupDeps<F> {
   db: ShelfDb;
   store: KeyValueStore;
   openFolder: (uri: string) => AutoBackupFolder<F>;
-  /** Zapisuje kopię do pustego pliku (przy błędzie usuwa go); zwraca liczbę płyt. */
-  fill: (db: ShelfDb, file: F, now: Date) => Promise<number>;
+  /** Nazwa utworzonego pliku (system mógł dopisać „ (1)”). */
+  nameOf: (file: F) => string;
+  /** Zapisuje kopię do pustego pliku i sprawdza ją (przy błędzie usuwa plik); zwraca liczbę płyt. */
+  fill: (db: ShelfDb, file: F, now: Date, kind: BackupKind) => Promise<number>;
   now?: () => Date;
 }
 
@@ -35,6 +44,23 @@ function errorMessage(e: unknown): string {
     return 'Brak dostępu do folderu kopii. Wybierz go ponownie.';
   }
   return `Nie udało się zapisać kopii: ${text}`;
+}
+
+/** Usuwa kopię, której zapis przerwało zamknięcie aplikacji – wyglądałaby jak najnowsza, a nie da się jej wczytać. */
+function removeInterrupted(store: KeyValueStore, folderUri: string, folder: AutoBackupFolder<unknown>): void {
+  const pending = loadPendingBackup(store);
+  if (!pending) return;
+  if (pending.folderUri === folderUri) {
+    try {
+      folder
+        .list()
+        .find((e) => e.name === pending.name)
+        ?.delete();
+    } catch {
+      return; // spróbujemy przy następnej kopii
+    }
+  }
+  savePendingBackup(store, null);
 }
 
 /**
@@ -60,8 +86,11 @@ export async function runAutoBackup<F>(
     let folder: AutoBackupFolder<F>;
     try {
       folder = deps.openFolder(settings.folderUri);
-      const file = folder.createFile(autoBackupFileName(now), 'application/json');
-      count = await deps.fill(db, file, now);
+      removeInterrupted(store, settings.folderUri, folder);
+      const file = folder.createFile(autoBackupFileName(now, settings.kind), 'application/json');
+      savePendingBackup(store, { folderUri: settings.folderUri, name: deps.nameOf(file) });
+      count = await deps.fill(db, file, now, settings.kind);
+      savePendingBackup(store, null);
     } catch (e) {
       const message = errorMessage(e);
       saveAutoBackupStatus(store, { ...loadAutoBackupStatus(store), error: message });

@@ -50,10 +50,12 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 
 ### Dane i ustawienia
 - **Kopia zapasowa** – cała kolekcja z okładkami w jednym pliku JSON (zapis w folderze lub udostępnienie),
-  przeniesienie na inny telefon („Scal” lub „Zastąp”), opcjonalne przypomnienie o kopii.
+  przeniesienie na inny telefon („Scal” lub „Zastąp”), opcjonalne przypomnienie o kopii. Po „Zastąp” można wrócić do
+  poprzedniej półki.
 - **Automatyczna kopia** – do wybranego folderu po starcie i przy wyjściu z aplikacji, z limitem starszych kopii.
-- **Uzupełnij dane płyt** – jednym przyciskiem dociągnięcie brakujących okładek, zdjęć, gatunków, linków do odsłuchu, stron i obrotów
-  winyli, numerów katalogowych i krajów wydania.
+  Pełna albo skrócona: mniejsza, bez obrazów, które da się ponownie pobrać z internetu.
+- **Uzupełnij dane płyt** – jednym przyciskiem dociągnięcie brakujących okładek, zdjęć, gatunków, linków do odsłuchu,
+  stron i obrotów winyli, numerów katalogowych i krajów wydania.
 - **Pamięć** – ile miejsca zajmują dane Shelfi i zwalnianie go według kategorii.
 - **Bezpieczna aktualizacja bazy** – przed migracją aplikacja robi kopię pliku bazy.
 - **Aktualizacje** – raz na dobę sprawdzenie, czy w GitHub Releases jest nowsza wersja; pobranie i instalacja

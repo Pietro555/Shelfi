@@ -1,3 +1,4 @@
+import type { BackupKind } from '@/backup/exportBackup';
 import type { KeyValueStore } from '@/theme/themeStorage';
 
 export type AutoBackupInterval = 'day' | 'week';
@@ -11,6 +12,8 @@ export interface AutoBackupSettings {
   interval: AutoBackupInterval;
   /** Ile ostatnich automatycznych kopii trzymać w folderze. */
   keep: KeepCount;
+  /** Pełna (ze wszystkimi obrazami) albo skrócona (bez obrazów, które da się pobrać z internetu). */
+  kind: BackupKind;
 }
 
 /** Wynik ostatniej automatycznej kopii – do pokazania w karcie. */
@@ -23,7 +26,7 @@ export interface AutoBackupStatus {
 
 const SETTINGS_KEY = 'shelfi.autoBackup';
 const STATUS_KEY = 'shelfi.autoBackupStatus';
-const DEFAULTS: AutoBackupSettings = { enabled: false, folderUri: null, interval: 'day', keep: 5 };
+const DEFAULTS: AutoBackupSettings = { enabled: false, folderUri: null, interval: 'day', keep: 5, kind: 'full' };
 
 function readJson(store: KeyValueStore, key: string): Record<string, unknown> | null {
   try {
@@ -43,6 +46,7 @@ export function loadAutoBackupSettings(store: KeyValueStore): AutoBackupSettings
     folderUri: typeof v.folderUri === 'string' ? v.folderUri : null,
     interval: v.interval === 'week' ? 'week' : 'day',
     keep: (KEEP_CHOICES as readonly unknown[]).includes(v.keep) ? (v.keep as KeepCount) : DEFAULTS.keep,
+    kind: v.kind === 'short' ? 'short' : 'full',
   };
 }
 
@@ -62,4 +66,23 @@ export function loadAutoBackupStatus(store: KeyValueStore): AutoBackupStatus {
 
 export function saveAutoBackupStatus(store: KeyValueStore, status: AutoBackupStatus): void {
   store.setItemSync(STATUS_KEY, JSON.stringify(status));
+}
+
+const PENDING_KEY = 'shelfi.autoBackupPending';
+
+/** Kopia w trakcie zapisu; zostaje w pamięci telefonu, gdy system zamknie aplikację przed końcem. */
+export interface PendingBackup {
+  folderUri: string;
+  name: string;
+}
+
+export function loadPendingBackup(store: KeyValueStore): PendingBackup | null {
+  const v = readJson(store, PENDING_KEY);
+  return typeof v?.folderUri === 'string' && typeof v.name === 'string'
+    ? { folderUri: v.folderUri, name: v.name }
+    : null;
+}
+
+export function savePendingBackup(store: KeyValueStore, pending: PendingBackup | null): void {
+  store.setItemSync(PENDING_KEY, JSON.stringify(pending));
 }
