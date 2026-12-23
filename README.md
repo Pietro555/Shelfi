@@ -29,8 +29,8 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 - **Płyta wysuwana z okładki** – animacja po wejściu w album; zdjęcie płyty z Cover Art Archive albo rysowana płyta
   (CD lub winyl w wybranym kolorze).
 - **Ulubione** – serduszko przy płycie i filtr „Tylko ulubione”.
-- **Odsłuch 30 s** – przycisk ▶ przy utworach i pasek odtwarzacza; fragmenty z Deezera (po kodzie kreskowym
-  albo artyście i tytule), także w podglądzie przed dodaniem. Suwak postępu przewija fragment; po fragmencie gra
+- **Odsłuch 30 s** – przycisk ▶ przy utworach i pasek odtwarzacza; fragmenty z Deezera (po kodzie kreskowym,
+  artyście i tytule albo liście utworów płyty), także w podglądzie przed dodaniem. Suwak postępu przewija fragment; po fragmencie gra
   następny utwór. Gra także przy telefonie w trybie cichym lub na wibracji.
 - **Posłuchaj** – przyciski Spotify i YouTube Music.
 - **Sprawdź cenę** – wyszukiwanie płyty w sklepach (Empik, Winylownia dla winyli, Discogs po kodzie kreskowym).
@@ -77,7 +77,8 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 
 Shelfi nie ma konta, reklam ani analityki i nie wysyła nigdzie Twojej kolekcji. Aplikacja łączy się tylko z
 MusicBrainz, Cover Art Archive, Wikidata i Wikipedią (dane o płytach i artystach), z Deezerem (wyszukanie
-fragmentów utworów po otwarciu płyty; wysyłany jest tylko kod kreskowy albo artysta i tytuł) oraz z GitHubem
+fragmentów utworów po otwarciu płyty; wysyłany jest tylko kod kreskowy, artysta, tytuł płyty
+i tytuły utworów) oraz z GitHubem
 (sprawdzenie i pobranie nowej wersji, opis zmian). Tryb offline w Ustawieniach wyłącza wszystkie te połączenia.
 Logi zostają w telefonie (bez parametrów zapytań) i wychodzą z niego tylko wtedy, gdy sam je udostępnisz. Przyciski „Posłuchaj” (Spotify, YouTube Music) i „Sprawdź cenę” (Empik, Winylownia,
 Discogs) otwierają te serwisy dopiero po stuknięciu.
