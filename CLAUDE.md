@@ -65,7 +65,8 @@ Produkt końcowy to plik APK do instalacji na dowolnym Androidzie. Instrukcja dl
   i `android.versionCode` (`plugins/versionCode.js`); w kodzie wersja to `APP_VERSION` z `@/appVersion`.
 - Workflow `.github/workflows/android.yml`: `expo prebuild` + `gradlew assembleRelease`. Tag `vX.Y.Z` → podpisany APK
   w GitHub Releases (sekrety `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`);
-  PR zmieniający budowanie → APK testowy (klucz debug) jako artefakt.
+  PR zmieniający budowanie lub uruchomienie ręczne → „Shelfi Test” (`SHELFI_VARIANT=test`, pakiet `….shelfi.test`,
+  klucz debug, bez aktualizacji) jako artefakt, instalowany obok zwykłej; w kodzie `isTestVariant()` z `@/appVariant`.
 - Podpis dopisuje plugin `plugins/withReleaseSigning.js` (zmienne `SHELFI_KEYSTORE_*`); `android/` nie commitujemy.
 - Dane w Expo Go i w zainstalowanym APK są oddzielne. Kolekcję (także na inny telefon) przenosi się przez
   półka → Ustawienia (koło zębate) → „Kopia zapasowa” → „Zapisz na telefonie” (wybór folderu) lub „Udostępnij kopię”, a na docelowym urządzeniu „Importuj z pliku” (jeden plik JSON z okładkami).
