@@ -25,6 +25,8 @@ Klawiatura: Android edge-to-edge nie zmniejsza okna, więc przewijane formularze
 Aparatu nie da się przetestować w chmurze ani na web: skaner sprawdza się na telefonie w Expo Go.
 Narzędzia deweloperskie (tylko `__DEV__`, czyli Expo Go): Ustawienia → „Narzędzia deweloperskie” (`src/app/dev.tsx`,
 `src/devTools/`): 500 płyt testowych z okładkami (mbid `test-…`, usuwane jednym przyciskiem) i pomiar czasów na telefonie.
+Usuwanie płyt z ekranów: zawsze `deleteWithUndo` (`src/shelf/pendingDelete.ts`): wiersze znikają od razu, obrazy po 8 s, a pasek
+„Cofnij” (`UndoDeleteBar`) stoi w `_layout.tsx`; ekran z listą płyt odświeża się po cofnięciu przez `useDeleteUndone(refresh)`.
 Pliki obrazów: nieużywane sprząta `src/storage/orphanCleanup.ts` raz na dobę po starcie; w SDK 58 `File.copy`/`write`
 są asynchroniczne, w kodzie synchronicznym używaj `copySync`/`writeSync`.
 

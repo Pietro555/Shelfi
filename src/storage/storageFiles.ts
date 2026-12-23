@@ -1,6 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
 import { coversDir } from '@/covers/coverFiles';
+import { withoutPendingFiles } from '@/shelf/pendingDelete';
 
 import type { DiskFile } from './storageReport';
 
@@ -14,9 +15,9 @@ function filesIn(dir: Directory, accept: (name: string) => boolean = () => true)
     .map((file) => ({ uri: file.uri, size: file.size ?? 0, modifiedAt: file.lastModified ?? null }));
 }
 
-/** Pliki w folderze obrazów (okładki, zdjęcia płyt i artystów). */
+/** Pliki w folderze obrazów (okładki, zdjęcia płyt i artystów), bez obrazów płyt, których usunięcie można jeszcze cofnąć. */
 export function listImageFiles(): DiskFile[] {
-  return filesIn(coversDir());
+  return withoutPendingFiles(filesIn(coversDir()));
 }
 
 /** Pliki kopii przygotowane do udostępnienia (`shelfi-kopia-*.json` w plikach tymczasowych). */

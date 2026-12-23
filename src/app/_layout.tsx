@@ -6,6 +6,7 @@ import { useEffect, useMemo } from 'react';
 import { useAutoBackup } from '@/autoBackup/useAutoBackup';
 import { useBackupReminder } from '@/backupReminder/useBackupReminder';
 import { DbProvider } from '@/db/DbProvider';
+import { UndoDeleteBar } from '@/shelf/components/UndoDeleteBar';
 import { useOrphanCleanup } from '@/storage/useOrphanCleanup';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { useStartupUpdateCheck } from '@/update/useStartupUpdateCheck';
@@ -80,6 +81,7 @@ function ThemedStack() {
         <Stack.Screen name="artist/[name]" options={{ title: 'Artysta' }} />
         <Stack.Screen name="whats-new" options={{ title: 'Co nowego', presentation: 'modal' }} />
       </Stack>
+      <UndoDeleteBar />
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
     </NavigationThemeProvider>
   );

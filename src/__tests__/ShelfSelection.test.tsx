@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import { Alert } from 'react-native';
 
 import ShelfScreen from '@/app/index';
+import { UndoDeleteBar } from '@/shelf/components/UndoDeleteBar';
 import { getAlbum, listShelf } from '@/shelf/repository';
 import { seedSampleData } from '@/shelf/sampleData';
 
@@ -95,9 +96,14 @@ test('gatunki: dodanie i usunięcie z zaznaczonych', async () => {
   expect(getAlbum(db, idOf('Abbey Road'))!.genres).toEqual(['rock', 'beat']);
 });
 
-test('usuwanie wymaga potwierdzenia; „Anuluj” nic nie usuwa, „Usuń” usuwa zaznaczone', async () => {
+test('usuwanie wymaga potwierdzenia, usuwa zaznaczone, a „Cofnij” przywraca je na półkę', async () => {
   const alert = jest.spyOn(Alert, 'alert');
-  await render(<ShelfScreen />);
+  await render(
+    <>
+      <ShelfScreen />
+      <UndoDeleteBar />
+    </>,
+  );
   await fireEvent(screen.getByRole('button', { name: WALL }), 'longPress');
   await fireEvent.press(screen.getByRole('button', { name: ABBEY }));
   const bar = screen.getByTestId('selection-bar');
@@ -109,6 +115,11 @@ test('usuwanie wymaga potwierdzenia; „Anuluj” nic nie usuwa, „Usuń” usu
   expect(listShelf(db).map((a) => a.title)).toEqual(['Demo z piwnicy']);
   expect(screen.getByText('Usunięto: 2 płyty')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: WALL })).toBeNull();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Cofnij usunięcie' }));
+  expect(listShelf(db)).toHaveLength(3);
+  expect(screen.getByRole('button', { name: WALL })).toBeOnTheScreen();
+  expect(screen.queryByText('Usunięto: 2 płyty')).toBeNull();
 });
 
 test('zaznaczanie działa też na grzbietach', async () => {
