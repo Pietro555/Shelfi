@@ -9,6 +9,7 @@ import { searchItem } from '@/batch/resolveItem';
 import { addFoundDeps, resolveDeps } from '@/batch/services';
 import { batchSummary, statusLabel } from '@/batch/statusLabel';
 import { useDb } from '@/db/DbProvider';
+import { useExtrasPending } from '@/enrich/extrasQueue';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Button } from '@/ui/Button';
@@ -26,6 +27,8 @@ export default function BatchScreen() {
   const summary = batchSummary(items);
   // Dodawanie trwa też po wyjściu z ekranu; ponowne otwarcie pokazuje postęp. Druga pętla się nie uruchomi.
   const progress = useAddAllProgress();
+  const pending = useExtrasPending();
+  const failed = items.filter((i) => i.status === 'error');
   const [openId, setOpenId] = useState<string | null>(null);
 
   const addAll = () => void addAllRunner.start(batchStore, addDeps);
@@ -60,12 +63,25 @@ export default function BatchScreen() {
           onPress={addAll}
         />
       )}
+      {failed.length > 1 && !progress ? (
+        <Button
+          label={`Ponów nieudane (${failed.length})`}
+          variant="secondary"
+          icon="refresh"
+          onPress={() => failed.forEach(retry)}
+        />
+      ) : null}
       {summary.searching > 0 ? (
         <Text style={styles.muted}>Szukam jeszcze: {summary.searching}. Możesz już dodawać znalezione.</Text>
       ) : null}
       {summary.needsChoice > 0 ? (
         <Text style={styles.muted}>
           Do decyzji: {summary.needsChoice} (wybierz wydanie, szukaj po tytule, dodaj ręcznie albo pomiń).
+        </Text>
+      ) : null}
+      {pending > 0 ? (
+        <Text style={styles.muted}>
+          Gatunki, linki i opisy artystów dochodzą w tle. Czeka płyt: {pending}. Możesz już zakończyć.
         </Text>
       ) : null}
     </View>

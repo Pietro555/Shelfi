@@ -21,8 +21,16 @@ export interface FillReport {
   lastError: string | null;
 }
 
-/** Pobiera z Wikipedii (przez powiązania w MusicBrainz) zdjęcia artystom z mbid, którzy go nie mają (np. dodanym przed etapem 5). Zwraca liczbę uzupełnionych. */
-export async function fillMissingArtistImages(db: ShelfDb, deps: Deps): Promise<FillReport> {
+/** Postęp uzupełniania: `(gotowe, wszystkie)`. */
+export type FillProgress = (done: number, total: number) => void;
+
+/** Pobiera z Wikipedii (przez powiązania w MusicBrainz) zdjęcia artystom z mbid, którzy go nie mają (np. dodanym przed etapem 5). Brakujący opis zapisuje przy okazji. */
+export async function fillMissingArtistImages(
+  db: ShelfDb,
+  deps: Deps,
+  onProgress?: FillProgress,
+  isCancelled: () => boolean = () => false,
+): Promise<FillReport> {
   const missing = db
     .select({ id: artists.id, mbid: artists.mbid })
     .from(artists)
@@ -30,13 +38,25 @@ export async function fillMissingArtistImages(db: ShelfDb, deps: Deps): Promise<
     .all();
 
   const report: FillReport = { missing: missing.length, filled: 0, noImage: 0, failed: 0, lastError: null };
-  for (const artist of missing) {
-    const bio = await deps.fetchBio(artist.mbid!);
-    if (!bio?.imageUrl) {
-      report.noImage++;
-      continue;
+  onProgress?.(0, missing.length);
+  for (const [i, artist] of missing.entries()) {
+    if (isCancelled()) {
+      report.missing = i;
+      break;
     }
     try {
+      const bio = await deps.fetchBio(artist.mbid!);
+      if (bio) {
+        db.update(artists)
+          .set({ bio: bio.bio, bioLang: bio.bioLang, bioSourceUrl: bio.bioSourceUrl })
+          .where(and(eq(artists.id, artist.id), isNull(artists.bio)))
+          .run();
+      }
+      if (!bio?.imageUrl) {
+        report.noImage++;
+        onProgress?.(i + 1, missing.length);
+        continue;
+      }
       const path = await deps.download(bio.imageUrl);
       if (!path) {
         throw new Error('pusty wynik pobierania');
@@ -47,6 +67,7 @@ export async function fillMissingArtistImages(db: ShelfDb, deps: Deps): Promise<
       report.failed++;
       report.lastError = e instanceof Error ? e.message : String(e);
     }
+    onProgress?.(i + 1, missing.length);
   }
   return report;
 }

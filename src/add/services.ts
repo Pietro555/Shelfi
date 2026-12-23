@@ -1,8 +1,8 @@
-import { fetchArtistBio } from '@/artistBio/artistBio';
+import { fetchArtistBio, fetchArtistBioOrThrow } from '@/artistBio/artistBio';
 import { coverUrls, downloadCover } from '@/covers/covers';
 import { downloadCoverFile, downloadImageFile } from '@/covers/coverFiles';
 import { findDiscImageUrl } from '@/disc/discImage';
-import { createMusicBrainzClient, USER_AGENT } from '@/musicbrainz/client';
+import { createMusicBrainzClient, NetworkError, USER_AGENT } from '@/musicbrainz/client';
 import { onlineFetch } from '@/offline/offlineMode';
 import type { ShelfDb } from '@/db/types';
 import type { NewAlbum } from '@/shelf/types';
@@ -44,10 +44,13 @@ async function fetchJson(url: string): Promise<unknown | null> {
       signal: controller.signal,
     });
     if (res.status === 404) return null;
+    if (res.status >= 500 || res.status === 429) throw new NetworkError(`Cover Art Archive: HTTP ${res.status}`);
     if (!res.ok) throw new Error(`Cover Art Archive: HTTP ${res.status}`);
     return await res.json();
   } catch (e) {
-    if (controller.signal.aborted) throw new Error('Cover Art Archive nie odpowiada');
+    if (controller.signal.aborted) throw new NetworkError('Cover Art Archive nie odpowiada');
+    // Zerwane połączenie (`TypeError` z fetch) – warto spróbować później.
+    if (e instanceof TypeError) throw new NetworkError(`Brak połączenia (${e.message})`);
     throw e;
   } finally {
     clearTimeout(timer);
@@ -57,9 +60,17 @@ async function fetchJson(url: string): Promise<unknown | null> {
 export const findDiscImage = (mbid: string) => findDiscImageUrl(mbid, fetchJson);
 export const downloadDiscImage = (url: string) => downloadImageFile(url, 'disc');
 
-/** Opis i zdjęcie artysty (dla uzupełniania brakujących zdjęć). */
+/** Opis artysty dla podglądu: każdy błąd = bez opisu. */
 export function fetchBioForArtist(artistMbid: string) {
   return fetchArtistBio(artistMbid, { mbFetchJson: musicBrainz.getArtistUrlRels, fetch: onlineFetch });
+}
+
+/** Opis artysty dla uzupełniania w tle: zapytania ustępują wyszukiwaniu, a błąd połączenia to wyjątek. */
+export function fetchBioInBackground(artistMbid: string) {
+  return fetchArtistBioOrThrow(artistMbid, {
+    mbFetchJson: musicBrainz.background.getArtistUrlRels,
+    fetch: onlineFetch,
+  });
 }
 
 export { coverUrls };

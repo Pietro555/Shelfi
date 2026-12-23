@@ -25,6 +25,7 @@ export async function fillVinylSides(
   db: ShelfDb,
   deps: VinylSidesDeps,
   onProgress?: (done: number, total: number) => void,
+  isCancelled: () => boolean = () => false,
 ): Promise<VinylSidesReport> {
   const withSide = db
     .select({ id: tracks.id })
@@ -41,6 +42,10 @@ export async function fillVinylSides(
   const report: VinylSidesReport = { missing: missing.length, filled: 0, failed: 0, lastError: null };
   onProgress?.(0, missing.length);
   for (const [i, album] of missing.entries()) {
+    if (isCancelled()) {
+      report.missing = i;
+      break;
+    }
     try {
       const release = await deps.getRelease(album.mbid!);
       let changed = false;
@@ -72,16 +77,4 @@ export async function fillVinylSides(
     onProgress?.(i + 1, missing.length);
   }
   return report;
-}
-
-/** Komunikat po uzupełnianiu stron winyli. */
-export function vinylSidesMessage(r: VinylSidesReport): string {
-  if (r.missing === 0) {
-    return 'Wszystkie winyle z MusicBrainz mają już strony i obroty.';
-  }
-  const parts = [`Uzupełnione winyle: ${r.filled}.`];
-  const unchanged = r.missing - r.filled - r.failed;
-  if (unchanged > 0) parts.push(`Bez nowych danych w MusicBrainz: ${unchanged}.`);
-  if (r.failed > 0) parts.push(`Nie udało się: ${r.failed}${r.lastError ? ` (${r.lastError})` : ''}.`);
-  return parts.join(' ');
 }

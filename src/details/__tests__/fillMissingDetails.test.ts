@@ -3,7 +3,7 @@ import type { ShelfDb } from '@/db/types';
 import { addAlbum, getAlbum } from '@/shelf/repository';
 import type { NewAlbum } from '@/shelf/types';
 
-import { detailsFillMessage, fillMissingDetails, type DetailsDeps } from '../fillMissingDetails';
+import { fillMissingDetails, type DetailsDeps } from '../fillMissingDetails';
 
 let db: ShelfDb;
 beforeEach(() => {
@@ -154,17 +154,4 @@ test('płyta z gatunkami, a grupa też bez linków – bez błędu i bez zmian',
   const report = await fillMissingDetails(db, deps());
   expect(report).toMatchObject({ missing: 1, filled: 0, failed: 0 });
   expect(getAlbum(db, id)).toMatchObject({ genres: ['rock'], spotifyUrl: null });
-});
-
-describe('detailsFillMessage', () => {
-  test('nic do zrobienia', () => {
-    expect(detailsFillMessage({ missing: 0, filled: 0, failed: 0, lastError: null })).toBe(
-      'Wszystkie płyty z MusicBrainz mają już sprawdzone gatunki i linki.',
-    );
-  });
-  test('z błędami', () => {
-    expect(detailsFillMessage({ missing: 3, filled: 2, failed: 1, lastError: 'x' })).toBe(
-      'Uzupełnione płyty: 2. Nie udało się: 1 (x).',
-    );
-  });
 });

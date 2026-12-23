@@ -3,7 +3,7 @@ import type { ShelfDb } from '@/db/types';
 import { addAlbum, getAlbum, updateAlbum } from '@/shelf/repository';
 import type { NewAlbum } from '@/shelf/types';
 
-import { fillVinylSides, vinylSidesMessage } from '../fillVinylSides';
+import { fillVinylSides } from '../fillVinylSides';
 
 let db: ShelfDb;
 beforeEach(() => {
@@ -69,13 +69,4 @@ test('MB bez stron dla płyty: obroty uzupełnione, strony nie; błąd liczony, 
   expect(getAlbum(db, a)!.tracks.map((t) => t.side)).toEqual([null, null]);
   expect(getAlbum(db, a)).toMatchObject({ speed: 45, speedGuessed: true });
   expect(getAlbum(db, b)!.speed).toBeNull();
-});
-
-test('vinylSidesMessage', () => {
-  expect(vinylSidesMessage({ missing: 0, filled: 0, failed: 0, lastError: null })).toBe(
-    'Wszystkie winyle z MusicBrainz mają już strony i obroty.',
-  );
-  expect(vinylSidesMessage({ missing: 3, filled: 1, failed: 1, lastError: '503' })).toBe(
-    'Uzupełnione winyle: 1. Bez nowych danych w MusicBrainz: 1. Nie udało się: 1 (503).',
-  );
 });

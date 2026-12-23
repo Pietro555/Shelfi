@@ -5,7 +5,9 @@ import { useEffect, useMemo } from 'react';
 
 import { useAutoBackup } from '@/autoBackup/useAutoBackup';
 import { useBackupReminder } from '@/backupReminder/useBackupReminder';
+import { useResumeSearches } from '@/batch/useResumeSearches';
 import { DbProvider } from '@/db/DbProvider';
+import { useExtrasQueue } from '@/enrich/useExtrasQueue';
 import { startLog } from '@/log/startLog';
 import { useOrphanCleanup } from '@/storage/useOrphanCleanup';
 import { UndoDeleteBar } from '@/shelf/components/UndoDeleteBar';
@@ -33,6 +35,8 @@ function ThemedStack() {
   useStartupUpdateCheck();
   useOrphanCleanup();
   useWhatsNewOnStart();
+  useResumeSearches();
+  useExtrasQueue();
 
   // Tło pod ekranami (np. przy przejściach i klawiaturze) – bez białego błysku w ciemnym motywie.
   useEffect(() => {

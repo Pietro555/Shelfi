@@ -13,12 +13,13 @@ function setup() {
   const added: string[] = [];
   const deps: AddFoundDeps = {
     loadRelease: async (mbid) => ({ mbid, title: 'T', source: 'musicbrainz', artists: [] }) as unknown as NewAlbum,
-    loadExtras: async () => {},
+    loadCover: async () => {},
     addAlbum: (a) => {
       added.push(a.mbid!);
       return `id-${a.mbid}`;
     },
     deleteFile: () => {},
+    queueExtras: () => {},
   };
   return { store, deps, added };
 }

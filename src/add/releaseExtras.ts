@@ -1,5 +1,6 @@
 import type { ArtistBio } from '@/artistBio/artistBio';
 import { coverUrls } from '@/covers/covers';
+import { NetworkError } from '@/musicbrainz/client';
 import { topGenres } from '@/musicbrainz/genres';
 import type { StreamingLinks } from '@/musicbrainz/streamingLinks';
 import type { MbGenre } from '@/musicbrainz/types';
@@ -41,9 +42,10 @@ export interface ExtrasDeps {
   timeoutMs?: number;
 }
 
-const DEFAULT_TIMEOUT_MS = 20000;
+/** Pobieranie plików samo nie ma limitu czasu. */
+const DOWNLOAD_TIMEOUT_MS = 20000;
 
-interface Handlers {
+export interface ExtrasHandlers {
   patch: (p: ExtrasPatch) => void;
   /** Plik pobrany do podglądu (do skasowania, gdy płyta nie zostanie dodana). Pliki z bazy tu nie trafiają. */
   file: (path: string) => void;
@@ -51,26 +53,61 @@ interface Handlers {
   discard: (path: string) => void;
 }
 
-/** Wynik albo `null` po limicie czasu; spóźniony plik trafia do `late`. Błąd = `null`. */
-function withTimeout(task: Promise<string | null>, ms: number, late: (path: string) => void): Promise<string | null> {
-  return new Promise((resolve) => {
+/**
+ * Wynik pobierania z limitem czasu. Po limicie rzuca `NetworkError`, a spóźniony plik trafia do `late`
+ * (do skasowania).
+ */
+export function limitTime(
+  start: () => Promise<string | null>,
+  ms: number,
+  late: (path: string) => void,
+): Promise<string | null> {
+  return new Promise((resolve, reject) => {
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
-      resolve(null);
+      reject(new NetworkError(`Pobieranie trwało ponad ${Math.round(ms / 1000)} s`, true));
     }, ms);
-    task.then(
+    // `async`: wyjątek rzucony od razu przez `start` też trafia do obsługi błędu.
+    (async () => start())().then(
       (path) => {
         clearTimeout(timer);
         if (!timedOut) resolve(path);
         else if (path) late(path);
       },
-      () => {
+      (e: unknown) => {
         clearTimeout(timer);
-        resolve(null);
+        reject(e);
       },
     );
   });
+}
+
+/** Jak `limitTime`, ale każdy błąd to `null` (dodatki podglądu są opcjonalne). */
+function withTimeout(
+  start: () => Promise<string | null>,
+  ms: number,
+  late: (path: string) => void,
+): Promise<string | null> {
+  return limitTime(start, ms, late).catch(() => null);
+}
+
+/** Sama okładka (łatka z `null`, gdy jej nie ma) – tyle wystarcza, żeby płyta z listy skanów trafiła na półkę. */
+export async function loadCover(
+  album: NewAlbum,
+  deps: Pick<ExtrasDeps, 'downloadCover' | 'timeoutMs'>,
+  on: ExtrasHandlers,
+): Promise<void> {
+  const mbid = album.mbid ?? null;
+  const path = mbid
+    ? await withTimeout(
+        () => deps.downloadCover(coverUrls(mbid, album.releaseGroupMbid ?? null)),
+        deps.timeoutMs ?? DOWNLOAD_TIMEOUT_MS,
+        on.discard,
+      )
+    : null;
+  if (path) on.file(path);
+  on.patch({ kind: 'cover', path });
 }
 
 /**
@@ -78,27 +115,16 @@ function withTimeout(task: Promise<string | null>, ms: number, late: (path: stri
  * `on.patch`, gdy tylko dotrze. Dodatki są opcjonalne: błąd kończy się łatką z `null` (albo brakiem łatki
  * artysty), więc zwracana obietnica nigdy nie jest odrzucana.
  */
-export async function loadExtras(album: NewAlbum, deps: ExtrasDeps, on: Handlers): Promise<void> {
+export async function loadExtras(album: NewAlbum, deps: ExtrasDeps, on: ExtrasHandlers): Promise<void> {
   const keep = (path: string | null) => {
     if (path) on.file(path);
     return path;
   };
   const mbid = album.mbid ?? null;
-  const ms = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const limited = (task: () => Promise<string | null>) => {
-    let started: Promise<string | null>;
-    try {
-      started = task();
-    } catch (e) {
-      started = Promise.reject(e);
-    }
-    return withTimeout(started, ms, on.discard);
-  };
+  const ms = deps.timeoutMs ?? DOWNLOAD_TIMEOUT_MS;
+  const limited = (task: () => Promise<string | null>) => withTimeout(task, ms, on.discard);
 
-  const cover = (async () => {
-    const path = mbid ? await limited(() => deps.downloadCover(coverUrls(mbid, album.releaseGroupMbid ?? null))) : null;
-    on.patch({ kind: 'cover', path: keep(path) });
-  })();
+  const cover = loadCover(album, deps, on);
 
   const disc = (async () => {
     const path = mbid

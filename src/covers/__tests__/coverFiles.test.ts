@@ -1,5 +1,6 @@
-import { USER_AGENT } from '@/musicbrainz/client';
-import { deleteCoverFile, downloadCoverFile, saveCoverFromDevice } from '../coverFiles';
+import { appLog } from '@/log/log';
+import { NetworkError, USER_AGENT } from '@/musicbrainz/client';
+import { deleteCoverFile, downloadCoverFile, downloadImageFile, saveCoverFromDevice } from '../coverFiles';
 
 const mockDownload = jest.fn();
 const mockDeleted: string[] = [];
@@ -61,4 +62,36 @@ test('saveCoverFromDevice zwraca ścieżkę dopiero po skopiowaniu pliku', () =>
   const path = saveCoverFromDevice('file:///picker/zdjecie.jpg');
   expect(mockCopied).toEqual([path]);
   expect(path).toMatch(/^file:\/\/\/doc\/covers\/own-.*\.jpg$/);
+});
+
+describe('błędy pobierania obrazu', () => {
+  const fail = (message: string) => mockDownload.mockRejectedValueOnce(new Error(message));
+
+  test('404 = okładki nie ma', async () => {
+    fail('Unable to download a file: response has status: 404');
+    await expect(downloadCoverFile('https://caa/x', 'a.jpg')).resolves.toBeNull();
+  });
+
+  test('przeciążony serwer i brak połączenia to NetworkError (do ponowienia), z wpisem w logu', async () => {
+    appLog.clear();
+    fail('Unable to download a file: response has status: 503');
+    await expect(downloadCoverFile('https://caa/x', 'a.jpg')).rejects.toMatchObject({
+      name: 'NetworkError',
+      busy: true,
+    });
+    fail('Unable to resolve host "archive.org"');
+    await expect(downloadImageFile('https://wiki/x', 'artist')).rejects.toMatchObject({
+      name: 'NetworkError',
+      busy: false,
+    });
+    expect(appLog.entries().map((e) => e.tag)).toEqual(['obrazy', 'obrazy']);
+    expect(appLog.entries()[0].text).toContain('503');
+  });
+
+  test('inny kod HTTP to zwykły błąd', async () => {
+    fail('Unable to download a file: response has status: 403');
+    const error = await downloadImageFile('https://wiki/x', 'artist').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(NetworkError);
+  });
 });

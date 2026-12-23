@@ -1,5 +1,6 @@
 import type { Fetch } from '@/musicbrainz/client';
-import { USER_AGENT } from '@/musicbrainz/client';
+import { NetworkError, USER_AGENT } from '@/musicbrainz/client';
+import { OfflineError } from '@/offline/offlineMode';
 
 export interface ArtistBio {
   bio: string;
@@ -25,44 +26,52 @@ const LANGS = ['pl', 'en'] as const;
  */
 export async function fetchArtistBio(artistMbid: string, deps: Deps): Promise<ArtistBio | null> {
   try {
-    const qid = wikidataId(await deps.mbFetchJson(artistMbid));
-    if (!qid) {
-      return null;
-    }
-    const entityJson = await getJson(deps, `https://www.wikidata.org/wiki/Special:EntityData/${qid}.json`);
-    const sitelinks = (
-      entityJson as {
-        entities?: Record<string, { sitelinks?: Record<string, { title?: string }> }>;
-      }
-    )?.entities?.[qid]?.sitelinks;
-
-    for (const lang of LANGS) {
-      const title = sitelinks?.[`${lang}wiki`]?.title;
-      if (!title) {
-        continue;
-      }
-      const summary = (await getJson(
-        deps,
-        `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`,
-      )) as {
-        extract?: string;
-        content_urls?: { desktop?: { page?: string } };
-        thumbnail?: { source?: string };
-      } | null;
-      if (summary?.extract) {
-        return {
-          bio: summary.extract,
-          bioLang: lang,
-          bioSourceUrl:
-            summary.content_urls?.desktop?.page ?? `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title)}`,
-          imageUrl: summary.thumbnail?.source ?? null,
-        };
-      }
-    }
-    return null;
+    return await fetchArtistBioOrThrow(artistMbid, deps);
   } catch {
     return null;
   }
+}
+
+/**
+ * Jak `fetchArtistBio`, ale `null` znaczy tylko „nie ma opisu”; brak sieci i przeciążony serwer rzucają
+ * `NetworkError`, żeby uzupełnianie w tle mogło spróbować później.
+ */
+export async function fetchArtistBioOrThrow(artistMbid: string, deps: Deps): Promise<ArtistBio | null> {
+  const qid = wikidataId(await deps.mbFetchJson(artistMbid));
+  if (!qid) {
+    return null;
+  }
+  const entityJson = await getJson(deps, `https://www.wikidata.org/wiki/Special:EntityData/${qid}.json`);
+  const sitelinks = (
+    entityJson as {
+      entities?: Record<string, { sitelinks?: Record<string, { title?: string }> }>;
+    }
+  )?.entities?.[qid]?.sitelinks;
+
+  for (const lang of LANGS) {
+    const title = sitelinks?.[`${lang}wiki`]?.title;
+    if (!title) {
+      continue;
+    }
+    const summary = (await getJson(
+      deps,
+      `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`,
+    )) as {
+      extract?: string;
+      content_urls?: { desktop?: { page?: string } };
+      thumbnail?: { source?: string };
+    } | null;
+    if (summary?.extract) {
+      return {
+        bio: summary.extract,
+        bioLang: lang,
+        bioSourceUrl:
+          summary.content_urls?.desktop?.page ?? `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title)}`,
+        imageUrl: summary.thumbnail?.source ?? null,
+      };
+    }
+  }
+  return null;
 }
 
 function wikidataId(artistJson: unknown): string | null {
@@ -84,7 +93,13 @@ async function getJson(deps: Deps, url: string): Promise<unknown> {
       headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
       signal: controller.signal,
     });
+    if (response.status >= 500 || response.status === 429) {
+      throw new NetworkError(`${new URL(url).host}: HTTP ${response.status}`, response.status !== 500);
+    }
     return response.ok ? await response.json() : null;
+  } catch (e) {
+    if (e instanceof NetworkError || e instanceof OfflineError) throw e;
+    throw new NetworkError(`Brak połączenia z internetem${e instanceof Error && e.message ? ` (${e.message})` : ''}`);
   } finally {
     clearTimeout(timer);
   }

@@ -1,6 +1,6 @@
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 
-import type { FillReport } from '@/artistBio/fillMissingImages';
+import type { FillProgress, FillReport } from '@/artistBio/fillMissingImages';
 import { albums } from '@/db/schema';
 import type { ShelfDb } from '@/db/types';
 
@@ -14,7 +14,12 @@ interface Deps {
 }
 
 /** Pobiera z Cover Art Archive okładki płytom z MusicBrainz, które jej nie mają (np. po zwolnieniu pamięci). */
-export async function fillMissingCovers(db: ShelfDb, deps: Deps): Promise<FillReport> {
+export async function fillMissingCovers(
+  db: ShelfDb,
+  deps: Deps,
+  onProgress?: FillProgress,
+  isCancelled: () => boolean = () => false,
+): Promise<FillReport> {
   const missing = db
     .select({ id: albums.id, mbid: albums.mbid, releaseGroupMbid: albums.releaseGroupMbid })
     .from(albums)
@@ -22,11 +27,17 @@ export async function fillMissingCovers(db: ShelfDb, deps: Deps): Promise<FillRe
     .all();
 
   const report: FillReport = { missing: missing.length, filled: 0, noImage: 0, failed: 0, lastError: null };
-  for (const album of missing) {
+  onProgress?.(0, missing.length);
+  for (const [i, album] of missing.entries()) {
+    if (isCancelled()) {
+      report.missing = i;
+      break;
+    }
     try {
       const path = await deps.downloadCover(coverUrls(album.mbid!, album.releaseGroupMbid));
       if (!path) {
         report.noImage++;
+        onProgress?.(i + 1, missing.length);
         continue;
       }
       // Okładka mogła zostać ustawiona w edycji w trakcie pobierania – wtedy nie nadpisujemy.
@@ -37,6 +48,7 @@ export async function fillMissingCovers(db: ShelfDb, deps: Deps): Promise<FillRe
         .run() as { changes?: number };
       if (result.changes === 0) {
         deps.discard?.(path);
+        onProgress?.(i + 1, missing.length);
         continue;
       }
       report.filled++;
@@ -44,18 +56,7 @@ export async function fillMissingCovers(db: ShelfDb, deps: Deps): Promise<FillRe
       report.failed++;
       report.lastError = e instanceof Error ? e.message : String(e);
     }
+    onProgress?.(i + 1, missing.length);
   }
   return report;
-}
-
-/** Komunikat dla użytkownika po uzupełnianiu okładek. */
-export function coverFillMessage(r: FillReport): string {
-  if (r.missing === 0) {
-    return 'Wszystkie płyty z MusicBrainz mają już okładki.';
-  }
-  const parts = [`Uzupełnione okładki: ${r.filled}.`, `Bez okładki w Cover Art Archive: ${r.noImage}.`];
-  if (r.failed > 0) {
-    parts.push(`Nie udało się pobrać: ${r.failed}${r.lastError ? ` (${r.lastError})` : ''}.`);
-  }
-  return parts.join(' ');
 }

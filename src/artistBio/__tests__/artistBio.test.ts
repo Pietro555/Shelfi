@@ -1,9 +1,9 @@
-import type { Fetch } from '@/musicbrainz/client';
+import { NetworkError, type Fetch } from '@/musicbrainz/client';
 
 import urlRels from '../__fixtures__/artist-url-rels.json';
 import entity from '../__fixtures__/wikidata-entity.json';
 import summaryPl from '../__fixtures__/wiki-summary-pl.json';
-import { fetchArtistBio } from '../artistBio';
+import { fetchArtistBio, fetchArtistBioOrThrow } from '../artistBio';
 
 type Routes = Record<string, { status?: number; body?: unknown } | 'fail'>;
 
@@ -126,4 +126,28 @@ test('brak thumbnail w artykule → imageUrl: null', async () => {
   });
   const bio = await fetchArtistBio('b10', { mbFetchJson: async () => urlRels, fetch });
   expect(bio?.imageUrl).toBeNull();
+});
+
+describe('fetchArtistBioOrThrow – odróżnia „nie ma opisu” od błędu połączenia', () => {
+  const mbFetchJson = async () => urlRels;
+
+  test('brak artykułu to null', async () => {
+    const { fetch } = fakeFetch({ [WIKIDATA]: { body: { entities: { Q1299: { sitelinks: {} } } } } });
+    expect(await fetchArtistBioOrThrow('b10', { mbFetchJson, fetch })).toBeNull();
+  });
+
+  test('brak sieci i przeciążony serwer to NetworkError', async () => {
+    const down = fakeFetch({ [WIKIDATA]: 'fail' });
+    await expect(fetchArtistBioOrThrow('b10', { mbFetchJson, fetch: down.fetch })).rejects.toBeInstanceOf(NetworkError);
+    const busy = fakeFetch({ [WIKIDATA]: { body: entity }, [PL]: { status: 429 } });
+    await expect(fetchArtistBioOrThrow('b10', { mbFetchJson, fetch: busy.fetch })).rejects.toBeInstanceOf(NetworkError);
+  });
+
+  test('błąd MusicBrainz przechodzi dalej', async () => {
+    const error = new NetworkError('5 prób: 503', true);
+    const { fetch } = fakeFetch({});
+    await expect(fetchArtistBioOrThrow('b10', { mbFetchJson: async () => Promise.reject(error), fetch })).rejects.toBe(
+      error,
+    );
+  });
 });

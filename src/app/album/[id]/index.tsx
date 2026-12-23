@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
+import { useDbRefresh } from '@/db/useDbRefresh';
 import { previewDeps } from '@/preview/services';
 import { useTrackPreviews } from '@/preview/useTrackPreviews';
 import { AlbumDetailsView } from '@/shelf/components/AlbumDetailsView';
@@ -30,6 +31,9 @@ export default function AlbumScreen() {
       return stopPreview;
     }, [db, id, stopPreview]),
   );
+
+  // Okładka, zdjęcia i opis dochodzą w tle po dodaniu z listy skanów – otwarta płyta pokazuje je od razu.
+  useDbRefresh(useCallback(() => setAlbum((shown) => getAlbum(db, id) ?? shown), [db, id]));
 
   if (album === undefined) {
     return null;
