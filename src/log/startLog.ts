@@ -1,12 +1,14 @@
 import { Platform } from 'react-native';
 
+import { isTestVariant } from '@/appVariant';
 import { APP_VERSION } from '@/appVersion';
 
 import { type AppLog, appLog, errorText } from './log';
 
 /** Wersja aplikacji, rodzaj budowania i system – pierwsza linia dziennika. */
 export function logHeader(): string {
-  return `Shelfi ${APP_VERSION} (${__DEV__ ? 'Expo Go / dev' : 'APK'}), ${Platform.OS} ${Platform.Version}`;
+  const build = __DEV__ ? 'Expo Go / dev' : isTestVariant() ? 'testowy APK' : 'APK';
+  return `Shelfi ${APP_VERSION} (${build}), ${Platform.OS} ${Platform.Version}`;
 }
 
 let started = false;
