@@ -1,0 +1,60 @@
+{
+  "deluxe": {
+    "id": 10,
+    "title": "x (Deluxe Edition)",
+    "nb_tracks": 4,
+    "artist": { "name": "Ed Sheeran" },
+    "tracks": {
+      "data": [
+        { "title": "One", "title_short": "One", "duration": 253, "preview": "https://cdnt-preview.dzcdn.net/one.mp3" },
+        {
+          "title": "I'm a Mess",
+          "title_short": "I'm a Mess",
+          "duration": 244,
+          "preview": "https://cdnt-preview.dzcdn.net/mess.mp3"
+        },
+        {
+          "title": "Sing",
+          "title_short": "Sing",
+          "duration": 235,
+          "preview": "https://cdnt-preview.dzcdn.net/sing.mp3"
+        },
+        {
+          "title": "Take It Back",
+          "title_short": "Take It Back",
+          "duration": 208,
+          "preview": "https://cdnt-preview.dzcdn.net/take.mp3"
+        }
+      ]
+    }
+  },
+  "divide": {
+    "id": 11,
+    "title": "÷ (Deluxe)",
+    "nb_tracks": 2,
+    "artist": { "name": "Ed Sheeran" },
+    "tracks": {
+      "data": [
+        {
+          "title": "Eraser",
+          "title_short": "Eraser",
+          "duration": 227,
+          "preview": "https://cdnt-preview.dzcdn.net/eraser.mp3"
+        },
+        {
+          "title": "Castle on the Hill",
+          "title_short": "Castle on the Hill",
+          "duration": 261,
+          "preview": "https://cdnt-preview.dzcdn.net/castle.mp3"
+        }
+      ]
+    }
+  },
+  "artistSearch": {
+    "data": [
+      { "id": 11, "title": "÷ (Deluxe)", "artist": { "name": "Ed Sheeran" } },
+      { "id": 99, "title": "x", "artist": { "name": "Some Tribute Band" } },
+      { "id": 10, "title": "x (Deluxe Edition)", "artist": { "name": "Ed Sheeran" } }
+    ]
+  }
+}
