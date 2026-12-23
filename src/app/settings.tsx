@@ -9,6 +9,7 @@ import { refreshBackupReminder, requestNotificationPermission } from '@/backupRe
 import { ReminderSettingsCard } from '@/backupReminder/ReminderSettingsCard';
 import { reminderStore } from '@/backupReminder/reminderStore';
 import { useDb } from '@/db/DbProvider';
+import { useDevMode, useSecretTaps } from '@/devTools/devMode';
 import { useOfflineMode } from '@/offline/offlineMode';
 import { SHELF_STYLE_LABELS, type ShelfStyle, useShelfStyle } from '@/shelf/shelfStyle';
 import { useSoundLevel } from '@/sound/soundLevel';
@@ -89,6 +90,8 @@ export default function SettingsScreen() {
   const [shelfStyle, setShelfStyle] = useShelfStyle();
   const [soundLevel, setSoundLevel] = useSoundLevel();
   const [offline, setOffline] = useOfflineMode();
+  const [devMode, setDevMode] = useDevMode();
+  const onVersionPress = useSecretTaps(() => setDevMode(true));
 
   return (
     <ScrollView contentContainerStyle={[styles.content, bottomPadding]}>
@@ -226,7 +229,7 @@ export default function SettingsScreen() {
           <Text style={styles.label}>Pamięć</Text>
           <Ionicons name="chevron-forward" size={20} color={theme.colors.textMuted} />
         </Pressable>
-        {__DEV__ ? (
+        {__DEV__ || devMode ? (
           <Pressable
             style={[styles.row, styles.divider]}
             onPress={() => router.push('/dev')}
@@ -253,7 +256,12 @@ export default function SettingsScreen() {
 
       <Text style={styles.section}>O aplikacji</Text>
       <View style={[styles.card, styles.about]}>
-        <Text style={styles.aboutTitle}>Shelfi, wersja {APP_VERSION}</Text>
+        <Text style={styles.aboutTitle} onPress={onVersionPress} suppressHighlighting>
+          Shelfi, wersja {APP_VERSION}
+        </Text>
+        {devMode ? (
+          <Text style={styles.small}>Tryb deweloperski jest włączony (Dane → Narzędzia deweloperskie).</Text>
+        ) : null}
         <Button
           label="Co nowego w tej wersji"
           icon="sparkles-outline"

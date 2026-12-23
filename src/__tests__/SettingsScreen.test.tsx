@@ -138,3 +138,15 @@ test('przełącznik „Tryb offline” zapisuje ustawienie i od razu blokuje sie
   await fireEvent(screen.getByRole('switch', { name: 'Tryb offline' }), 'valueChange', false);
   expect(isOfflineMode()).toBe(false);
 });
+
+test('siedem stuknięć w wersję włącza tryb deweloperski', async () => {
+  const { Storage } = jest.requireMock('expo-sqlite/kv-store');
+  const { ui } = setup();
+  await render(ui);
+  const version = screen.getByText(`Shelfi, wersja ${APP_VERSION}`);
+  for (let i = 0; i < 6; i++) await fireEvent.press(version);
+  expect(Storage.getItemSync('shelfi.devMode')).toBeNull();
+  await fireEvent.press(version);
+  expect(Storage.getItemSync('shelfi.devMode')).toBe('on');
+  expect(screen.getByText(/Tryb deweloperski jest włączony/)).toBeTruthy();
+});

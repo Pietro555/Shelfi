@@ -8,10 +8,13 @@ import { useBackupReminder } from '@/backupReminder/useBackupReminder';
 import { useResumeSearches } from '@/batch/useResumeSearches';
 import { DbProvider } from '@/db/DbProvider';
 import { useExtrasQueue } from '@/enrich/useExtrasQueue';
+import { startLog } from '@/log/startLog';
 import { useOrphanCleanup } from '@/storage/useOrphanCleanup';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { useStartupUpdateCheck } from '@/update/useStartupUpdateCheck';
 import { useWhatsNewOnStart } from '@/whatsNew/useWhatsNewOnStart';
+
+startLog();
 
 export default function RootLayout() {
   return (
@@ -81,6 +84,7 @@ function ThemedStack() {
         <Stack.Screen name="stats" options={{ title: 'Statystyki' }} />
         <Stack.Screen name="storage" options={{ title: 'Pamięć' }} />
         <Stack.Screen name="dev" options={{ title: 'Narzędzia deweloperskie' }} />
+        <Stack.Screen name="logs" options={{ title: 'Logi' }} />
         <Stack.Screen name="artist/[name]" options={{ title: 'Artysta' }} />
         <Stack.Screen name="whats-new" options={{ title: 'Co nowego', presentation: 'modal' }} />
       </Stack>

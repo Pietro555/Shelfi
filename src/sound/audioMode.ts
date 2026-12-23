@@ -1,3 +1,5 @@
+import { appLog, errorText } from '@/log/log';
+
 /**
  * Wspólny tryb dźwięku aplikacji. `ui` – dźwięki interfejsu grają razem z muzyką z innej aplikacji
  * (nie zatrzymują Spotify); `preview` – odsłuch fragmentu utworu przejmuje dźwięk (inna muzyka pauzuje).
@@ -17,7 +19,8 @@ export async function setSharedAudioMode(use: AudioUse): Promise<void> {
       shouldPlayInBackground: false,
       allowsRecording: false,
     });
-  } catch {
+  } catch (e) {
+    appLog.warn('dźwięk', `Tryb dźwięku „${use}”: ${errorText(e)}`);
     current = null;
   }
 }

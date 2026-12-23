@@ -83,9 +83,23 @@ zamiast tego zwykłe **Pobierz** (link w przeglądarce). Przycisk **Sprawdź akt
 Dane w Expo Go i w zainstalowanej aplikacji są oddzielne. Żeby przenieść kolekcję: w Expo Go Ustawienia (koło zębate) → „Kopia zapasowa” →
 „Zapisz na telefonie”, potem w aplikacji Ustawienia → „Kopia zapasowa” → „Importuj z pliku”.
 
-## Sprawdzenie budowania bez wydania
+## Wersja testowa („Shelfi Test”)
 
 PR zmieniający budowanie (workflow, `app.json`, `app.config.js`, `plugins/`, `package*.json`) oraz ręczne
-uruchomienie (**Actions → Android APK → Run workflow**) budują APK testowy podpisany kluczem debug
-(artefakt `shelfi-X.Y.Z-test-N.apk`, 14 dni). Nie instaluj go na telefonie z prawdziwą kolekcją: ma inny
-podpis, więc nie zaktualizuje wydanej wersji.
+uruchomienie workflow budują **Shelfi Test**: osobną aplikację (`com.pietro555.shelfi.test`), która instaluje się
+**obok** zwykłej i ma własną, na początku pustą półkę. Kolekcji w zwykłej aplikacji nie rusza. Kod jest budowany
+tak samo jak wydanie (`assembleRelease`, z R8), więc nadaje się do szukania błędów, których nie ma w Expo Go.
+
+1. GitHub → **Actions → Android APK → Run workflow** → wybierz gałąź do sprawdzenia → **Run workflow**
+   (przy PR zmieniającym budowanie APK powstaje sam).
+2. Po ok. 15 minutach otwórz zakończone uruchomienie i pobierz z sekcji **Artifacts** plik
+   `shelfi-test-X.Y.Z-N.apk` (14 dni, wymaga zalogowania na GitHubie). GitHub pakuje go w ZIP: rozpakuj na telefonie
+   (Moje pliki) albo na komputerze.
+3. Zainstaluj APK. Kolejne wersje testowe instalują się na poprzednią, bo podpisuje je ten sam klucz debug.
+
+- Shelfi Test nie sprawdza i nie proponuje aktualizacji.
+- Żeby sprawdzić ją na swoich płytach: w zwykłej aplikacji „Zapisz na telefonie”, w testowej „Importuj z pliku”.
+- W Shelfi Test **nie wybieraj tego samego folderu automatycznej kopii** co w zwykłej aplikacji: pliki mają takie
+  same nazwy, więc rotacja usuwałaby kopie prawdziwej kolekcji.
+- Lokalnie ten wariant włącza zmienna `SHELFI_VARIANT=test` (przy `expo prebuild` i przy Gradle). Bez niej powstaje
+  zwykła aplikacja, tak jak przy tagu `vX.Y.Z`.

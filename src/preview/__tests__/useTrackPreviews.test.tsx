@@ -20,7 +20,7 @@ function fakePlayer() {
     }),
   } satisfies PreviewPlayer;
   const emit = (s: Partial<PreviewStatus>) =>
-    listener?.({ playing: true, positionSec: 0, durationSec: 30, finished: false, ...s });
+    listener?.({ playing: true, positionSec: 0, durationSec: 30, finished: false, error: null, ...s });
   return { player, emit };
 }
 
@@ -77,6 +77,17 @@ test('stuknięcie: gra, drugie stuknięcie pauzuje, trzecie wznawia', async () =
   await act(() => emit({ playing: false }));
   await act(() => result.current.toggle(0));
   expect(player.resume).toHaveBeenCalled();
+});
+
+test('błąd odtwarzacza: widoczny, a ponowne stuknięcie zaczyna fragment od nowa', async () => {
+  const { result, player, emit } = await setup();
+  await act(() => result.current.toggle(0));
+  await act(() => emit({ playing: false, error: 'Source error' }));
+  expect(result.current).toMatchObject({ failed: true, playing: false, current: 0 });
+  await act(() => result.current.toggle(0));
+  expect(player.play).toHaveBeenCalledTimes(2);
+  expect(player.resume).not.toHaveBeenCalled();
+  expect(result.current).toMatchObject({ failed: false, playing: true });
 });
 
 test('koniec fragmentu: następny utwór z fragmentem, po ostatnim stop', async () => {

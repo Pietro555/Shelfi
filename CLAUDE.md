@@ -26,8 +26,11 @@ danych dociąga trwała kolejka `src/enrich/extrasQueue.ts` (`shelfi.extrasQueue
 Klawiatura: Android edge-to-edge nie zmniejsza okna, więc przewijane formularze używają `useKeyboardAwareScroll`
 (`src/keyboard/`, miejsce pod treścią + przewinięcie do pola z kursorem; bez dodatkowych bibliotek).
 Aparatu nie da się przetestować w chmurze ani na web: skaner sprawdza się na telefonie w Expo Go.
-Narzędzia deweloperskie (tylko `__DEV__`, czyli Expo Go): Ustawienia → „Narzędzia deweloperskie” (`src/app/dev.tsx`,
-`src/devTools/`): 500 płyt testowych z okładkami (mbid `test-…`, usuwane jednym przyciskiem) i pomiar czasów na telefonie.
+Logi (`src/log/`, ekran `src/app/logs.tsx`): `appLog.info/warn/error(tag, tekst)` – ostatnie 300 wpisów w kv `shelfi.log`,
+adresy bez parametrów; zapytania zapisuje `onlineFetch`, awarie `startLog()`. Błąd, którego nie widać na ekranie, zapisuj w logu.
+Narzędzia deweloperskie: Ustawienia → „Narzędzia deweloperskie” (`src/app/dev.tsx`, `src/devTools/`), w Expo Go zawsze,
+w APK po 7 stuknięciach w numer wersji (`src/devTools/devMode.ts`). Pomiar czasów na telefonie;
+dane testowe tylko w `__DEV__`: 500 płyt z okładkami (mbid `test-…`, usuwane jednym przyciskiem).
 Pliki obrazów: nieużywane sprząta `src/storage/orphanCleanup.ts` raz na dobę po starcie; w SDK 58 `File.copy`/`write`
 są asynchroniczne, w kodzie synchronicznym używaj `copySync`/`writeSync`.
 
@@ -68,7 +71,8 @@ Produkt końcowy to plik APK do instalacji na dowolnym Androidzie. Instrukcja dl
   i `android.versionCode` (`plugins/versionCode.js`); w kodzie wersja to `APP_VERSION` z `@/appVersion`.
 - Workflow `.github/workflows/android.yml`: `expo prebuild` + `gradlew assembleRelease`. Tag `vX.Y.Z` → podpisany APK
   w GitHub Releases (sekrety `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`);
-  PR zmieniający budowanie → APK testowy (klucz debug) jako artefakt.
+  PR zmieniający budowanie lub uruchomienie ręczne → „Shelfi Test” (`SHELFI_VARIANT=test`, pakiet `….shelfi.test`,
+  klucz debug, bez aktualizacji) jako artefakt, instalowany obok zwykłej; w kodzie `isTestVariant()` z `@/appVariant`.
 - Podpis dopisuje plugin `plugins/withReleaseSigning.js` (zmienne `SHELFI_KEYSTORE_*`); `android/` nie commitujemy.
 - Dane w Expo Go i w zainstalowanym APK są oddzielne. Kolekcję (także na inny telefon) przenosi się przez
   półka → Ustawienia (koło zębate) → „Kopia zapasowa” → „Zapisz na telefonie” (wybór folderu) lub „Udostępnij kopię”, a na docelowym urządzeniu „Importuj z pliku” (jeden plik JSON z okładkami).
