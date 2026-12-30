@@ -287,6 +287,23 @@ describe('odsłuch fragmentów', () => {
   });
 });
 
+test('składanka: wykonawca pod tytułem utworu; utwór artysty płyty bez dopisku', async () => {
+  const track = (position: number, title: string, artistCredit: string | null) => ({
+    discNo: 1,
+    side: null,
+    position,
+    title,
+    lengthMs: null,
+    artistCredit,
+  });
+  await render(
+    <AlbumDetailsView album={album({ tracks: [track(1, 'Arahja', 'Kult'), track(2, 'Outro', '')] })} />,
+  );
+  expect(screen.getByText('Arahja')).toBeTruthy();
+  expect(screen.getByText('Kult')).toBeTruthy();
+  expect(screen.getByText('Outro')).toBeTruthy();
+});
+
 test('kod kreskowy widoczny na ekranie płyty; bez kodu nie ma wiersza', async () => {
   const { rerender } = await render(<AlbumDetailsView album={album({ barcode: '5901234123457' })} />);
   expect(screen.getByText('Kod kreskowy: 5901234123457')).toBeOnTheScreen();

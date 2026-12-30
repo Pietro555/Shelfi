@@ -24,7 +24,7 @@ const album = (over: Partial<BackupAlbum> = {}): BackupAlbum => ({
   ...over,
 });
 const file = (albums: unknown[], over: object = {}) =>
-  JSON.stringify({ app: 'shelfi', version: 6, exportedAt: 'x', ...over, albums });
+  JSON.stringify({ app: 'shelfi', version: 7, exportedAt: 'x', ...over, albums });
 
 async function readAll(text: string, chunk?: number) {
   const albums: BackupAlbum[] = [];
@@ -85,6 +85,6 @@ test.each(['', 'nie-JSON', '{}', '{"app":"shelfi","version":1}', file([], { app:
 );
 
 test('nowsza wersja i uszkodzona płyta mają własne komunikaty', async () => {
-  await expect(readAll(file([{ cokolwiek: 1 }], { version: 7 }))).rejects.toThrow('Ta kopia pochodzi z nowszej wersji');
+  await expect(readAll(file([{ cokolwiek: 1 }], { version: 8 }))).rejects.toThrow('Ta kopia pochodzi z nowszej wersji');
   await expect(readAll(file([album(), album({ title: undefined })]))).rejects.toThrow('(płyta nr 2)');
 });

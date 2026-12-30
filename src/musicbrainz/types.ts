@@ -17,6 +17,8 @@ export interface MbTrack {
   number?: string;
   title?: string;
   length?: number | null;
+  /** Wykonawca utworu (na składankach inny niż artysta wydania). */
+  'artist-credit'?: MbArtistCredit[];
 }
 
 export interface MbMedium {

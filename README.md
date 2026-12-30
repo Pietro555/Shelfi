@@ -23,7 +23,7 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 ### Płyta
 - **Formaty**: CD, winyl i „Inne” (np. kaseta).
 - **Szczegóły** – okładka, lista utworów z czasami i łącznym czasem płyty, gatunki, numer katalogowy, kraj wydania,
-  opis i zdjęcie artysty z Wikipedii.
+  opis i zdjęcie artysty z Wikipedii. Na składankach także wykonawca każdego utworu.
 - **Winyle** – utwory podzielone na strony (A, B, C, D…) i płyty, obroty 33/45/78 (podpowiadane z opisu wydania,
   z oznaczeniem, gdy są szacowane), kolor winylu.
 - **Płyta wysuwana z okładki** – animacja po wejściu w album; zdjęcie płyty z Cover Art Archive albo rysowana płyta
@@ -38,7 +38,7 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 ### Półka
 - **Widoki**: siatka okładek, lista kompaktowa, według artystów albo **półka z grzbietami** (pudełka CD i okładki
   winyli, kolor grzbietu wyliczany z okładki). Wybór w Ustawieniach.
-- **Szukanie** po tytule, artyście i tytule utworu, odporne na literówki i brak polskich znaków.
+- **Szukanie** po tytule, artyście, tytule i wykonawcy utworu, odporne na literówki i brak polskich znaków.
 - **Filtry i sortowanie** w zwijanym panelu: nośnik, gatunek, dekada, ulubione; sortowanie po artyście, tytule, roku,
   dacie dodania albo **„Moja kolejność”** (płyty ustawiane ręcznie). Indeks A–Z przy prawej krawędzi.
 - **Zaznaczanie wielu płyt** – zmiana nośnika i gatunków, przesuwanie na półce i usuwanie kilku płyt naraz.
@@ -56,7 +56,7 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 - **Automatyczna kopia** – do wybranego folderu po starcie i przy wyjściu z aplikacji, z limitem starszych kopii.
   Pełna albo skrócona: mniejsza, bez obrazów, które da się ponownie pobrać z internetu.
 - **Uzupełnij dane płyt** – jednym przyciskiem dociągnięcie brakujących okładek, zdjęć, gatunków, linków do odsłuchu,
-  stron i obrotów winyli, numerów katalogowych i krajów wydania.
+  stron i obrotów winyli, numerów katalogowych, krajów wydania i wykonawców utworów na składankach.
 - **Pamięć** – ile miejsca zajmują dane Shelfi i zwalnianie go według kategorii.
 - **Bezpieczna aktualizacja bazy** – przed migracją aplikacja robi kopię pliku bazy.
 - **Aktualizacje** – raz na dobę sprawdzenie, czy w GitHub Releases jest nowsza wersja; pobranie i instalacja

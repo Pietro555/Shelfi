@@ -27,9 +27,9 @@ test('mapRelease (pełny): utwory z discNo, czasy, artyści, grupa, wytwórnia, 
     },
   ]);
   expect(album.tracks).toEqual([
-    { discNo: 1, position: 1, title: 'In the Flesh?', lengthMs: 199000 },
-    { discNo: 1, position: 2, title: 'The Thin Ice', lengthMs: null },
-    { discNo: 2, position: 1, title: 'Hey You', lengthMs: 280000 },
+    { discNo: 1, position: 1, title: 'In the Flesh?', lengthMs: 199000, artistCredit: '' },
+    { discNo: 1, position: 2, title: 'The Thin Ice', lengthMs: null, artistCredit: '' },
+    { discNo: 2, position: 1, title: 'Hey You', lengthMs: 280000, artistCredit: '' },
   ]);
 });
 
@@ -126,4 +126,34 @@ test('mapRelease: pierwszy niepusty numer katalogowy, „[none]” to brak numer
 test('mapCandidate: numer katalogowy wydania na liście', () => {
   expect(mapCandidate({ id: 'r', 'label-info': [{ 'catalog-number': 'PCS 7088' }] }).catalogNumber).toBe('PCS 7088');
   expect(mapCandidate({ id: 'r' }).catalogNumber).toBeNull();
+});
+
+describe('wykonawca utworu', () => {
+  const credit = (id: string, name: string, joinphrase = '') => ({ name, joinphrase, artist: { id, name } });
+  const tracksOf = (albumCredit: object[], ...trackCredits: (object[] | undefined)[]) =>
+    mapRelease({
+      id: 'r',
+      'artist-credit': albumCredit,
+      media: [{ position: 1, tracks: trackCredits.map((c, i) => ({ position: i + 1, title: 'T', 'artist-credit': c })) }],
+    }).tracks.map((t) => t.artistCredit);
+
+  test('składanka: wykonawca każdego utworu, z łącznikami', () => {
+    expect(
+      tracksOf(
+        [credit('va', 'Various Artists')],
+        [credit('k', 'Kult')],
+        [credit('q', 'Queen', ' & '), credit('b', 'David Bowie')],
+      ),
+    ).toEqual(['Kult', 'Queen & David Bowie']);
+  });
+
+  test('ten sam artysta co na płycie (też inaczej podpisany) albo brak danych: pusty tekst', () => {
+    expect(tracksOf([credit('k', 'Kult')], [{ ...credit('k', 'Kult'), name: 'KULT' }], undefined)).toEqual(['', '']);
+  });
+
+  test('gość na zwykłej płycie', () => {
+    expect(tracksOf([credit('q', 'Queen')], [credit('q', 'Queen', ' & '), credit('b', 'David Bowie')])).toEqual([
+      'Queen & David Bowie',
+    ]);
+  });
 });

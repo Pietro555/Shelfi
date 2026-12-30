@@ -6,6 +6,7 @@ import { fillMissingCovers } from '@/covers/fillMissingCovers';
 import type { ShelfDb } from '@/db/types';
 import { fillMissingDetails, type DetailsDeps } from '@/details/fillMissingDetails';
 import { fillReleaseInfo } from '@/details/fillReleaseInfo';
+import { fillTrackArtists } from '@/details/fillTrackArtists';
 import { fillVinylSides } from '@/details/fillVinylSides';
 import { fillMissingDiscImages } from '@/disc/fillMissingDiscImages';
 import type { NewAlbum } from '@/shelf/types';
@@ -15,7 +16,7 @@ export interface FillAllDeps extends Omit<DetailsDeps, 'getReleaseDetails'> {
   discardCover: (path: string) => void;
   findDiscImage: (mbid: string) => Promise<string | null>;
   downloadDiscImage: (url: string) => Promise<string | null>;
-  /** Pełne wydanie – wspólne dla numeru, kraju, stron winyli i gatunków. */
+  /** Pełne wydanie – wspólne dla numeru, kraju, wykonawców utworów, stron winyli i gatunków. */
   getRelease: (mbid: string) => Promise<NewAlbum>;
   fetchBio: (artistMbid: string) => Promise<ArtistBio | null>;
   downloadArtistImage: (url: string) => Promise<string | null>;
@@ -42,8 +43,8 @@ interface StepReport {
 }
 
 /**
- * Wszystkie brakujące dane płyt w jednym przebiegu: okładki, zdjęcia płyt, numer i kraj, strony winyli, gatunki
- * i linki, artyści. To samo wydanie jest pobierane z MusicBrainz najwyżej raz. `isCancelled` kończy przebieg po
+ * Wszystkie brakujące dane płyt w jednym przebiegu: okładki, zdjęcia płyt, numer i kraj, wykonawcy utworów,
+ * strony winyli, gatunki i linki, artyści. To samo wydanie jest pobierane z MusicBrainz najwyżej raz. `isCancelled` kończy przebieg po
  * bieżącej płycie; to, co już pobrano, zostaje.
  */
 export async function fillAll(
@@ -93,6 +94,11 @@ export async function fillAll(
       label: 'Numer katalogowy i kraj',
       name: 'numer i kraj',
       run: (on) => fillReleaseInfo(db, { getRelease }, on, isCancelled),
+    },
+    {
+      label: 'Wykonawcy utworów',
+      name: 'wykonawcy utworów',
+      run: (on) => fillTrackArtists(db, { getRelease }, on, isCancelled),
     },
     {
       label: 'Strony winyli',

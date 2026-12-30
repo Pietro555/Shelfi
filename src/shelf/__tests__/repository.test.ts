@@ -589,6 +589,44 @@ describe('ulubione i dane wydania', () => {
   });
 });
 
+describe('wykonawcy utworów', () => {
+  const compilation = (artistCredit?: string | null) => ({
+    mbid: 'va',
+    source: 'MUSICBRAINZ' as const,
+    title: 'Składanka',
+    artists: [{ artist: { name: 'Various Artists' } }],
+    tracks: [
+      { position: 1, title: 'Arahja', artistCredit },
+      { position: 2, title: 'Outro', artistCredit: artistCredit === undefined ? undefined : '' },
+    ],
+  });
+  const edit = { title: 'S', year: null, label: null, notes: null, format: 'CD' as const };
+
+  test('zapis, odczyt i lista półki', () => {
+    const db = createTestDb();
+    const id = addAlbum(db, compilation('Kult'));
+    expect(getAlbum(db, id)!.tracks.map((t) => t.artistCredit)).toEqual(['Kult', '']);
+    expect(listShelf(db)[0].trackArtists).toEqual(['Kult', null]);
+  });
+
+  test('edycja utworów: sprawdzona płyta zostaje sprawdzona, niesprawdzona nadal czeka na uzupełnienie', () => {
+    const db = createTestDb();
+    const id = addAlbum(db, compilation('Kult'));
+    updateAlbum(db, id, { ...edit, tracks: [{ position: 1, title: 'Arahja' }] });
+    expect(getAlbum(db, id)!.tracks[0].artistCredit).toBe('');
+
+    const other = addAlbum(db, { ...compilation(), mbid: 'va2' });
+    updateAlbum(db, other, {
+      ...edit,
+      tracks: [
+        { position: 1, title: 'Arahja' },
+        { position: 2, title: 'Baranek', artistCredit: 'Kult' },
+      ],
+    });
+    expect(getAlbum(db, other)!.tracks.map((t) => t.artistCredit)).toEqual([null, 'Kult']);
+  });
+});
+
 describe('forma sortowania artysty', () => {
   const add = (title: string, artists: NewAlbum['artists'], source: NewAlbum['source'] = 'MUSICBRAINZ') =>
     addAlbum(db, { source, title, artists, tracks: [] });

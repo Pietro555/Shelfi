@@ -49,3 +49,22 @@ test('formatTracks: nagłówki stron i płyt; parseTracks odtwarza te same utwor
 test('formatTracks: jedna płyta bez stron – bez nagłówków (jak dotąd)', () => {
   expect(formatTracks([{ discNo: 1, side: null, position: 1, title: 'Jeden', lengthMs: null }])).toBe('Jeden');
 });
+
+describe('wykonawca utworu („Artysta | Tytuł”)', () => {
+  test('odczyt z czasem; linia bez kreski nie ma wykonawcy', () => {
+    expect(parseTracks('Kult | Arahja 3:45\nIntro – part 1')).toEqual([
+      { position: 1, artistCredit: 'Kult', title: 'Arahja', lengthMs: 225000 },
+      { position: 2, title: 'Intro – part 1', lengthMs: null },
+    ]);
+  });
+
+  test('zapis i ponowny odczyt dają to samo, także gdy tytuł ma kreskę', () => {
+    const tracks = [
+      { position: 1, artistCredit: 'Kult', title: 'Arahja', lengthMs: 225000 },
+      { position: 2, title: 'A | B', lengthMs: null },
+      { position: 3, artistCredit: 'X', title: 'A | B', lengthMs: null },
+    ];
+    expect(formatTracks(tracks)).toBe('Kult | Arahja 3:45\n| A | B\nX | A | B');
+    expect(parseTracks(formatTracks(tracks))).toEqual(tracks);
+  });
+});

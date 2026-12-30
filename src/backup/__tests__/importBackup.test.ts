@@ -79,7 +79,7 @@ test('merge do pustej bazy dodaje wszystko z id, addedAt, artystami, utworami i 
   const a = getAlbum(db, 'abbey')!;
   expect(a).toMatchObject({ title: 'Abbey Road', addedAt: 42, coverPath: 'file:///img/2-COVER.jpg' });
   expect(a.artists[0]).toMatchObject({ name: 'The Beatles', bio: 'Opis', imagePath: 'file:///img/1-FACE.jpg' });
-  expect(a.tracks).toEqual([{ discNo: 1, side: null, position: 1, title: 'Come Together', lengthMs: 1000 }]);
+  expect(a.tracks).toEqual([{ discNo: 1, side: null, position: 1, title: 'Come Together', lengthMs: 1000, artistCredit: null }]);
 });
 
 test('merge pomija płyty już obecne (to samo mbid, a dla ręcznych to samo id) i je liczy', async () => {

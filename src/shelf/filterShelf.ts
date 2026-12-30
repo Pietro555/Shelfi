@@ -100,7 +100,8 @@ interface Prepared {
   /** Wyrazy tytułu i artysty – do dopasowania z literówkami. */
   albumWords: string[];
   genres: string[];
-  tracks: { title: string; folded: string; words: string[] }[];
+  /** Utwory: `label` do pokazania („Kult – Arahja” na składance), reszta z wykonawcą i tytułem do porównań. */
+  tracks: { label: string; folded: string; words: string[] }[];
 }
 
 const splitWords = (folded: string) => folded.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -115,9 +116,11 @@ function prepare(item: ShelfItem): Prepared {
       album,
       albumWords: splitWords(album),
       genres: (item.genres ?? []).map(foldText),
-      tracks: (item.trackTitles ?? []).map((title) => {
-        const folded = foldText(title);
-        return { title, folded, words: splitWords(folded) };
+      tracks: (item.trackTitles ?? []).map((title, i) => {
+        const artist = item.trackArtists?.[i];
+        const label = artist ? `${artist} – ${title}` : title;
+        const folded = foldText(label);
+        return { label, folded, words: splitWords(folded) };
       }),
     };
     prepared.set(item, p);
@@ -138,7 +141,7 @@ function matchQuery(p: Prepared, words: string[]): 'album' | string | null {
   const rest = words.filter((w) => !p.album.includes(w));
   if (rest.length === 0) return 'album';
   const track = p.tracks.find((t) => rest.every((w) => t.folded.includes(w)));
-  return track ? track.title : null;
+  return track ? track.label : null;
 }
 
 interface FuzzyWord {
@@ -176,12 +179,12 @@ function matchQueryFuzzy(p: Prepared, words: FuzzyWord[]): 'album' | string | nu
   const rest = words.filter((q) => !fuzzyIn(q, p.albumWords));
   if (rest.length === 0) return 'album';
   const track = p.tracks.find((t) => rest.every((q) => fuzzyIn(q, t.words)));
-  return track ? track.title : null;
+  return track ? track.label : null;
 }
 
 /**
- * Wyszukiwanie (każde słowo w tytule, u artysty lub w jednym utworze), filtry ulubionych, formatu, gatunku i dekady
- * oraz sortowanie – offline, na liście z półki.
+ * Wyszukiwanie (każde słowo w tytule, u artysty lub w jednym utworze z jego wykonawcą), filtry ulubionych, formatu,
+ * gatunku i dekady oraz sortowanie – offline, na liście z półki.
  */
 export function filterShelf(items: ShelfItem[], f: ShelfFilter): ShelfHit[] {
   const words = foldText(f.query).split(/\s+/).filter(Boolean);

@@ -303,9 +303,10 @@ export function AlbumForm({
         onFocus={onFocus}
         label="Utwory (jeden w linii)"
         hint={
-          values.format === 'VINYL'
+          'Składanka: „Artysta | Tytuł”. ' +
+          (values.format === 'VINYL'
             ? 'Opcjonalnie czas na końcu, np. „Intro 3:05”. Strony: linia „Strona A”, „Strona B” przed utworami.'
-            : 'Opcjonalnie czas na końcu, np. „Intro 3:05”. Kolejna płyta: linia „Płyta 2”.'
+            : 'Opcjonalnie czas na końcu, np. „Intro 3:05”. Kolejna płyta: linia „Płyta 2”.')
         }
         value={values.tracksText}
         onChange={(t) => set('tracksText', t)}

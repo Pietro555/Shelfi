@@ -72,6 +72,8 @@ Przed zgłoszeniem zadania jako gotowe: `npm run typecheck && npm run lint && np
 ## Baza danych
 
 - Schemat: `src/db/schema.ts`, migracje: `drizzle/` (generowane), otwarcie: `src/db/client.ts`, dostęp w ekranach: `useDb()`.
+- `tracks.artist_credit`: tylko wykonawca inny niż artysta płyty; `null` = nie sprawdzano, `''` = taki sam. Nie tworzy
+  wierszy w `artists` (składanka nie zaśmieca widoku „Artyści”); w formularzu linia `Artysta | Tytuł`.
 - Logika danych jako funkcje przyjmujące `db: ShelfDb` (np. `src/shelf/repository.ts`).
 - Testy na prawdziwym SQLite w pamięci: `createTestDb()` z `src/db/testing/testDb.ts` (better-sqlite3).
 

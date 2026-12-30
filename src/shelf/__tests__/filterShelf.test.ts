@@ -144,6 +144,39 @@ test('sortowanie „Moja kolejność” wg miejsca na półce', () => {
   expect(filterShelf(items, { ...DEFAULT_FILTER, sort: 'manual' }).map((i) => i.id)).toEqual(['2', '1']);
 });
 
+describe('szukanie po wykonawcy utworu', () => {
+  const compilation: ShelfItem = {
+    id: 'va',
+    title: 'Przeboje',
+    artistCredit: 'Various Artists',
+    year: null,
+    coverPath: null,
+    format: 'CD',
+    addedAt: 1,
+    artistImagePath: null,
+    trackTitles: ['Autobiografia', 'Arahja', 'Outro'],
+    trackArtists: ['Perfect', 'Kult', null],
+  };
+  const find = (query: string) => filterShelf([compilation], { ...DEFAULT_FILTER, query });
+
+  test.each([
+    ['kult', 'Kult – Arahja'],
+    ['kult arahja', 'Kult – Arahja'],
+    ['przeboje perfect', 'Perfect – Autobiografia'],
+    ['outro', 'Outro'],
+  ])('„%s” → %s', (query, matchedTrack) => {
+    expect(find(query)).toMatchObject([{ id: 'va', matchedTrack }]);
+  });
+
+  test('literówka w wykonawcy', () => {
+    expect(find('perfekt')).toMatchObject([{ matchedTrack: 'Perfect – Autobiografia', similar: true }]);
+  });
+
+  test('wykonawca jednego i tytuł innego utworu nie pasują', () => {
+    expect(find('kult autobiografia')).toEqual([]);
+  });
+});
+
 describe('sortowanie po formie artysty z MusicBrainz', () => {
   const beatles = { ...item('b', 'Help!', 'The Beatles', 1965, 1), artistSort: 'Beatles, The' };
   const young = { ...item('y', 'Harvest', 'Neil Young', 1972, 2), artistSort: 'Young, Neil' };

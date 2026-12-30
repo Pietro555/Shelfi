@@ -28,7 +28,7 @@ function setup() {
       catalogNumber: 'KAT-1',
       country: 'PL',
       speed: 33 as const,
-      tracks: [{ position: 1, title: 'Utwór', side: 'A' }],
+      tracks: [{ position: 1, title: 'Utwór', side: 'A', artistCredit: 'Kult' }],
     })),
     getReleaseGroupGenres: jest.fn(async () => [{ name: 'rock', count: 3 }]),
     getReleaseGroupLinks: jest.fn(async () => ({ spotifyUrl: 'https://sp', youtubeUrl: 'https://yt' })),
@@ -57,14 +57,14 @@ test('jeden przebieg uzupełnia wszystko, a wydanie jest pobierane tylko raz', a
     country: 'PL',
     speed: 33,
   });
-  expect(getAlbum(db, id)!.tracks[0].side).toBe('A');
+  expect(getAlbum(db, id)!.tracks[0]).toMatchObject({ side: 'A', artistCredit: 'Kult' });
   expect(getAlbum(db, id)!.artists[0]).toMatchObject({ bio: 'Opis', imagePath: '/artist.jpg' });
   expect(deps.getRelease).toHaveBeenCalledTimes(1);
   expect(steps).toContain('Okładki 1/1');
   expect(steps).toContain('Artyści 0/1');
   expect(result).toMatchObject({ failed: 0, stopped: false });
   expect(fillAllMessage(result)).toBe(
-    'Uzupełniono: okładki 1, zdjęcia płyt 1, numer i kraj 1, strony winyli 1, gatunki i linki 1, artyści 1.',
+    'Uzupełniono: okładki 1, zdjęcia płyt 1, numer i kraj 1, wykonawcy utworów 1, strony winyli 1, gatunki i linki 1, artyści 1.',
   );
 });
 
