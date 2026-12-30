@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
-import { AlbumCover } from '@/shelf/components/AlbumCover';
+import { ZoomableCover } from '@/covers/components/ZoomableCover';
 import type { AlbumDetails } from '@/shelf/types';
 import { playSound } from '@/sound/playSound';
 import type { SoundName } from '@/sound/sounds';
@@ -21,7 +21,7 @@ export function slideSound(format: AlbumDetails['format']): SoundName | null {
   return null;
 }
 
-/** Okładka z płytą (dla formatu „Inne” bez zdjęcia nośnika – sama okładka), która przy wejściu wysuwa się w prawo z lekkim obrotem. Stuknięcie płyty ją obraca. */
+/** Okładka z płytą (dla formatu „Inne” bez zdjęcia nośnika – sama okładka), która przy wejściu wysuwa się w prawo z lekkim obrotem. Stuknięcie płyty ją obraca, a okładki – otwiera ją na pełnym ekranie. */
 export function CoverWithDisc({
   album,
   size,
@@ -85,7 +85,7 @@ export function CoverWithDisc({
 
   // „Inne” (cyfrowe, kaseta…) nie ma rysunku płyty – sama okładka, chyba że jest zdjęcie nośnika.
   if (!hasDisc) {
-    return <AlbumCover title={album.title} coverPath={album.coverPath} size={size} />;
+    return <ZoomableCover title={album.title} coverPath={album.coverPath} size={size} />;
   }
 
   return (
@@ -115,7 +115,7 @@ export function CoverWithDisc({
         </Pressable>
       </Animated.View>
       <View style={styles.cover}>
-        <AlbumCover title={album.title} coverPath={album.coverPath} size={size} />
+        <ZoomableCover title={album.title} coverPath={album.coverPath} size={size} />
       </View>
     </View>
   );

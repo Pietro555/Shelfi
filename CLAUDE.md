@@ -21,6 +21,8 @@ Tryb dźwięku tylko przez `src/sound/audioMode.ts` (poczekaj na obietnicę prze
 wibracje) nie wpływa na żaden dźwięk aplikacji – decydują ustawienie „Dźwięki” i głośność multimediów;
 `playsInSilentMode: true` zawsze jawnie (pominięte działa na Androidzie jak `false` i pauzuje odtwarzacze).
 Kolor grzbietu z okładki: `src/spineColor/` (`expo-image-manipulator` 24×24 + `jpeg-js`, liczony w tle, kolumna `spine_color`).
+Okładka na pełnym ekranie: `src/covers/components/CoverViewer.tsx` (`Modal`, dotyk przez zdarzenia respondera, obliczenia w
+`src/covers/zoom.ts`; bez gesture-handler i Reanimated).
 Tryb offline (Ustawienia → Internet, klucz `shelfi.offline`): `src/offline/`; każde zapytanie sieciowe idzie przez
 `onlineFetch`, a pobieranie plików przez moduł natywny poprzedza `assertOnline()` (inaczej tryb offline go nie zablokuje).
 Dodawanie z listy skanów: `src/batch/` (lista w kv-store `shelfi.batch`) zapisuje płytę po wydaniu i okładce, a resztę
