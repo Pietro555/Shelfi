@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { normalizeBarcode } from '@/barcode/normalize';
 import { useKeyboardAwareScroll } from '@/keyboard/useKeyboardAwareScroll';
 import { AlbumCover } from '@/shelf/components/AlbumCover';
 import { DISC_COLORS } from '@/disc/discColors';
@@ -33,6 +34,8 @@ export interface AlbumFormValues {
   catalogNumber: string;
   /** Kraj wydania: nazwa po polsku (zapisywana jako kod MB, gdy go znamy) albo dowolny tekst. */
   country: string;
+  /** Kod kreskowy (EAN-13/UPC-A); po nim skaner rozpoznaje płytę z półki. */
+  barcode: string;
 }
 
 interface Props {
@@ -45,7 +48,7 @@ interface Props {
   takePhoto?: () => Promise<string | null>;
 }
 
-type Errors = Partial<Record<'title' | 'artistName' | 'year', string>>;
+type Errors = Partial<Record<'title' | 'artistName' | 'year' | 'barcode', string>>;
 
 const EMPTY: AlbumFormValues = {
   title: '',
@@ -62,6 +65,7 @@ const EMPTY: AlbumFormValues = {
   genres: '',
   catalogNumber: '',
   country: '',
+  barcode: '',
 };
 
 const FORMATS: AlbumFormat[] = ['CD', 'VINYL', 'OTHER'];
@@ -98,13 +102,16 @@ async function takePhotoWithCamera(): Promise<string | null> {
   return result.canceled || !result.assets[0] ? null : shrinkPhoto(result.assets[0]);
 }
 
-export function validateAlbumForm(v: AlbumFormValues): Errors {
+/** `initialBarcode`: nietkniętego kodu nie sprawdzamy, bo MusicBrainz miewa nietypowe. */
+export function validateAlbumForm(v: AlbumFormValues, initialBarcode = ''): Errors {
   const errors: Errors = {};
   if (!v.title.trim()) errors.title = 'Podaj tytuł';
   if (!v.artistName.trim()) errors.artistName = 'Podaj artystę';
   const year = v.year.trim();
   if (year && !(/^\d{4}$/.test(year) && Number(year) >= 1900 && Number(year) <= 2100))
     errors.year = 'Nieprawidłowy rok';
+  if (v.barcode.trim() && v.barcode !== initialBarcode && !normalizeBarcode(v.barcode))
+    errors.barcode = 'Nieprawidłowy kod – sprawdź cyfry (12 lub 13)';
   return errors;
 }
 
@@ -131,7 +138,7 @@ export function AlbumForm({
     setValues((v) => ({ ...v, [key]: value }));
 
   const submit = () => {
-    const found = validateAlbumForm(values);
+    const found = validateAlbumForm(values, initial?.barcode);
     setErrors(found);
     if (Object.keys(found).length === 0) {
       onSubmit({
@@ -213,6 +220,15 @@ export function AlbumForm({
         onChange={(t) => set('catalogNumber', t)}
       />
       <Field onFocus={onFocus} label="Kraj wydania" value={values.country} onChange={(t) => set('country', t)} />
+      <Field
+        onFocus={onFocus}
+        label="Kod kreskowy"
+        hint="Po nim skaner rozpozna, że masz już tę płytę."
+        value={values.barcode}
+        onChange={(t) => set('barcode', t)}
+        error={errors.barcode}
+        keyboardType="number-pad"
+      />
       <Field
         onFocus={onFocus}
         label="Gatunki (oddziel przecinkami, maks. 3)"
@@ -297,6 +313,9 @@ export function AlbumForm({
       />
       <Field onFocus={onFocus} label="Notatki" value={values.notes} onChange={(t) => set('notes', t)} multiline />
 
+      {Object.keys(errors).length > 0 ? (
+        <Text style={styles.error}>Popraw pola oznaczone na czerwono</Text>
+      ) : null}
       <Pressable style={styles.primary} onPress={submit} accessibilityRole="button">
         <Text style={styles.primaryText}>{submitLabel}</Text>
       </Pressable>

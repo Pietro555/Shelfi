@@ -54,6 +54,7 @@ export default function EditAlbumScreen() {
                 // Nietknięte pola wydania zostają (null = „nie sprawdzano” nie zmienia się w „brak danych”).
                 if (values.catalogNumber === initial.catalogNumber) delete edit.catalogNumber;
                 if (values.country === initial.country) delete edit.country;
+                if (values.barcode === initial.barcode) delete edit.barcode;
                 orphanedArtistImages = updateAlbum(db, album.id, edit);
               },
             );

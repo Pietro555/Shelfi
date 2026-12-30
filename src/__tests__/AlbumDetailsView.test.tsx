@@ -269,3 +269,10 @@ describe('odsłuch fragmentów', () => {
     expect(p.seek).toHaveBeenLastCalledWith(15);
   });
 });
+
+test('kod kreskowy widoczny na ekranie płyty; bez kodu nie ma wiersza', async () => {
+  const { rerender } = await render(<AlbumDetailsView album={album({ barcode: '5901234123457' })} />);
+  expect(screen.getByText('Kod kreskowy: 5901234123457')).toBeOnTheScreen();
+  await rerender(<AlbumDetailsView album={album()} />);
+  expect(screen.queryByText(/Kod kreskowy/)).toBeNull();
+});

@@ -96,6 +96,11 @@ export function AlbumDetailsView({ album, onDelete, actions, onArtistPress, onTo
           )}
           {meta ? <Text style={styles.meta}>{meta}</Text> : null}
           {release ? <Text style={styles.meta}>{release}</Text> : null}
+          {album.barcode ? (
+            <Text style={styles.meta} selectable>
+              Kod kreskowy: {album.barcode}
+            </Text>
+          ) : null}
           {speed && album.speedGuessed ? (
             <Text style={styles.note}>Obroty szacowane – mogą być nieprawidłowe.</Text>
           ) : null}
