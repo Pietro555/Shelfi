@@ -1,9 +1,10 @@
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 
-import { albums } from '@/db/schema';
+import { albumArtists, albums, artists } from '@/db/schema';
 import type { ShelfDb } from '@/db/types';
 import { foldText } from '@/shelf/filterShelf';
-import { listShelf } from '@/shelf/repository';
+
+import { compareByYearTitle } from './discography';
 
 export interface OwnedAlbum {
   id: string;
@@ -17,41 +18,51 @@ export interface OwnedAlbum {
 export interface ArtistShelf {
   /** Nazwa jak na półce (albo podana, gdy artysty nie ma). */
   name: string;
-  /** Identyfikator MusicBrainz pierwszego artysty płyt; `null` = dyskografia niedostępna. */
+  /** Identyfikator MusicBrainz artysty; `null` = dyskografia niedostępna. */
   mbid: string | null;
   imagePath: string | null;
   /** Posortowane po roku i tytule (jak półka). */
   albums: OwnedAlbum[];
 }
 
-/** Płyty z półki tego artysty – ta sama zasada co grupowanie widoku „Artyści” (`foldText` opisu artysty). */
+/**
+ * Płyty z półki tego artysty (także wspólne z innymi) – ta sama zasada co grupowanie widoku „Artyści”
+ * (`foldText` nazwy każdego artysty płyty).
+ */
 export function getArtistShelf(db: ShelfDb, name: string): ArtistShelf {
   const key = foldText(name);
-  const items = listShelf(db).filter((i) => foldText(i.artistCredit) === key);
-  if (items.length === 0) {
+  const matching = db
+    .select({ id: artists.id, name: artists.name, mbid: artists.mbid, imagePath: artists.imagePath })
+    .from(artists)
+    .all()
+    .filter((a) => foldText(a.name) === key);
+  const owned = matching.length
+    ? db
+        .selectDistinct({
+          id: albums.id,
+          title: albums.title,
+          year: albums.year,
+          coverPath: albums.coverPath,
+          releaseGroupMbid: albums.releaseGroupMbid,
+        })
+        .from(albums)
+        .innerJoin(albumArtists, eq(albumArtists.albumId, albums.id))
+        .where(
+          inArray(
+            albumArtists.artistId,
+            matching.map((a) => a.id),
+          ),
+        )
+        .all()
+    : [];
+  if (owned.length === 0) {
     return { name, mbid: null, imagePath: null, albums: [] };
   }
-  const rows = db.query.albums
-    .findMany({
-      where: inArray(
-        albums.id,
-        items.map((i) => i.id),
-      ),
-      with: { albumArtists: { with: { artist: true }, orderBy: (aa, { asc }) => [asc(aa.position)] } },
-    })
-    .sync();
-  const byId = new Map(rows.map((r) => [r.id, r]));
-  const firstArtists = rows.map((r) => r.albumArtists[0]?.artist).filter((a) => a !== undefined);
+  const withMbid = matching.find((a) => a.mbid);
   return {
-    name: items[0].artistCredit,
-    mbid: firstArtists.find((a) => a.mbid)?.mbid ?? null,
-    imagePath: items.find((i) => i.artistImagePath)?.artistImagePath ?? null,
-    albums: items.map((i) => ({
-      id: i.id,
-      title: i.title,
-      year: i.year,
-      coverPath: i.coverPath,
-      releaseGroupMbid: byId.get(i.id)?.releaseGroupMbid ?? null,
-    })),
+    name: (withMbid ?? matching[0]).name,
+    mbid: withMbid?.mbid ?? null,
+    imagePath: withMbid?.imagePath ?? matching.find((a) => a.imagePath)?.imagePath ?? null,
+    albums: owned.sort(compareByYearTitle),
   };
 }

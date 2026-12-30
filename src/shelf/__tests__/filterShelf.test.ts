@@ -143,3 +143,21 @@ test('sortowanie „Moja kolejność” wg miejsca na półce', () => {
   ];
   expect(filterShelf(items, { ...DEFAULT_FILTER, sort: 'manual' }).map((i) => i.id)).toEqual(['2', '1']);
 });
+
+describe('sortowanie po formie artysty z MusicBrainz', () => {
+  const beatles = { ...item('b', 'Help!', 'The Beatles', 1965, 1), artistSort: 'Beatles, The' };
+  const young = { ...item('y', 'Harvest', 'Neil Young', 1972, 2), artistSort: 'Young, Neil' };
+  const kult = item('k', 'Kult', 'Kult', 1987, 3);
+  const manual = item('t', 'Demo', 'The Ręczni', 2020, 4);
+
+  test('nazwisko i nazwa bez „The”; artysta bez tej formy pod pierwszą literą nazwy', () => {
+    expect(ids(filterShelf([young, manual, kult, beatles], all))).toEqual(['b', 'k', 't', 'y']);
+  });
+
+  test('„Moja kolejność” i ten sam rok lub tytuł też idą tym kluczem', () => {
+    const same = [young, kult, beatles].map((i) => ({ ...i, title: 'X', year: 2000 }));
+    for (const sort of ['manual', 'year', 'title'] as const) {
+      expect(ids(filterShelf(same, { ...all, sort }))).toEqual(['b', 'k', 'y']);
+    }
+  });
+});

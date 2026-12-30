@@ -103,7 +103,7 @@ export function ShelfByArtist({
       }}
       getItemLayout={(_, index) => layoutAt(layouts, index)}
       data={groups}
-      keyExtractor={(g) => g.items[0].id}
+      keyExtractor={(g) => g.artist}
       testID="shelf-list"
       contentContainerStyle={[styles.content, { paddingRight: 12 + rightInset }, bottomPadding]}
       keyboardShouldPersistTaps="handled"
@@ -125,7 +125,7 @@ export function ShelfByArtist({
               accessibilityRole="button"
               accessibilityLabel={`Artysta: ${group.artist}`}
             >
-              <ArtistAvatar name={group.artist} imagePath={group.items[0].artistImagePath} size={AVATAR} />
+              <ArtistAvatar name={group.artist} imagePath={group.imagePath} size={AVATAR} />
               <View style={styles.texts}>
                 <Text style={[styles.artist, { lineHeight: lines.artist }]} numberOfLines={1}>
                   {group.artist}

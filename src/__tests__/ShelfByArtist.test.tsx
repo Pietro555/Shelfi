@@ -51,3 +51,22 @@ test('stuknięcie w artystę (karta i wiersz pojedynczej płyty) otwiera ekran a
   await fireEvent.press(screen.getByLabelText('Artysta: 3 Doors Down'));
   expect(onArtistPress.mock.calls).toEqual([['Linkin Park'], ['3 Doors Down']]);
 });
+
+test('ta sama płyta u dwóch artystów: dwa wiersze, każdy prowadzi do swojego artysty', async () => {
+  const onArtistPress = jest.fn();
+  const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+  const shared: ShelfItem = {
+    ...item('u', 'Under Pressure', 'Queen & David Bowie', 1981),
+    artists: [
+      { name: 'Queen', imagePath: null },
+      { name: 'David Bowie', imagePath: null },
+    ],
+  };
+  await render(<ShelfByArtist groups={groupByArtist([shared])} onPress={jest.fn()} onArtistPress={onArtistPress} />);
+  await fireEvent.press(screen.getByLabelText('Artysta: Queen'));
+  await fireEvent.press(screen.getByLabelText('Artysta: David Bowie'));
+  expect(onArtistPress.mock.calls).toEqual([['Queen'], ['David Bowie']]);
+  // Powtórzone klucze wierszy React zgłasza przez console.error.
+  expect(error).not.toHaveBeenCalled();
+  error.mockRestore();
+});

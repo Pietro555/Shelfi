@@ -90,7 +90,7 @@ export default function ShelfScreen() {
     const timer = setTimeout(() => warmUpSearch(items), WARM_UP_DELAY_MS);
     return () => clearTimeout(timer);
   }, [items]);
-  const groups = useMemo(() => (shown.view === 'artists' ? groupByArtist(visible) : []), [visible, shown.view]);
+  const groups = useMemo(() => (shown.view === 'artists' ? groupByArtist(visible, shown.sort) : []), [visible, shown.view, shown.sort]);
   const genres = useMemo(() => genreOptions(items), [items]);
   const decades = useMemo(() => decadeOptions(items), [items]);
 

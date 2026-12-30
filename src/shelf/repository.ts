@@ -173,7 +173,7 @@ function toShelfItem(row: {
   favorite: boolean;
   shelfOrder: number | null;
   spineColor: string | null;
-  albumArtists: { joinPhrase: string | null; artist: { name: string; imagePath: string | null } }[];
+  albumArtists: { joinPhrase: string | null; artist: { name: string; sortName: string | null; imagePath: string | null } }[];
 }): ShelfItem {
   return {
     id: row.id,
@@ -184,6 +184,17 @@ function toShelfItem(row: {
         joinPhrase: aa.joinPhrase,
       })),
     ),
+    artistSort: formatArtistCredit(
+      row.albumArtists.map((aa) => ({
+        name: aa.artist.sortName || aa.artist.name,
+        joinPhrase: aa.joinPhrase,
+      })),
+    ),
+    artists: row.albumArtists.map(({ artist }) => ({
+      name: artist.name,
+      sortName: artist.sortName,
+      imagePath: artist.imagePath,
+    })),
     year: row.year,
     coverPath: row.coverPath,
     format: row.format,
@@ -400,11 +411,13 @@ function changeManualArtist(tx: Tx, albumId: string, name: string, now: number):
   if (!current || current.name === name) {
     return [];
   }
+  const sameName = foldText(current.name.trim()) === foldText(name);
   const renameInPlace = () => {
-    tx.update(artists).set({ name, updatedAt: now }).where(eq(artists.id, currentId)).run();
+    // Forma sortowania należy do starej nazwy; przy zmianie samej pisowni zostaje.
+    tx.update(artists).set({ name, updatedAt: now, ...(sameName ? {} : { sortName: null }) }).where(eq(artists.id, currentId)).run();
     return [];
   };
-  if (foldText(current.name.trim()) === foldText(name)) {
+  if (sameName) {
     return renameInPlace();
   }
   const target = findArtistByName(tx, name);

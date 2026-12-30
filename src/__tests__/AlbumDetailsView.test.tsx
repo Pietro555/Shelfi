@@ -134,11 +134,28 @@ test('stuknięcie w artystę otwiera jego ekran; bez obsługi (podgląd) artysta
   const onArtistPress = jest.fn();
   await render(<AlbumDetailsView album={album()} onArtistPress={onArtistPress} />);
   await fireEvent.press(screen.getByLabelText('Artysta: The Beatles'));
-  expect(onArtistPress).toHaveBeenCalled();
+  expect(onArtistPress).toHaveBeenCalledWith('The Beatles');
 
   await render(<AlbumDetailsView album={album()} />);
   expect(screen.queryByLabelText('Artysta: The Beatles')).toBeNull();
   expect(screen.getByText('The Beatles')).toBeTruthy();
+});
+
+test('płyta wspólna: każdy artysta prowadzi do swojego ekranu', async () => {
+  const onArtistPress = jest.fn();
+  const artist = { mbid: null, bio: null, bioLang: null, bioSourceUrl: null, imagePath: null };
+  const shared = album({
+    artistCredit: 'Queen & David Bowie',
+    artists: [
+      { ...artist, id: 'q', name: 'Queen', joinPhrase: ' & ' },
+      { ...artist, id: 'b', name: 'David Bowie', joinPhrase: null },
+    ],
+  });
+  await render(<AlbumDetailsView album={shared} onArtistPress={onArtistPress} />);
+  await fireEvent.press(screen.getByLabelText('Artysta: Queen'));
+  await fireEvent.press(screen.getByLabelText('Artysta: David Bowie'));
+  expect(onArtistPress.mock.calls).toEqual([['Queen'], ['David Bowie']]);
+  expect(screen.getByText('&')).toBeTruthy();
 });
 
 describe('winyl: strony i obroty', () => {
