@@ -2,6 +2,7 @@ import type { BackupKind } from '@/backup/exportBackup';
 import { collectionStamp } from '@/backupReminder/plan';
 import { loadBackupState, recordBackup } from '@/backupReminder/reminderStorage';
 import type { ShelfDb } from '@/db/types';
+import { appLog, errorText } from '@/log/log';
 import type { KeyValueStore } from '@/theme/themeStorage';
 
 import { autoBackupFileName, filesToRotate, shouldAutoBackup } from './plan';
@@ -93,6 +94,7 @@ export async function runAutoBackup<F>(
       savePendingBackup(store, null);
     } catch (e) {
       const message = errorMessage(e);
+      appLog.error('kopia', `Automatyczna kopia: ${errorText(e)}`);
       saveAutoBackupStatus(store, { ...loadAutoBackupStatus(store), error: message });
       return { kind: 'error', message };
     }

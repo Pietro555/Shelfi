@@ -2,6 +2,7 @@ import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { AutoBackupErrorBanner } from '@/autoBackup/AutoBackupErrorBanner';
 import { useDb } from '@/db/DbProvider';
 import { alphaIndexKeys, letterTargets } from '@/shelf/alphaIndex';
 import { ALPHA_INDEX_INSET, AlphaIndexBar } from '@/shelf/components/AlphaIndexBar';
@@ -303,6 +304,7 @@ export default function ShelfScreen() {
       {items.length > 0 ? (
         <ShelfSearch query={filter.query} onChange={(query) => setFilter({ ...filter, query })} />
       ) : null}
+      <AutoBackupErrorBanner store={kv} onPress={() => router.push('/backup')} />
       {bulkMessage ? (
         <View style={styles.bulkMessage}>
           <ActionMessage text={bulkMessage} />

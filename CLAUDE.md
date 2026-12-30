@@ -34,6 +34,8 @@ Klawiatura: Android edge-to-edge nie zmniejsza okna, więc przewijane formularze
 Aparatu nie da się przetestować w chmurze ani na web: skaner sprawdza się na telefonie w Expo Go.
 Logi (`src/log/`, ekran `src/app/logs.tsx`): `appLog.info/warn/error(tag, tekst)` – ostatnie 300 wpisów w kv `shelfi.log`,
 adresy bez parametrów; zapytania zapisuje `onlineFetch`, awarie `startLog()`. Błąd, którego nie widać na ekranie, zapisuj w logu.
+Ekran błędu (`src/errors/`): `AppErrorBoundary` otacza każdy ekran (`screenLayout` w `_layout.tsx`) i całą aplikację, a błędy
+spoza rysowania pokazuje `FatalErrorOverlay`. Nieudaną automatyczną kopię pokazuje na półce `AutoBackupErrorBanner`.
 Narzędzia deweloperskie: Ustawienia → „Narzędzia deweloperskie” (`src/app/dev.tsx`, `src/devTools/`), w Expo Go zawsze,
 w APK po 7 stuknięciach w numer wersji (`src/devTools/devMode.ts`). Pomiar czasów na telefonie;
 dane testowe tylko w `__DEV__`: 500 płyt z okładkami (mbid `test-…`, usuwane jednym przyciskiem).

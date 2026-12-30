@@ -31,9 +31,11 @@ export default function DevToolsScreen() {
   const [devMode, setDevMode] = useDevMode();
   // Stan z wejścia na ekran: wyłączenie trybu samo wraca na półkę, bez drugiego przekierowania.
   const [allowed] = useState(__DEV__ || devMode);
+  const [broken, setBroken] = useState(false);
   const [results, setResults] = useState<Measurement[] | null>(null);
 
   if (!allowed) return <Redirect href="/" />;
+  if (broken) throw new Error('Próbny błąd ekranu');
 
   const add = async () => {
     setBusy(true);
@@ -136,6 +138,26 @@ export default function DevToolsScreen() {
           }}
         />
         <ActionMessage text={whatsNewMessage} />
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.section}>Ekran błędu</Text>
+        <Text style={styles.text}>
+          Wywołuje próbny błąd, żeby sprawdzić ekran błędu i wpis w logach. W Expo Go najpierw pojawia się komunikat
+          deweloperski, który trzeba zamknąć.
+        </Text>
+        <Button label="Błąd ekranu" icon="bug-outline" variant="secondary" onPress={() => setBroken(true)} />
+        <Button
+          label="Błąd po stuknięciu"
+          icon="bug-outline"
+          variant="secondary"
+          onPress={() => {
+            // Z zegara, żeby błąd na pewno trafił do globalnej obsługi, jak nieobsłużony błąd w kodzie.
+            setTimeout(() => {
+              throw new Error('Próbny błąd po stuknięciu');
+            }, 0);
+          }}
+        />
       </View>
     </ScrollView>
   );
