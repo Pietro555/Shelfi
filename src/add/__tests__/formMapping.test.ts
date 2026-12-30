@@ -18,6 +18,7 @@ const values: AlbumFormValues = {
   genres: 'rock, pop',
   catalogNumber: '',
   country: '',
+  barcode: '',
 };
 
 test('formToNewAlbum tworzy album MANUAL bez mbid', () => {
@@ -98,11 +99,8 @@ test('albumToForm odtwarza wartości formularza', () => {
     genres: null,
     catalogNumber: '',
     country: '',
+    barcode: '',
   });
-});
-
-test('formToNewAlbum zapisuje kod kreskowy, gdy podany', () => {
-  expect(formToNewAlbum(values, null, '5099750442227').barcode).toBe('5099750442227');
 });
 
 test('kolor płyty: zapis dla winylu, dla CD zawsze null', () => {
@@ -167,4 +165,16 @@ test('albumToForm: kod kraju jako nazwa, brak danych jako pusty tekst', () => {
     catalogNumber: 'A1',
     country: 'Wielka Brytania',
   });
+});
+
+test('kod kreskowy: zapis bez spacji i kresek, puste pole to null', () => {
+  expect(formToNewAlbum({ ...values, barcode: ' 590-1234 123457 ' }, null).barcode).toBe('5901234123457');
+  expect(formToEdit({ ...values, barcode: '0 77774 64462 4' }, null).barcode).toBe('077774644624');
+  expect(formToNewAlbum(values, null).barcode).toBeNull();
+  expect(formToEdit(values, null).barcode).toBeNull();
+});
+
+test('kod kreskowy płyty trafia do formularza', () => {
+  expect(albumToForm({ ...album, barcode: '5901234123457' }).barcode).toBe('5901234123457');
+  expect(albumToForm(album).barcode).toBe('');
 });

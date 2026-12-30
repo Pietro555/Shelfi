@@ -344,6 +344,7 @@ export function updateAlbum(db: ShelfDb, id: string, edit: AlbumEdit, now: numbe
         ...(edit.genres !== undefined ? { genres: JSON.stringify(edit.genres) } : {}),
         ...(edit.catalogNumber !== undefined ? { catalogNumber: edit.catalogNumber } : {}),
         ...(edit.country !== undefined ? { country: edit.country } : {}),
+        ...(edit.barcode !== undefined ? { barcode: edit.barcode } : {}),
         updatedAt: now,
       })
       .where(eq(albums.id, id))

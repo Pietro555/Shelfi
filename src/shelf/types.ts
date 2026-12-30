@@ -148,6 +148,8 @@ export interface AlbumEdit {
   catalogNumber?: string | null;
   /** Podane (także `null`) – zastępuje kraj wydania; pominięte – bez zmian. */
   country?: string | null;
+  /** Podane (także `null`) – zastępuje kod kreskowy; pominięte – bez zmian. */
+  barcode?: string | null;
 }
 
 export class DuplicateAlbumError extends Error {

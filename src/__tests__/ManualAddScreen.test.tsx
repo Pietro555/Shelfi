@@ -6,7 +6,7 @@ import ManualAddScreen from '@/app/add/manual';
 import { batchStore } from '@/batch/batchStore';
 import { useDb } from '@/db/DbProvider';
 import * as repository from '@/shelf/repository';
-import { listShelf } from '@/shelf/repository';
+import { findAlbumByBarcode, listShelf } from '@/shelf/repository';
 
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
@@ -68,4 +68,13 @@ test('błąd zapisu: komunikat zamiast awarii, zostajemy na ekranie', async () =
   expect(mockRouter.dismissTo).not.toHaveBeenCalled();
   spy.mockRestore();
   alert.mockRestore();
+});
+
+test('kod z wyszukiwania jest w polu formularza i można go poprawić przed zapisem', async () => {
+  mockParams = { barcode: '5901234123457' };
+  await render(<ManualAddScreen />);
+  expect(screen.getByLabelText('Kod kreskowy')).toHaveDisplayValue('5901234123457');
+  await fireEvent.changeText(screen.getByLabelText('Kod kreskowy'), '4006381333931');
+  await fillAndSave();
+  expect(findAlbumByBarcode(useDb(), '4006381333931')).toMatchObject({ title: 'Demo' });
 });
