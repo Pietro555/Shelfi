@@ -57,6 +57,13 @@
       "when": 1797285047160,
       "tag": "0007_worthless_onslaught",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798664706965,
+      "tag": "0008_track_artists",
+      "breakpoints": true
     }
   ]
 }

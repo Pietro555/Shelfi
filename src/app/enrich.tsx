@@ -17,6 +17,7 @@ import { useBottomPadding } from '@/ui/useBottomPadding';
 const ITEMS = [
   'okładki i zdjęcia płyt (Cover Art Archive)',
   'numer katalogowy i kraj wydania',
+  'wykonawcy utworów na składankach',
   'strony i obroty winyli',
   'gatunki oraz linki do Spotify i YouTube',
   'opisy i zdjęcia artystów (Wikipedia)',

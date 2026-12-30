@@ -3,7 +3,7 @@ import type { AlbumFormat, NewAlbum, VinylSpeed } from '@/shelf/types';
 
 import { topGenres } from './genres';
 import { streamingLinks } from './streamingLinks';
-import type { MbArtistCredit, MbMedium, MbRelease, ReleaseCandidate } from './types';
+import type { MbArtistCredit, MbMedium, MbRelease, MbTrack, ReleaseCandidate } from './types';
 
 const VINYL = /vinyl/i;
 /** CD i jego odmiany: SACD, HDCD, SHM-CD, Blu-spec CD, Enhanced CD, CD-R… (ale nie „CDV” ani „VCD”). */
@@ -43,6 +43,17 @@ export function yearFromDate(date: string | undefined): number | null {
 
 export function artistCreditText(credits: MbArtistCredit[] | undefined): string {
   return (credits ?? []).map((c) => `${c.name ?? c.artist?.name ?? ''}${c.joinphrase ?? ''}`).join('');
+}
+
+/**
+ * Wykonawca utworu (nazwy artystów jak na półce, a nie podpis z okładki), gdy jest inny niż artysta wydania;
+ * '' = ten sam albo MB nie podaje.
+ */
+function trackArtistCredit(track: MbTrack, release: MbRelease): string {
+  const text = (credits: MbArtistCredit[] | undefined) =>
+    artistCreditText(credits?.map((c) => ({ ...c, name: c.artist?.name ?? c.name })));
+  const own = text(track['artist-credit']);
+  return own === text(release['artist-credit']) ? '' : own;
 }
 
 function firstLabel(release: MbRelease): string | null {
@@ -123,6 +134,7 @@ export function mapRelease(json: unknown): NewAlbum {
         position: t.position ?? ti + 1,
         title: t.title ?? '',
         lengthMs: t.length ?? null,
+        artistCredit: trackArtistCredit(t, release),
       })),
     ),
   };

@@ -7,7 +7,7 @@ import type { BackupAlbum, Backup } from './types';
 
 export type ReadImage = (path: string) => Promise<string | null>;
 
-export const BACKUP_VERSION = 6;
+export const BACKUP_VERSION = 7;
 
 /**
  * Pełna kopia ma wszystkie obrazy. Skrócona pomija te, które da się pobrać ponownie (okładki i zdjęcia płyt z Cover
@@ -112,6 +112,7 @@ export async function* backupAlbums(
         position: t.position,
         title: t.title,
         lengthMs: t.lengthMs,
+        ...(t.artistCredit !== null ? { artistCredit: t.artistCredit } : {}),
       })),
     };
   }

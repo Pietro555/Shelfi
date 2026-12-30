@@ -195,6 +195,7 @@ function previewDetails(a: NewAlbum): AlbumDetails {
       position: t.position,
       title: t.title,
       lengthMs: t.lengthMs ?? null,
+      artistCredit: t.artistCredit ?? null,
     })),
   };
 }

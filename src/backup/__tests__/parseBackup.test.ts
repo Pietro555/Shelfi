@@ -39,7 +39,7 @@ test.each([
 });
 
 test('wersja 6 → nowsza wersja', () => {
-  expect(() => parseBackup(JSON.stringify({ ...valid, version: 7 }))).toThrow(
+  expect(() => parseBackup(JSON.stringify({ ...valid, version: 8 }))).toThrow(
     'Ta kopia pochodzi z nowszej wersji Shelfi.',
   );
 });
@@ -158,4 +158,15 @@ describe('kopia v6 (miejsce na półce, kolor grzbietu)', () => {
   test.each([{ shelfOrder: 'pierwsza' }, { shelfOrder: 1.5 }])('zepsute pole %p → uszkodzony plik', (album) => {
     expect(() => parseBackup(v6(album))).toThrow('Uszkodzony plik kopii (płyta nr 1).');
   });
+});
+
+test('wersja 7: wykonawca utworu musi być tekstem', () => {
+  const v7 = (artistCredit: unknown) =>
+    JSON.stringify({
+      ...valid,
+      version: 7,
+      albums: [{ ...valid.albums[0], tracks: [{ position: 1, title: 'T', artistCredit }] }],
+    });
+  expect(parseBackup(v7('Kult')).albums[0].tracks[0].artistCredit).toBe('Kult');
+  expect(() => parseBackup(v7(5))).toThrow('Uszkodzony plik kopii');
 });

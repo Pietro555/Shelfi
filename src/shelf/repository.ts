@@ -1,4 +1,4 @@
-import { and, eq, inArray, max, ne, notInArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull, max, ne, notInArray } from 'drizzle-orm';
 
 import { normalizeBarcode } from '@/barcode/normalize';
 import { newId } from '@/db/id';
@@ -85,6 +85,7 @@ export function addAlbum(
           position: track.position,
           title: track.title,
           lengthMs: track.lengthMs ?? null,
+          artistCredit: track.artistCredit ?? null,
         })
         .run();
     }
@@ -205,7 +206,7 @@ export function listShelf(db: ShelfDb): ShelfItem[] {
           orderBy: (aa, { asc }) => [asc(aa.position)],
         },
         tracks: {
-          columns: { title: true },
+          columns: { title: true, artistCredit: true },
           orderBy: (t, { asc }) => [asc(t.discNo), asc(t.position)],
         },
       },
@@ -216,6 +217,7 @@ export function listShelf(db: ShelfDb): ShelfItem[] {
     ...toShelfItem(row),
     genres: parseGenresColumn(row.genres),
     trackTitles: row.tracks.map((t) => t.title),
+    ...(row.tracks.some((t) => t.artistCredit) ? { trackArtists: row.tracks.map((t) => t.artistCredit || null) } : {}),
   }));
 
   return items.sort(compareByArtist);
@@ -316,6 +318,7 @@ export function getAlbum(db: ShelfDb, id: string): AlbumDetails | null {
       position: t.position,
       title: t.title,
       lengthMs: t.lengthMs,
+      artistCredit: t.artistCredit,
     })),
   };
 }
@@ -356,6 +359,12 @@ export function updateAlbum(db: ShelfDb, id: string, edit: AlbumEdit, now: numbe
     }
 
     if (edit.tracks) {
+      // Płyta z niesprawdzonymi wykonawcami utworów nadal czeka na uzupełnienie z MusicBrainz.
+      const unchecked = tx
+        .select({ id: tracks.id })
+        .from(tracks)
+        .where(and(eq(tracks.albumId, id), isNull(tracks.artistCredit)))
+        .get();
       tx.delete(tracks).where(eq(tracks.albumId, id)).run();
       for (const track of edit.tracks) {
         tx.insert(tracks)
@@ -367,6 +376,7 @@ export function updateAlbum(db: ShelfDb, id: string, edit: AlbumEdit, now: numbe
             position: track.position,
             title: track.title,
             lengthMs: track.lengthMs ?? null,
+            artistCredit: track.artistCredit || (unchecked ? null : ''),
           })
           .run();
       }

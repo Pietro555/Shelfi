@@ -1,0 +1,1 @@
+ALTER TABLE `tracks` ADD `artist_credit` text;

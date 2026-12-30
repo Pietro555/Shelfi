@@ -91,6 +91,8 @@ export const tracks = sqliteTable(
     position: integer('position').notNull(),
     title: text('title').notNull(),
     lengthMs: integer('length_ms'),
+    /** Wykonawca utworu, gdy inny niż artysta płyty (składanka); null = nie sprawdzano, '' = taki jak płyty. */
+    artistCredit: text('artist_credit'),
   },
   (t) => [index('tracks_album_idx').on(t.albumId)],
 );

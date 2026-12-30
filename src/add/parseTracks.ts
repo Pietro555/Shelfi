@@ -1,6 +1,8 @@
 import type { TrackInput } from '@/shelf/types';
 
 const TRAILING_TIME = /\s+(\d{1,3}):([0-5]\d)$/;
+/** Wykonawca przed kreską: „Kult | Arahja” (sama kreska na początku = bez wykonawcy). */
+const TRACK_ARTIST = /^(?:([^|].*?)\s)?\|\s+(.+)$/;
 /** Nagłówek strony winyla: „Strona A” (też „Side A”). */
 const SIDE_HEADER = /^(?:strona|side)\s+([a-z])$/i;
 /** Nagłówek kolejnej płyty w zestawie: „Płyta 2” (też „Plyta 2”, „CD 2”, „Disc 2”). */
@@ -8,7 +10,8 @@ const DISC_HEADER = /^(?:płyta|plyta|cd|disc)\s+(\d{1,2})$/i;
 
 /**
  * Lista utworów wpisana ręcznie: jedna linia = jeden utwór, opcjonalny czas „m:ss” na końcu.
- * Linie „Strona A” ustawiają stronę winyla kolejnych utworów, a „Płyta 2” zaczyna kolejną płytę (pozycje od 1).
+ * Składanka: „Artysta | Tytuł”. Linie „Strona A” ustawiają stronę winyla kolejnych utworów, a „Płyta 2” zaczyna
+ * kolejną płytę (pozycje od 1).
  */
 export function parseTracks(text: string): TrackInput[] {
   const result: TrackInput[] = [];
@@ -28,13 +31,17 @@ export function parseTracks(text: string): TrackInput[] {
       side = sideMatch[1].toUpperCase();
       continue;
     }
-    const match = TRAILING_TIME.exec(line);
+    const credit = TRACK_ARTIST.exec(line);
+    const artistCredit = credit?.[1]?.trim();
+    const text = credit ? credit[2] : line;
+    const match = TRAILING_TIME.exec(text);
     position++;
     result.push({
       ...(discNo !== undefined ? { discNo } : {}),
       position,
       ...(side !== undefined ? { side } : {}),
-      title: match ? line.slice(0, match.index).trim() : line,
+      ...(artistCredit ? { artistCredit } : {}),
+      title: match ? text.slice(0, match.index).trim() : text,
       lengthMs: match ? (Number(match[1]) * 60 + Number(match[2])) * 1000 : null,
     });
   }
@@ -46,6 +53,7 @@ interface FormattableTrack {
   position?: number;
   side?: string | null;
   title: string;
+  artistCredit?: string | null;
   lengthMs: number | null;
 }
 
@@ -58,7 +66,10 @@ export function formatTracks(tracks: FormattableTrack[]): string {
     const newDisc = multiDisc && (!prev || (prev.discNo ?? 1) !== (t.discNo ?? 1));
     if (newDisc) lines.push(`Płyta ${t.discNo ?? 1}`);
     if (t.side && (newDisc || !prev || prev.side !== t.side)) lines.push(`Strona ${t.side}`);
-    lines.push(t.lengthMs == null ? t.title : `${t.title} ${formatLength(t.lengthMs)}`);
+    // Tytuł z kreską dostaje ją też na początku, żeby jego część nie została odczytana jako wykonawca.
+    const prefix = t.artistCredit ? `${t.artistCredit} | ` : TRACK_ARTIST.test(t.title) ? '| ' : '';
+    const title = `${prefix}${t.title}`;
+    lines.push(t.lengthMs == null ? title : `${title} ${formatLength(t.lengthMs)}`);
   });
   return lines.join('\n');
 }

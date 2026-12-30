@@ -24,7 +24,8 @@ const isTrack = (t: unknown) =>
   typeof t.position === 'number' &&
   (t.discNo === undefined || typeof t.discNo === 'number') &&
   (t.side == null || (typeof t.side === 'string' && /^[A-Z]$/.test(t.side))) &&
-  (t.lengthMs === undefined || t.lengthMs === null || typeof t.lengthMs === 'number');
+  (t.lengthMs === undefined || t.lengthMs === null || typeof t.lengthMs === 'number') &&
+  isOptionalString(t.artistCredit);
 
 const isImage = (v: unknown) => v === null || (isObject(v) && typeof v.base64 === 'string');
 
@@ -43,7 +44,7 @@ function checkHeader(data: unknown): Record<string, unknown> {
   if (typeof data.version !== 'number' || !Number.isInteger(data.version) || data.version < 1) {
     throw new BackupFormatError(NOT_BACKUP);
   }
-  if (data.version > 6) {
+  if (data.version > 7) {
     throw new BackupFormatError('Ta kopia pochodzi z nowszej wersji Shelfi.');
   }
   return data;

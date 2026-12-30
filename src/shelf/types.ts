@@ -28,6 +28,8 @@ export interface TrackInput {
   position: number;
   title: string;
   lengthMs?: number | null;
+  /** Wykonawca, gdy inny niż artysta płyty; null/brak = nie sprawdzano, '' = taki jak artysta płyty. */
+  artistCredit?: string | null;
 }
 
 export interface NewAlbum {
@@ -82,6 +84,8 @@ export interface ShelfItem {
   genres?: string[] | null;
   /** Tytuły utworów w kolejności płyty (szukanie po utworze). */
   trackTitles?: string[];
+  /** Wykonawcy utworów, równolegle do `trackTitles` (null = artysta płyty); brak = żaden utwór nie ma własnego. */
+  trackArtists?: (string | null)[];
   /** Ulubiona płyta (filtr półki); brak = nie. */
   favorite?: boolean;
   /** Miejsce przy sortowaniu „Moja kolejność”; brak/null = nieustawione. */
@@ -123,6 +127,8 @@ export interface AlbumDetails extends ShelfItem {
     position: number;
     title: string;
     lengthMs: number | null;
+    /** Jak w `TrackInput`. */
+    artistCredit?: string | null;
   }[];
 }
 

@@ -2,6 +2,7 @@ import { createTestDb } from '@/db/testing/testDb';
 import { addAlbum } from '@/shelf/repository';
 
 import { exportBackup } from '../exportBackup';
+import { parseBackup } from '../parseBackup';
 
 function seed() {
   const db = createTestDb();
@@ -39,7 +40,7 @@ function seed() {
 
 test('eksport zawiera wszystkie albumy z polami, artystami i utworami', async () => {
   const backup = await exportBackup(seed(), async () => 'QkFTRTY0', new Date('2026-12-12T10:00:00Z'));
-  expect(backup).toMatchObject({ app: 'shelfi', version: 6, exportedAt: '2026-12-12T10:00:00.000Z' });
+  expect(backup).toMatchObject({ app: 'shelfi', version: 7, exportedAt: '2026-12-12T10:00:00.000Z' });
   expect(backup.albums).toHaveLength(2);
   const abbey = backup.albums.find((a) => a.title === 'Abbey Road')!;
   expect(abbey).toMatchObject({
@@ -185,4 +186,20 @@ test('miejsce na półce i kolor grzbietu trafiają do kopii (v6)', async () => 
   const albums = (await exportBackup(db, async () => null)).albums;
   expect(albums.find((a) => a.title === 'A')).toMatchObject({ shelfOrder: 3, spineColor: '#aa0000' });
   expect(albums.find((a) => a.title === 'B')).toMatchObject({ shelfOrder: null, spineColor: null });
+});
+
+test('wykonawcy utworów przechodzą przez kopię; niesprawdzeni zostają bez pola', async () => {
+  const db = createTestDb();
+  addAlbum(db, {
+    source: 'MANUAL',
+    title: 'Składanka',
+    artists: [{ artist: { name: 'VA' } }],
+    tracks: [
+      { position: 1, title: 'Arahja', artistCredit: 'Kult' },
+      { position: 2, title: 'B', artistCredit: '' },
+      { position: 3, title: 'C' },
+    ],
+  });
+  const { albums } = parseBackup(JSON.stringify(await exportBackup(db, async () => null)));
+  expect(albums[0].tracks.map((t) => t.artistCredit)).toEqual(['Kult', '', undefined]);
 });

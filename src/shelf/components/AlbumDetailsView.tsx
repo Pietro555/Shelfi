@@ -143,7 +143,10 @@ export function AlbumDetailsView({ album, onDelete, actions, onArtistPress, onTo
               ) : null}
               <View style={[styles.track, i > 0 && styles.divider]}>
                 <Text style={styles.trackNo}>{groups[i].number}</Text>
-                <Text style={[styles.trackTitle, previews?.current === i && styles.trackPlaying]}>{t.title}</Text>
+                <View style={styles.trackTitle}>
+                  <Text style={previews?.current === i && styles.trackPlaying}>{t.title}</Text>
+                  {t.artistCredit ? <Text style={styles.trackArtist}>{t.artistCredit}</Text> : null}
+                </View>
                 {t.lengthMs != null ? <Text style={styles.trackLength}>{formatDuration(t.lengthMs)}</Text> : null}
                 {previews?.available[i] ? (
                   <Pressable
@@ -265,6 +268,7 @@ const makeStyles = (t: Theme) =>
     track: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 10 },
     trackNo: { width: 22, color: t.colors.textMuted, fontVariant: ['tabular-nums'], textAlign: 'right' },
     trackTitle: { flex: 1 },
+    trackArtist: { color: t.colors.textMuted, fontSize: 13 },
     trackPlaying: { color: t.colors.accent, fontWeight: '600' },
     previewSource: { color: t.colors.textMuted, fontSize: 12, marginTop: 6, marginLeft: 4 },
     trackLength: { color: t.colors.textMuted, fontVariant: ['tabular-nums'] },

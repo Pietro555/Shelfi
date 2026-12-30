@@ -36,16 +36,17 @@ export interface BackupAlbum {
   shelfOrder?: number | null;
   spineColor?: string | null;
   artists: { artist: BackupArtist; joinPhrase: string | null }[];
-  /** Od wersji 4 utwór może mieć `side` (strona winyla). */
+  /** Od wersji 4 utwór może mieć `side` (strona winyla), od wersji 7 `artistCredit` (wykonawca; brak = nie sprawdzano). */
   tracks: TrackInput[];
 }
 
 /** Plik kopii zapasowej Shelfi: jeden JSON z danymi i obrazami w base64. Wersja 2 dodaje kolor i zdjęcie płyty,
  * wersja 3 gatunki i linki do odsłuchu, wersja 4 format „Inne”, obroty i strony winyla,
- * wersja 5 ulubione, numer katalogowy i kraj wydania, wersja 6 miejsce na półce i kolor grzbietu. */
+ * wersja 5 ulubione, numer katalogowy i kraj wydania, wersja 6 miejsce na półce i kolor grzbietu,
+ * wersja 7 wykonawców utworów. */
 export interface Backup {
   app: 'shelfi';
-  version: 1 | 2 | 3 | 4 | 5 | 6;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   exportedAt: string;
   /** `own` = skrócona kopia: tylko obrazy, których nie da się pobrać z internetu. Brak = pełna. */
   images?: 'own';
