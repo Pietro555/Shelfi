@@ -1,4 +1,4 @@
-import { foldText, type ShelfSort, type ShelfView } from './filterShelf';
+import { artistSortKey, foldText, type ShelfSort, type ShelfView } from './filterShelf';
 import type { ArtistGroup } from './groupByArtist';
 import type { ShelfItem } from './types';
 
@@ -32,11 +32,11 @@ export function letterTargets(keys: string[], columns: number | number[] = 1): M
 export function alphaIndexKeys(
   view: ShelfView,
   sort: ShelfSort,
-  visible: Pick<ShelfItem, 'title' | 'artistCredit'>[],
-  groups: Pick<ArtistGroup, 'artist'>[],
+  visible: Pick<ShelfItem, 'title' | 'artistCredit' | 'artistSort'>[],
+  groups: Pick<ArtistGroup, 'sortKey'>[],
 ): string[] | null {
-  if (view === 'artists') return sort === 'artist' ? groups.map((g) => g.artist) : null;
-  if (sort === 'artist') return visible.map((i) => i.artistCredit);
+  if (view === 'artists') return sort === 'artist' ? groups.map((g) => g.sortKey) : null;
+  if (sort === 'artist') return visible.map(artistSortKey);
   if (sort === 'title') return visible.map((i) => i.title);
   return null;
 }

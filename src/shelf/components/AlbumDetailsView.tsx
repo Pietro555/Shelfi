@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Fragment } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -24,8 +25,8 @@ interface Props {
   onDelete?: () => void;
   /** Przyciski pod okładką i danymi płyty, przed listą utworów (np. „Dodaj na półkę”). */
   actions?: React.ReactNode;
-  /** Stuknięcie w artystę (ekran artysty); brak – artysta jako zwykły tekst (np. podgląd przed dodaniem). */
-  onArtistPress?: () => void;
+  /** Stuknięcie w artystę (ekran artysty; na płycie wspólnej każdy osobno); brak – artysta jako zwykły tekst (np. podgląd przed dodaniem). */
+  onArtistPress?: (name: string) => void;
   /** Przełączenie serduszka (nowa wartość); brak – bez serduszka (podgląd przed dodaniem). */
   onToggleFavorite?: (favorite: boolean) => void;
   /** Odsłuch 30-sekundowych fragmentów; brak – bez przycisków odtwarzania. */
@@ -81,21 +82,35 @@ export function AlbumDetailsView({ album, onDelete, actions, onArtistPress, onTo
           <CoverWithDisc album={album} size={200} />
           <Text style={styles.title}>{album.title}</Text>
           {onArtistPress ? (
-            <Pressable
-              style={styles.artistLink}
-              onPress={onArtistPress}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={`Artysta: ${album.artistCredit}`}
-            >
-              <Text style={styles.artist}>{album.artistCredit}</Text>
-              <Ionicons name="chevron-forward" size={16} style={styles.artist} />
-            </Pressable>
+            <View style={styles.artistLinks}>
+              {album.artists.map((a, i) => (
+                <Fragment key={i}>
+                  <Pressable
+                    style={styles.artistLink}
+                    onPress={() => onArtistPress(a.name)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Artysta: ${a.name}`}
+                  >
+                    <Text style={styles.artist}>{a.name}</Text>
+                    <Ionicons name="chevron-forward" size={16} style={styles.artist} />
+                  </Pressable>
+                  {i < album.artists.length - 1 ? (
+                    <Text style={styles.joinPhrase}>{(a.joinPhrase ?? ',').trim()}</Text>
+                  ) : null}
+                </Fragment>
+              ))}
+            </View>
           ) : (
             <Text style={styles.artist}>{album.artistCredit}</Text>
           )}
           {meta ? <Text style={styles.meta}>{meta}</Text> : null}
           {release ? <Text style={styles.meta}>{release}</Text> : null}
+          {album.barcode ? (
+            <Text style={styles.meta} selectable>
+              Kod kreskowy: {album.barcode}
+            </Text>
+          ) : null}
           {speed && album.speedGuessed ? (
             <Text style={styles.note}>Obroty szacowane – mogą być nieprawidłowe.</Text>
           ) : null}
@@ -216,6 +231,8 @@ const makeStyles = (t: Theme) =>
     content: { padding: 16, gap: 4 },
     header: { alignItems: 'center', gap: 4, marginBottom: 12 },
     title: { fontSize: 22, fontWeight: '700', textAlign: 'center', marginTop: 12 },
+    artistLinks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 6 },
+    joinPhrase: { fontSize: 16, color: t.colors.textMuted },
     artistLink: { flexDirection: 'row', alignItems: 'center', gap: 2 },
     artist: { fontSize: 16, textAlign: 'center', color: t.colors.accent, fontWeight: '600' },
     meta: { color: t.colors.textMuted },

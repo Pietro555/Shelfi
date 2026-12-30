@@ -34,7 +34,7 @@ test('letterTargets z kolumnami podaje numer wiersza', () => {
 describe('alphaIndexKeys', () => {
   const a = { title: 'Zebra', artistCredit: 'Abba' };
   const b = { title: 'Alfa', artistCredit: 'Blur' };
-  const groups = [{ artist: 'Abba' }, { artist: 'Blur' }];
+  const groups = [{ sortKey: 'Abba' }, { sortKey: 'Blur' }];
 
   test('siatka: artysta albo tytuł zależnie od sortowania', () => {
     expect(alphaIndexKeys('grid', 'artist', [a, b], groups)).toEqual(['Abba', 'Blur']);
@@ -44,6 +44,11 @@ describe('alphaIndexKeys', () => {
   test('widok Artyści: nazwy grup, tylko przy sortowaniu po artyście', () => {
     expect(alphaIndexKeys('artists', 'artist', [a, b], groups)).toEqual(['Abba', 'Blur']);
     expect(alphaIndexKeys('artists', 'title', [a, b], groups)).toBeNull();
+  });
+
+  test('artysta z formą sortowania: litera nazwiska, nie imienia', () => {
+    const young = { title: 'Harvest', artistCredit: 'Neil Young', artistSort: 'Young, Neil' };
+    expect(alphaIndexKeys('grid', 'artist', [a, young], groups)).toEqual(['Abba', 'Young, Neil']);
   });
 
   test('sortowanie po roku i dacie dodania: bez indeksu', () => {

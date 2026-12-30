@@ -626,3 +626,36 @@ describe('wykonawcy utworów', () => {
     expect(getAlbum(db, other)!.tracks.map((t) => t.artistCredit)).toEqual([null, 'Kult']);
   });
 });
+
+describe('forma sortowania artysty', () => {
+  const add = (title: string, artists: NewAlbum['artists'], source: NewAlbum['source'] = 'MUSICBRAINZ') =>
+    addAlbum(db, { source, title, artists, tracks: [] });
+  const beatles = { mbid: 'a-beatles', name: 'The Beatles', sortName: 'Beatles, The' };
+
+  test('listShelf: kolejność po formie z MusicBrainz, artyści płyty osobno', () => {
+    add('Harvest', [{ artist: { mbid: 'a-young', name: 'Neil Young', sortName: 'Young, Neil' } }]);
+    add('Kult', [{ artist: { name: 'Kult' } }], 'MANUAL');
+    add('Help!', [{ artist: beatles }]);
+    add('Under Pressure', [
+      { artist: { mbid: 'a-queen', name: 'Queen', sortName: 'Queen' }, joinPhrase: ' & ' },
+      { artist: { mbid: 'a-bowie', name: 'David Bowie', sortName: 'Bowie, David' } },
+    ]);
+    const shelf = listShelf(db);
+    expect(shelf.map((i) => i.title)).toEqual(['Help!', 'Kult', 'Under Pressure', 'Harvest']);
+    expect(shelf[2]).toMatchObject({
+      artistCredit: 'Queen & David Bowie',
+      artistSort: 'Queen & Bowie, David',
+      artists: [{ name: 'Queen' }, { name: 'David Bowie', sortName: 'Bowie, David' }],
+    });
+  });
+
+  test('zmiana nazwy artysty kasuje starą formę sortowania, sama pisownia ją zostawia', () => {
+    const id = add('Demo', [{ artist: beatles }], 'MANUAL');
+    const edit = (artistName: string) =>
+      updateAlbum(db, id, { title: 'Demo', artistName, year: null, label: null, notes: null, format: 'CD' });
+    edit('the beatles');
+    expect(listShelf(db)[0].artistSort).toBe('Beatles, The');
+    edit('Kult');
+    expect(listShelf(db)[0].artistSort).toBe('Kult');
+  });
+});

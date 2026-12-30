@@ -164,3 +164,26 @@ test('AlbumForm robi miejsce pod treścią na klawiaturę, żeby dało się prze
   });
   expect(padding()).toBe(16);
 });
+
+test('AlbumForm odrzuca wpisany kod kreskowy z błędną cyfrą kontrolną', async () => {
+  const onSubmit = jest.fn();
+  await render(<AlbumForm onSubmit={onSubmit} submitLabel="Zapisz" initial={{ title: 'X', artistName: 'Y' }} />);
+  await fill('Kod kreskowy', '5901234123458');
+  await fireEvent.press(screen.getByText('Zapisz'));
+  expect(screen.getByText('Nieprawidłowy kod – sprawdź cyfry (12 lub 13)')).toBeOnTheScreen();
+  // Pole z błędem bywa poza ekranem, więc informacja stoi też przy przycisku.
+  expect(screen.getByText('Popraw pola oznaczone na czerwono')).toBeOnTheScreen();
+  expect(onSubmit).not.toHaveBeenCalled();
+  await fill('Kod kreskowy', '5901234123457');
+  await fireEvent.press(screen.getByText('Zapisz'));
+  expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ barcode: '5901234123457' }));
+});
+
+test('AlbumForm nie blokuje zapisu przy nietkniętym nietypowym kodzie z MusicBrainz', async () => {
+  const onSubmit = jest.fn();
+  await render(
+    <AlbumForm onSubmit={onSubmit} submitLabel="Zapisz" initial={{ title: 'X', artistName: 'Y', barcode: '12345' }} />,
+  );
+  await fireEvent.press(screen.getByText('Zapisz'));
+  expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ barcode: '12345' }));
+});

@@ -53,11 +53,18 @@ export function foldText(text: string): string {
   return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/g, 'l');
 }
 
+/** Tekst, po którym płyta stoi w kolejności artystów i w indeksie A–Z. */
+export function artistSortKey(item: Pick<ShelfItem, 'artistCredit' | 'artistSort'>): string {
+  return item.artistSort ?? item.artistCredit;
+}
+
+const compareArtist = (a: ShelfItem, b: ShelfItem) => collator.compare(artistSortKey(a), artistSortKey(b));
+
 const byYear = (a: ShelfItem, b: ShelfItem) => (a.year ?? Infinity) - (b.year ?? Infinity);
 
-/** Artysta, rok, tytuł – domyślna kolejność półki. */
+/** Artysta (nazwisko, bez „The”), rok, tytuł – domyślna kolejność półki. */
 export function compareByArtist(a: ShelfItem, b: ShelfItem): number {
-  return collator.compare(a.artistCredit, b.artistCredit) || byYear(a, b) || collator.compare(a.title, b.title);
+  return compareArtist(a, b) || byYear(a, b) || collator.compare(a.title, b.title);
 }
 
 /** „Moja kolejność”: płyty z ustalonym miejscem wg miejsca, pozostałe za nimi wg artysty. */
@@ -72,7 +79,7 @@ export function compareManual(a: ShelfItem, b: ShelfItem): number {
 
 const COMPARATORS: Record<ShelfSort, (a: ShelfItem, b: ShelfItem) => number> = {
   artist: compareByArtist,
-  title: (a, b) => collator.compare(a.title, b.title) || collator.compare(a.artistCredit, b.artistCredit),
+  title: (a, b) => collator.compare(a.title, b.title) || compareArtist(a, b),
   year: (a, b) => byYear(a, b) || compareByArtist(a, b),
   added: (a, b) => b.addedAt - a.addedAt,
   manual: compareManual,

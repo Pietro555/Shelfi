@@ -1,3 +1,4 @@
+import { normalizeBarcode } from '@/barcode/normalize';
 import { countryCode, countryName } from '@/details/releaseInfo';
 import type { AlbumDetails, AlbumEdit, NewAlbum, TrackInput } from '@/shelf/types';
 
@@ -6,6 +7,8 @@ import { formatGenres, parseGenres } from './parseGenres';
 import { formatTracks, parseTracks } from './parseTracks';
 
 const orNull = (s: string) => s.trim() || null;
+/** Kod w postaci zapisywanej przez skaner (same cyfry); nietypowy (np. z MusicBrainz) zostaje, jaki jest. */
+const barcodeOrNull = (s: string) => normalizeBarcode(s)?.[0] ?? orNull(s);
 /** Kolor ma sens tylko dla winyli; dla CD zapisujemy null. */
 const vinylColor = (v: AlbumFormValues) => (v.format === 'VINYL' ? v.discColor : null);
 /** Obroty też tylko dla winyli. */
@@ -17,12 +20,12 @@ function formTracks(v: AlbumFormValues): TrackInput[] {
 }
 const yearOrNull = (s: string) => (s.trim() ? Number(s.trim()) : null);
 
-export function formToNewAlbum(v: AlbumFormValues, coverPath: string | null, barcode: string | null = null): NewAlbum {
+export function formToNewAlbum(v: AlbumFormValues, coverPath: string | null): NewAlbum {
   return {
     source: 'MANUAL',
     mbid: null,
     title: v.title.trim(),
-    barcode,
+    barcode: barcodeOrNull(v.barcode),
     catalogNumber: orNull(v.catalogNumber),
     country: orNull(countryCode(v.country)),
     year: yearOrNull(v.year),
@@ -55,6 +58,7 @@ export function formToEdit(v: AlbumFormValues, coverPath: string | null): AlbumE
     // Puste pole = świadomie bez danych (''), żeby uzupełnianie nie wpisało ich z powrotem.
     catalogNumber: v.catalogNumber.trim(),
     country: countryCode(v.country),
+    barcode: barcodeOrNull(v.barcode),
     tracks: formTracks(v),
   };
 }
@@ -75,5 +79,6 @@ export function albumToForm(a: AlbumDetails): AlbumFormValues {
     genres: a.genres ? formatGenres(a.genres) : null,
     catalogNumber: a.catalogNumber ?? '',
     country: countryName(a.country) ?? '',
+    barcode: a.barcode ?? '',
   };
 }
