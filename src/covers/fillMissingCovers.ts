@@ -1,8 +1,8 @@
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 
-import type { FillProgress, FillReport } from '@/artistBio/fillMissingImages';
 import { albums } from '@/db/schema';
 import type { ShelfDb } from '@/db/types';
+import { fillEach, type FillProgress, type FillReport } from '@/enrich/fillEach';
 
 import { coverUrls } from './covers';
 
@@ -26,37 +26,19 @@ export async function fillMissingCovers(
     .where(and(isNotNull(albums.mbid), isNull(albums.coverPath)))
     .all();
 
-  const report: FillReport = { missing: missing.length, filled: 0, noImage: 0, failed: 0, lastError: null };
-  onProgress?.(0, missing.length);
-  for (const [i, album] of missing.entries()) {
-    if (isCancelled()) {
-      report.missing = i;
-      break;
+  const work = async (album: (typeof missing)[number]) => {
+    const stillMissing = and(eq(albums.id, album.id), isNull(albums.coverPath));
+    // Ponowienie idzie po czasie: okładka mogła już przyjść z kolejki w tle albo z edycji.
+    if (!db.select({ id: albums.id }).from(albums).where(stillMissing).get()) return 'skipped';
+    const path = await deps.downloadCover(coverUrls(album.mbid!, album.releaseGroupMbid));
+    if (!path) return 'noImage';
+    // Okładka mogła zostać ustawiona w edycji w trakcie pobierania – wtedy nie nadpisujemy.
+    const result = db.update(albums).set({ coverPath: path }).where(stillMissing).run() as { changes?: number };
+    if (result.changes === 0) {
+      deps.discard?.(path);
+      return 'skipped';
     }
-    try {
-      const path = await deps.downloadCover(coverUrls(album.mbid!, album.releaseGroupMbid));
-      if (!path) {
-        report.noImage++;
-        onProgress?.(i + 1, missing.length);
-        continue;
-      }
-      // Okładka mogła zostać ustawiona w edycji w trakcie pobierania – wtedy nie nadpisujemy.
-      const result = db
-        .update(albums)
-        .set({ coverPath: path })
-        .where(and(eq(albums.id, album.id), isNull(albums.coverPath)))
-        .run() as { changes?: number };
-      if (result.changes === 0) {
-        deps.discard?.(path);
-        onProgress?.(i + 1, missing.length);
-        continue;
-      }
-      report.filled++;
-    } catch (e) {
-      report.failed++;
-      report.lastError = e instanceof Error ? e.message : String(e);
-    }
-    onProgress?.(i + 1, missing.length);
-  }
-  return report;
+    return 'filled';
+  };
+  return fillEach(missing, work, onProgress, isCancelled);
 }

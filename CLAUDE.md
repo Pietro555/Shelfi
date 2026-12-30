@@ -31,6 +31,8 @@ Dodawanie z listy skanów: `src/batch/` (lista w kv-store `shelfi.batch`) zapisu
 danych dociąga trwała kolejka `src/enrich/extrasQueue.ts` (`shelfi.extrasQueue`). Zapytania MusicBrainz w tle idą przez
 `musicBrainz.background` (ustępują wyszukiwaniu, wspólny limit 1/s). Brak obrazu to tylko 404, inne błędy pobierania rzucaj dalej
 (kolejka je ponawia). Ekran pokazujący dane uzupełniane w tle odświeżaj przez `useDbRefresh` (`src/db/`). „Uzupełnij wszystko”: `src/enrich/fillAll.ts`.
+Obrazy uzupełniaj przez `fillEach` (`src/enrich/fillEach.ts`): ponawia `NetworkError` po przejściu listy. `fetch` z Expo zgłasza brak sieci jako
+`FetchError` (nie `TypeError`), więc zamieniaj go na `NetworkError`; treść wyjątku idzie do logu, nie na ekran.
 Klawiatura: Android edge-to-edge nie zmniejsza okna, więc przewijane formularze używają `useKeyboardAwareScroll`
 (`src/keyboard/`, miejsce pod treścią + przewinięcie do pola z kursorem; bez dodatkowych bibliotek).
 Aparatu nie da się przetestować w chmurze ani na web: skaner sprawdza się na telefonie w Expo Go.

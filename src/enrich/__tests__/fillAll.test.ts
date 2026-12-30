@@ -1,4 +1,7 @@
+import { albums } from '@/db/schema';
 import { createTestDb } from '@/db/testing/testDb';
+import { appLog } from '@/log/log';
+import { NetworkError } from '@/musicbrainz/client';
 import { addAlbum, getAlbum } from '@/shelf/repository';
 import type { NewAlbum } from '@/shelf/types';
 
@@ -62,7 +65,7 @@ test('jeden przebieg uzupełnia wszystko, a wydanie jest pobierane tylko raz', a
   expect(deps.getRelease).toHaveBeenCalledTimes(1);
   expect(steps).toContain('Okładki 1/1');
   expect(steps).toContain('Artyści 0/1');
-  expect(result).toMatchObject({ failed: 0, stopped: false });
+  expect(result).toMatchObject({ failed: [], stopped: false });
   expect(fillAllMessage(result)).toBe(
     'Uzupełniono: okładki 1, zdjęcia płyt 1, numer i kraj 1, wykonawcy utworów 1, strony winyli 1, gatunki i linki 1, artyści 1.',
   );
@@ -79,7 +82,41 @@ test('błąd jednej rzeczy nie zatrzymuje reszty i trafia do podsumowania', asyn
   (deps.findDiscImage as jest.Mock).mockRejectedValue(new Error('HTTP 500'));
   const result = await fillAll(db, deps, () => {});
   expect(getAlbum(db, id)!.genres).toEqual(['rock']);
-  expect(fillAllMessage(result)).toContain('Nie udało się: 1 (HTTP 500).');
+  expect(fillAllMessage(result)).toContain('Nie udało się: zdjęcia płyt 1. Szczegóły są w Logach.');
+  expect(appLog.entries().at(-1)?.text).toBe('Zdjęcia płyt: nieudane 1, ostatni błąd: HTTP 500');
+});
+
+test('brak połączenia: krótki komunikat bez tekstu wyjątku', async () => {
+  jest.useFakeTimers();
+  const { db, deps } = setup();
+  addAlbum(db, base('1'));
+  addAlbum(db, base('2'));
+  const error = new NetworkError('java.net.SocketTimeoutException: failed to connect');
+  (deps.downloadDiscImage as jest.Mock).mockRejectedValue(error);
+  const run = fillAll(db, deps, () => {});
+  await jest.advanceTimersByTimeAsync(120_000);
+  jest.useRealTimers();
+  const text = fillAllMessage(await run);
+  expect(text).toContain(
+    'Nie udało się: zdjęcia płyt 2 (brak połączenia z serwerem okładek). Spróbuj ponownie później.',
+  );
+  expect(text).not.toContain('java');
+});
+
+test('zdjęcie pobrane w międzyczasie przez kolejkę nie jest pobierane drugi raz przy ponowieniu', async () => {
+  jest.useFakeTimers();
+  const { db, deps } = setup();
+  const id = addAlbum(db, base('1'));
+  (deps.findDiscImage as jest.Mock).mockImplementationOnce(async () => {
+    db.update(albums).set({ discImagePath: '/z-kolejki.jpg' }).run();
+    throw new NetworkError('nie odpowiada');
+  });
+  const run = fillAll(db, deps, () => {});
+  await jest.advanceTimersByTimeAsync(120_000);
+  jest.useRealTimers();
+  expect((await run).failed).toEqual([]);
+  expect(deps.findDiscImage).toHaveBeenCalledTimes(1);
+  expect(getAlbum(db, id)!.discImagePath).toBe('/z-kolejki.jpg');
 });
 
 test('przerwanie kończy po bieżącej płycie, a to, co pobrano, zostaje', async () => {

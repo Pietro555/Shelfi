@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 import type { ArtistBio } from '@/artistBio/artistBio';
-import { fillMissingArtistImages, type FillProgress } from '@/artistBio/fillMissingImages';
+import { fillMissingArtistImages } from '@/artistBio/fillMissingImages';
 import { fillMissingCovers } from '@/covers/fillMissingCovers';
 import type { ShelfDb } from '@/db/types';
 import { fillMissingDetails, type DetailsDeps } from '@/details/fillMissingDetails';
@@ -9,7 +9,10 @@ import { fillReleaseInfo } from '@/details/fillReleaseInfo';
 import { fillTrackArtists } from '@/details/fillTrackArtists';
 import { fillVinylSides } from '@/details/fillVinylSides';
 import { fillMissingDiscImages } from '@/disc/fillMissingDiscImages';
+import { appLog } from '@/log/log';
 import type { NewAlbum } from '@/shelf/types';
+
+import type { FillProgress } from './fillEach';
 
 export interface FillAllDeps extends Omit<DetailsDeps, 'getReleaseDetails'> {
   downloadCover: (urls: string[]) => Promise<string | null>;
@@ -31,14 +34,15 @@ export interface FillAllProgress {
 export interface FillAllResult {
   /** Ile płyt/artystów dostało dane, po kolei według kroków. */
   filled: { name: string; count: number }[];
-  failed: number;
-  lastError: string | null;
+  /** Czego nie udało się pobrać, według kroków; `reason` tylko przy braku połączenia. */
+  failed: { name: string; count: number; reason: string | null }[];
   stopped: boolean;
 }
 
 interface StepReport {
   filled: number;
   failed: number;
+  noConnection?: number;
   lastError: string | null;
 }
 
@@ -72,16 +76,18 @@ export async function fillAll(
     };
   };
 
-  const steps: { label: string; name: string; run: (on: FillProgress) => Promise<StepReport> }[] = [
+  const steps: { label: string; name: string; server?: string; run: (on: FillProgress) => Promise<StepReport> }[] = [
     {
       label: 'Okładki',
       name: 'okładki',
+      server: 'serwerem okładek',
       run: (on) =>
         fillMissingCovers(db, { downloadCover: deps.downloadCover, discard: deps.discardCover }, on, isCancelled),
     },
     {
       label: 'Zdjęcia płyt',
       name: 'zdjęcia płyt',
+      server: 'serwerem okładek',
       run: (on) =>
         fillMissingDiscImages(
           db,
@@ -128,15 +134,18 @@ export async function fillAll(
     },
   ];
 
-  const result: FillAllResult = { filled: [], failed: 0, lastError: null, stopped: false };
+  const result: FillAllResult = { filled: [], failed: [], stopped: false };
   for (const step of steps) {
     if (isCancelled()) break;
     const report = await step.run((done, total) => {
       if (total > 0) onProgress({ label: step.label, done, total });
     });
     if (report.filled > 0) result.filled.push({ name: step.name, count: report.filled });
-    result.failed += report.failed;
-    result.lastError = report.lastError ?? result.lastError;
+    if (report.failed > 0) {
+      appLog.warn('uzupełnianie', `${step.label}: nieudane ${report.failed}, ostatni błąd: ${report.lastError}`);
+      const reason = report.noConnection === report.failed ? `brak połączenia z ${step.server ?? 'serwerem'}` : null;
+      result.failed.push({ name: step.name, count: report.failed, reason });
+    }
   }
   result.stopped = isCancelled();
   return result;
@@ -148,10 +157,15 @@ export function fillAllMessage(r: FillAllResult): string {
   if (r.stopped) parts.push('Przerwano.');
   if (r.filled.length > 0) {
     parts.push(`Uzupełniono: ${r.filled.map((f) => `${f.name} ${f.count}`).join(', ')}.`);
-  } else if (!r.stopped && r.failed === 0) {
+  } else if (!r.stopped && r.failed.length === 0) {
     parts.push('Nie znalazłem nowych danych do uzupełnienia.');
   }
-  if (r.failed > 0) parts.push(`Nie udało się: ${r.failed}${r.lastError ? ` (${r.lastError})` : ''}.`);
+  if (r.failed.length > 0) {
+    const items = r.failed.map((f) => `${f.name} ${f.count}${f.reason ? ` (${f.reason})` : ''}`).join(', ');
+    // Tekst wyjątku trafia tylko do Logów: na ekranie nic nie mówi, a bywa na pół strony.
+    const hint = r.failed.every((f) => f.reason) ? 'Spróbuj ponownie później.' : 'Szczegóły są w Logach.';
+    parts.push(`Nie udało się: ${items}. ${hint}`);
+  }
   return parts.join(' ');
 }
 

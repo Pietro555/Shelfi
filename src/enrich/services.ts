@@ -1,5 +1,5 @@
 import { limitTime } from '@/add/releaseExtras';
-import { downloadDiscImage, fetchBioInBackground, findDiscImage, musicBrainz } from '@/add/services';
+import { downloadDiscImage, fetchBioInBackground, findDiscImageInBackground, musicBrainz } from '@/add/services';
 import { deleteCoverFile, downloadCoverFile, downloadImageFile } from '@/covers/coverFiles';
 import { downloadCover } from '@/covers/covers';
 import { isOfflineMode } from '@/offline/offlineMode';
@@ -12,7 +12,7 @@ const mb = musicBrainz.background;
 
 const files = {
   downloadCover: (urls: string[]) => downloadCover(urls, { download: downloadCoverFile }),
-  findDiscImage,
+  findDiscImage: findDiscImageInBackground,
   downloadDiscImage,
   fetchBio: fetchBioInBackground,
   downloadArtistImage: (url: string) => downloadImageFile(url, 'artist'),
