@@ -10,6 +10,7 @@ import { addFoundDeps, resolveDeps } from '@/batch/services';
 import { batchSummary, statusLabel } from '@/batch/statusLabel';
 import { useDb } from '@/db/DbProvider';
 import { useExtrasPending } from '@/enrich/extrasQueue';
+import { NoInternetBanner } from '@/offline/NoInternetBanner';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Button } from '@/ui/Button';
@@ -48,6 +49,7 @@ export default function BatchScreen() {
 
   const header = (
     <View style={styles.header}>
+      <NoInternetBanner text="Brak internetu: kody zostają na liście. Gdy połączenie wróci, ponów wyszukiwanie." />
       {progress ? (
         <View style={styles.progress}>
           <ActivityIndicator />

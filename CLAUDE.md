@@ -25,6 +25,8 @@ Okładka na pełnym ekranie: `src/covers/components/CoverViewer.tsx` (`Modal`, d
 `src/covers/zoom.ts`; bez gesture-handler i Reanimated).
 Tryb offline (Ustawienia → Internet, klucz `shelfi.offline`): `src/offline/`; każde zapytanie sieciowe idzie przez
 `onlineFetch`, a pobieranie plików przez moduł natywny poprzedza `assertOnline()` (inaczej tryb offline go nie zablokuje).
+Brak internetu: `src/offline/internet.ts` (`expo-network`). `assertInternet()` przed wyszukiwaniem blokuje tylko przy braku
+jakiejkolwiek sieci (`none`); sieć bez potwierdzonego internetu (`weak`, też VPN) daje samo ostrzeżenie. W testach: `setNetwork`.
 Dodawanie z listy skanów: `src/batch/` (lista w kv-store `shelfi.batch`) zapisuje płytę po wydaniu i okładce, a resztę
 danych dociąga trwała kolejka `src/enrich/extrasQueue.ts` (`shelfi.extrasQueue`). Zapytania MusicBrainz w tle idą przez
 `musicBrainz.background` (ustępują wyszukiwaniu, wspólny limit 1/s). Brak obrazu to tylko 404, inne błędy pobierania rzucaj dalej

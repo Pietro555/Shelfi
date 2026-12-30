@@ -13,6 +13,7 @@ import { searchItem } from '@/batch/resolveItem';
 import { resolveDeps } from '@/batch/services';
 import { statusLabel } from '@/batch/statusLabel';
 import { useDb } from '@/db/DbProvider';
+import { useInternet } from '@/offline/internet';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 
@@ -26,6 +27,16 @@ const zoomValue = (step: number) => (step === 1 ? 0 : step / ASSUMED_MAX_ZOOM);
 export const SERIAL_PAUSE_MS = 1500;
 /** Ile ostatnich pozycji listy widać na podglądzie aparatu. */
 const RECENT_COUNT = 3;
+
+/** Uprzedzenie przed skanem, że kodu nie da się teraz wyszukać; `null` = internet jest. */
+function internetWarning(internet: ReturnType<typeof useInternet>, serial: boolean): string | null {
+  if (internet === 'ok') return null;
+  if (internet === 'weak') return 'Internet może być niedostępny. Wyszukanie płyty może się nie udać.';
+  const reason = internet === 'none' ? 'Brak internetu' : 'Tryb offline';
+  return serial
+    ? `${reason}: kody trafią na listę, a płyty wyszukasz później.`
+    : `${reason}: po skanie sprawdzę tylko, czy płyta jest już na półce.`;
+}
 
 /**
  * Skaner kodów kreskowych płyt (EAN-13 / UPC-A). Po odczycie wraca do „Dodaj” z kodem do wyszukania, a w trybie
@@ -44,6 +55,7 @@ export default function ScanScreen() {
   const items = useBatchItems();
   // Niedokończona lista (np. po „Skanuj dalej”) – od razu tryb seryjny.
   const [serial, setSerial] = useState(() => batchStore.getSnapshot().length > 0);
+  const warning = internetWarning(useInternet(), serial);
   const [notice, setNotice] = useState<string | null>(null);
   const pauseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -147,6 +159,12 @@ export default function ScanScreen() {
         }}
       />
       <View style={styles.overlay} pointerEvents="box-none">
+        {warning ? (
+          <View style={styles.warning} accessibilityLiveRegion="polite">
+            <Ionicons name="cloud-offline-outline" size={20} color="#ffd54f" />
+            <Text style={styles.warningText}>{warning}</Text>
+          </View>
+        ) : null}
         <View style={styles.frame} />
         <Text style={styles.hint}>Nakieruj aparat na kod kreskowy płyty</Text>
         <Text style={styles.subHint}>
@@ -237,6 +255,19 @@ const styles = StyleSheet.create({
   frame: { width: '80%', height: 160, borderWidth: 3, borderColor: '#fff', borderRadius: 12 },
   hint: { color: '#fff', fontSize: 16, textShadowColor: '#000', textShadowRadius: 4 },
   subHint: { color: '#fff', fontSize: 14, textShadowColor: '#000', textShadowRadius: 4 },
+  warning: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    right: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: 'rgba(0,0,0,0.75)',
+  },
+  warningText: { flex: 1, color: '#fff', fontSize: 14 },
   bottom: { position: 'absolute', left: 12, right: 12, gap: 16 },
   actions: { flexDirection: 'row', justifyContent: 'space-evenly' },
   panel: { backgroundColor: 'rgba(0,0,0,0.65)', borderRadius: 12, padding: 12, gap: 6 },

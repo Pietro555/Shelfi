@@ -5,6 +5,7 @@ import type { ReleaseCandidate } from '@/musicbrainz/types';
 import { router } from 'expo-router';
 import AddScreen from '@/app/add';
 import { OfflineError, resetOfflineModeCache, setOfflineMode } from '@/offline/offlineMode';
+import { setNetwork } from '@/offline/testing/network';
 
 jest.mock('expo-router', () => ({
   router: { dismissTo: jest.fn(), replace: jest.fn(), push: jest.fn() },
@@ -246,5 +247,51 @@ describe('tryb offline', () => {
   test('bez trybu offline nie ma informacji', async () => {
     await render(<AddScreen />);
     expect(screen.queryByText(/wyszukiwanie w MusicBrainz nie działa/)).toBeNull();
+  });
+});
+
+describe('brak internetu', () => {
+  afterEach(() => {
+    setNetwork('ok');
+    setOfflineMode(false, null);
+    resetOfflineModeCache();
+  });
+
+  test('ostrzega przed szukaniem, a „Szukaj” od razu mówi o braku internetu bez zapytania', async () => {
+    setNetwork('none');
+    await render(<AddScreen />);
+    expect(screen.getByText(/^Brak internetu: wyszukiwanie/)).toBeTruthy();
+    await searchText('play');
+    expect(screen.getByText(/^Nie wyszukano, bo telefon nie ma internetu/)).toBeTruthy();
+    expect(mockSearch).not.toHaveBeenCalled();
+  });
+
+  test('po powrocie internetu ponowne „Szukaj” wyszukuje', async () => {
+    mockSearch.mockResolvedValue([c('a', 'Play', 'Ed Sheeran', ['CD'])]);
+    setNetwork('none');
+    await render(<AddScreen />);
+    await searchText('play');
+    setNetwork('ok');
+    await fireEvent.press(screen.getByText('Szukaj'));
+    await flush();
+    expect(screen.getByText('Ed Sheeran')).toBeTruthy();
+    expect(screen.queryByText(/^Brak internetu/)).toBeNull();
+  });
+
+  test('sieć bez dostępu do internetu: ostrzeżenie, ale wyszukiwanie rusza', async () => {
+    mockSearch.mockResolvedValue([]);
+    setNetwork('weak');
+    await render(<AddScreen />);
+    expect(screen.getByText(/internet może być niedostępny/)).toBeTruthy();
+    await searchText('play');
+    expect(mockSearch).toHaveBeenCalled();
+  });
+
+  test('w trybie offline jest tylko komunikat o trybie offline', async () => {
+    setNetwork('none');
+    setOfflineMode(true, null);
+    await render(<AddScreen />);
+    expect(screen.getByText(/^Tryb offline: wyszukiwanie/)).toBeTruthy();
+    expect(screen.queryByText(/^Brak internetu/)).toBeNull();
   });
 });

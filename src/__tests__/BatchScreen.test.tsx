@@ -5,6 +5,7 @@ import BatchScreen from '@/app/add/batch';
 import { addAllRunner } from '@/batch/addAllRunner';
 import { batchStore } from '@/batch/batchStore';
 import type { ReleaseCandidate } from '@/musicbrainz/types';
+import { setNetwork } from '@/offline/testing/network';
 
 jest.mock('expo-router', () => ({
   router: { dismissTo: jest.fn(), back: jest.fn(), push: jest.fn() },
@@ -140,4 +141,16 @@ test('„Ponów nieudane” ponawia wszystkie błędy naraz: wyszukiwania i doda
   await waitFor(() => expect(batchStore.getSnapshot().map((i) => i.status)).toEqual(['found', 'found', 'none']));
   expect(mockSearch).toHaveBeenCalledTimes(1);
   await waitFor(() => expect(screen.queryByText(/Ponów nieudane/)).toBeNull());
+});
+
+test('bez internetu lista mówi, że kody zostają do ponowienia', async () => {
+  setNetwork('none');
+  try {
+    put('1', { status: 'error', error: 'Brak internetu' });
+    await render(<BatchScreen />);
+    expect(screen.getByText(/^Brak internetu: kody zostają na liście/)).toBeTruthy();
+    expect(screen.getByText('Spróbuj ponownie')).toBeTruthy();
+  } finally {
+    setNetwork('ok');
+  }
 });

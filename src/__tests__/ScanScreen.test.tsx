@@ -4,6 +4,8 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { router as mockRouter } from 'expo-router';
 import ScanScreen, { SERIAL_PAUSE_MS } from '@/app/add/scan';
 import { batchStore } from '@/batch/batchStore';
+import { resetOfflineModeCache, setOfflineMode } from '@/offline/offlineMode';
+import { setNetwork } from '@/offline/testing/network';
 
 jest.mock('expo-router', () => ({
   router: { dismissTo: jest.fn(), replace: jest.fn(), push: jest.fn() },
@@ -188,4 +190,34 @@ test('wibracja w trybie seryjnym: sukces dla nowego kodu, ostrzeżenie dla powt�
   } finally {
     jest.useRealTimers();
   }
+});
+
+describe('bez internetu', () => {
+  beforeEach(() => {
+    mockPermission = { granted: true, canAskAgain: true };
+  });
+  afterEach(() => {
+    setNetwork('ok');
+    setOfflineMode(false, null);
+    resetOfflineModeCache();
+  });
+
+  test('skaner uprzedza przed skanem, inaczej w trybie zwykłym i seryjnym', async () => {
+    setNetwork('none');
+    await render(<ScanScreen />);
+    expect(screen.getByText(/^Brak internetu.*czy płyta jest już na półce/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('switch', { name: 'Skanowanie seryjne' }));
+    expect(screen.getByText(/^Brak internetu.*kody trafią na listę/)).toBeTruthy();
+  });
+
+  test('włączony tryb offline też jest widoczny w skanerze', async () => {
+    setOfflineMode(true, null);
+    await render(<ScanScreen />);
+    expect(screen.getByText(/^Tryb offline.*czy płyta jest już na półce/)).toBeTruthy();
+  });
+
+  test('z internetem nie ma ostrzeżenia', async () => {
+    await render(<ScanScreen />);
+    expect(screen.queryByText(/^(Brak internetu|Tryb offline)/)).toBeNull();
+  });
 });

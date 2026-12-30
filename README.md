@@ -12,6 +12,8 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 ### Dodawanie płyt
 - **Skaner kodów kreskowych** – aparat z latarką i zoomem, wibracja po odczycie. Gdy płyta już jest na półce,
   aplikacja mówi to od razu, także bez internetu.
+- **Ostrzeżenie o braku internetu** – wyszukiwarka, skaner i lista skanów mówią o tym przed szukaniem, a „Szukaj”
+  nie czeka wtedy na nieudane próby połączenia. Kody ze skanu seryjnego zostają na liście do ponowienia.
 - **Skan seryjny** – zeskanuj kilka płyt pod rząd, a potem dodaj z listy wszystkie znalezione naraz. Gdy
   MusicBrainz jest chwilowo przeciążony, aplikacja odczeka i sama ponowi wyszukanie. Płyty trafiają na półkę od razu
   z okładką, a gatunki, linki i opisy dochodzą w tle. Lista przetrwa zamknięcie aplikacji.
