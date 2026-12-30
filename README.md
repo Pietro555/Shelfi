@@ -18,14 +18,15 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
   MusicBrainz jest chwilowo przeciążony, aplikacja odczeka i sama ponowi wyszukanie. Płyty trafiają na półkę od razu
   z okładką, a gatunki, linki i opisy dochodzą w tle. Lista przetrwa zamknięcie aplikacji.
 - **Wyszukiwanie w MusicBrainz** po tytule i artyście – wyniki według trafności, wybór nośnika (CD, winyl, inne).
-- **Ręczne dodanie** płyty spoza bazy, z okładką z galerii. Ręcznie wpisanego artystę można połączyć z artystą
-  z MusicBrainz.
+- **Ręczne dodanie** płyty spoza bazy, z okładką z galerii i kodem kreskowym, po którym skaner ją później rozpozna.
+  Ręcznie wpisanego artystę można połączyć z artystą z MusicBrainz.
 - **Ostrzeżenie o duplikatach** – informacja, że masz już ten album (także w innym wydaniu lub na innym nośniku).
 
 ### Płyta
 - **Formaty**: CD, winyl i „Inne” (np. kaseta).
 - **Szczegóły** – okładka, lista utworów z czasami i łącznym czasem płyty, gatunki, numer katalogowy, kraj wydania,
-  opis i zdjęcie artysty z Wikipedii. Na składankach także wykonawca każdego utworu.
+  kod kreskowy, opis i zdjęcie artysty z Wikipedii. Na składankach także wykonawca każdego utworu.
+- **Okładka na pełnym ekranie** – po stuknięciu okładki; powiększanie dwoma palcami lub dwukrotnym stuknięciem.
 - **Winyle** – utwory podzielone na strony (A, B, C, D…) i płyty, obroty 33/45/78 (podpowiadane z opisu wydania,
   z oznaczeniem, gdy są szacowane), kolor winylu.
 - **Płyta wysuwana z okładki** – animacja po wejściu w album; zdjęcie płyty z Cover Art Archive albo rysowana płyta
@@ -43,10 +44,11 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 - **Szukanie** po tytule, artyście, tytule i wykonawcy utworu, odporne na literówki i brak polskich znaków.
 - **Filtry i sortowanie** w zwijanym panelu: nośnik, gatunek, dekada, ulubione; sortowanie po artyście, tytule, roku,
   dacie dodania albo **„Moja kolejność”** (płyty ustawiane ręcznie). Indeks A–Z przy prawej krawędzi.
+  Artyści z MusicBrainz są ułożeni po nazwisku i bez „The” (Neil Young pod Y, The Beatles pod B).
 - **Zaznaczanie wielu płyt** – zmiana nośnika i gatunków, przesuwanie na półce i usuwanie kilku płyt naraz.
 - **Cofnij usunięcie** – przez kilka sekund po usunięciu jednej lub wielu płyt można je przywrócić razem z obrazami.
 - **Ekran artysty** – dyskografia z MusicBrainz z zaznaczeniem płyt z półki, filtr „Brakuje” i dodawanie
-  brakującego albumu.
+  brakującego albumu. Wspólna płyta, np. „Queen & David Bowie”, jest u każdego ze swoich artystów.
 - **Losowanie** – „Czego dziś posłuchać?”, z filtrem nośnika.
 - **Statystyki** – liczba płyt i artystów, nośniki, dekady, najczęstsi artyści, gatunki, wytwórnie i przyrost
   kolekcji w kolejnych miesiącach.
@@ -57,8 +59,10 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
   poprzedniej półki.
 - **Automatyczna kopia** – do wybranego folderu po starcie i przy wyjściu z aplikacji, z limitem starszych kopii.
   Pełna albo skrócona: mniejsza, bez obrazów, które da się ponownie pobrać z internetu.
+  Gdy kopia się nie uda, na półce pojawia się pasek z przyczyną.
 - **Uzupełnij dane płyt** – jednym przyciskiem dociągnięcie brakujących okładek, zdjęć, gatunków, linków do odsłuchu,
   stron i obrotów winyli, numerów katalogowych, krajów wydania i wykonawców utworów na składankach.
+  Po chwilowym błędzie sieci pobieranie obrazów jest ponawiane.
 - **Pamięć** – ile miejsca zajmują dane Shelfi i zwalnianie go według kategorii.
 - **Bezpieczna aktualizacja bazy** – przed migracją aplikacja robi kopię pliku bazy.
 - **Aktualizacje** – raz na dobę sprawdzenie, czy w GitHub Releases jest nowsza wersja; pobranie i instalacja
@@ -66,6 +70,7 @@ bez konta i bez serwera, więc przeglądasz ją także offline.
 - **Co nowego** – po aktualizacji okno z opisem zmian w nowej wersji (także z Ustawień → O aplikacji).
 - **Tryb offline** – przełącznik w Ustawieniach (Internet): aplikacja nie łączy się z internetem, nawet gdy telefon
   ma połączenie; półka, wyszukiwanie w kolekcji i kopie zapasowe działają dalej.
+- **Ekran błędu** – większość błędów nie zamyka aplikacji: widać treść błędu, przycisk powrotu lub ponowienia i logi.
 - **Logi i narzędzia deweloperskie** – po 7 stuknięciach w numer wersji (Ustawienia → O aplikacji) pojawiają się
   „Narzędzia deweloperskie” z dziennikiem aplikacji (zapytania, błędy, np. odtwarzacza), który można skopiować
   albo udostępnić przy zgłaszaniu błędu.
