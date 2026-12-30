@@ -60,3 +60,29 @@ test('artysta tylko z ręcznych płyt nie ma identyfikatora; nieznany artysta = 
   expect(getArtistShelf(db, 'Garażowy Zespół').mbid).toBeNull();
   expect(getArtistShelf(db, 'Nikt')).toEqual({ name: 'Nikt', mbid: null, imagePath: null, albums: [] });
 });
+
+test('płyta wspólna jest u każdego z artystów, z jego identyfikatorem i zdjęciem', () => {
+  const queen = { mbid: 'art-q', name: 'Queen', imagePath: 'file:///q.jpg' };
+  const bowie = { mbid: 'art-b', name: 'David Bowie', imagePath: 'file:///b.jpg' };
+  addAlbum(db, album('Jazz', queen, { year: 1978 }));
+  addAlbum(
+    db,
+    album('Under Pressure', queen, { year: 1981, artists: [{ artist: queen, joinPhrase: ' & ' }, { artist: bowie }] }),
+  );
+
+  const q = getArtistShelf(db, 'Queen');
+  expect(q.albums.map((a) => a.title)).toEqual(['Jazz', 'Under Pressure']);
+  expect(q).toMatchObject({ name: 'Queen', mbid: 'art-q', imagePath: 'file:///q.jpg' });
+
+  const b = getArtistShelf(db, 'david bowie');
+  expect(b.albums.map((a) => a.title)).toEqual(['Under Pressure']);
+  expect(b).toMatchObject({ name: 'David Bowie', mbid: 'art-b', imagePath: 'file:///b.jpg' });
+});
+
+test('płyty artysty po roku także wtedy, gdy wspólna jest podpisana innym artystą na początku', () => {
+  const abba = { mbid: 'art-a', name: 'ABBA' };
+  const bowie = { mbid: 'art-b', name: 'David Bowie' };
+  addAlbum(db, album('Low', bowie, { year: 1977 }));
+  addAlbum(db, album('Wspólna', abba, { year: 1990, artists: [{ artist: abba }, { artist: bowie }] }));
+  expect(getArtistShelf(db, 'David Bowie').albums.map((a) => a.title)).toEqual(['Low', 'Wspólna']);
+});

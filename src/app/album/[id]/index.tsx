@@ -82,7 +82,7 @@ export default function AlbumScreen() {
           setFavorite(db, album.id, favorite);
           setAlbum(getAlbum(db, album.id));
         }}
-        onArtistPress={() => router.push({ pathname: '/artist/[name]', params: { name: album.artistCredit } })}
+        onArtistPress={(name) => router.push({ pathname: '/artist/[name]', params: { name } })}
       />
     </>
   );

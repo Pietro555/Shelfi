@@ -68,6 +68,13 @@ export interface NewAlbum {
   tracks: TrackInput[];
 }
 
+export interface ShelfArtist {
+  name: string;
+  /** Forma sortowania z MusicBrainz („Young, Neil”); brak u artystów dodanych ręcznie. */
+  sortName?: string | null;
+  imagePath: string | null;
+}
+
 export interface ShelfItem {
   id: string;
   title: string;
@@ -76,7 +83,11 @@ export interface ShelfItem {
   coverPath: string | null;
   format: AlbumFormat;
   addedAt: number;
-  /** Zdjęcie pierwszego artysty (do widoku „Artyści”). */
+  /** `artistCredit` w formie sortowania z MusicBrainz („Beatles, The”, „Young, Neil”); brak = jak `artistCredit`. */
+  artistSort?: string;
+  /** Artyści płyty osobno (widok „Artyści”: płyta wspólna jest u każdego); brak = jeden, `artistCredit`. */
+  artists?: ShelfArtist[];
+  /** Zdjęcie pierwszego artysty. */
   artistImagePath: string | null;
   /** Gatunki (filtr półki); brak/null = nie sprawdzano. */
   genres?: string[] | null;
