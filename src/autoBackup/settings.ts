@@ -28,6 +28,14 @@ const SETTINGS_KEY = 'shelfi.autoBackup';
 const STATUS_KEY = 'shelfi.autoBackupStatus';
 const DEFAULTS: AutoBackupSettings = { enabled: false, folderUri: null, interval: 'day', keep: 5, kind: 'full' };
 
+const listeners = new Set<() => void>();
+
+/** Zmiana ustawień albo wyniku automatycznej kopii; zwraca funkcję wypisującą. */
+export function onAutoBackupChange(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
 function readJson(store: KeyValueStore, key: string): Record<string, unknown> | null {
   try {
     const raw = store.getItemSync(key);
@@ -52,6 +60,7 @@ export function loadAutoBackupSettings(store: KeyValueStore): AutoBackupSettings
 
 export function saveAutoBackupSettings(store: KeyValueStore, settings: AutoBackupSettings): void {
   store.setItemSync(SETTINGS_KEY, JSON.stringify(settings));
+  listeners.forEach((l) => l());
 }
 
 export function loadAutoBackupStatus(store: KeyValueStore): AutoBackupStatus {
@@ -66,6 +75,7 @@ export function loadAutoBackupStatus(store: KeyValueStore): AutoBackupStatus {
 
 export function saveAutoBackupStatus(store: KeyValueStore, status: AutoBackupStatus): void {
   store.setItemSync(STATUS_KEY, JSON.stringify(status));
+  listeners.forEach((l) => l());
 }
 
 const PENDING_KEY = 'shelfi.autoBackupPending';

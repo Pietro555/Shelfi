@@ -1,5 +1,6 @@
 import { loadBackupState } from '@/backupReminder/reminderStorage';
 import { createTestDb } from '@/db/testing/testDb';
+import { appLog } from '@/log/log';
 import { addAlbum } from '@/shelf/repository';
 import type { KeyValueStore } from '@/theme/themeStorage';
 
@@ -111,6 +112,10 @@ test('brak dostępu do folderu: prośba o ponowny wybór', async () => {
   const result = await runAutoBackup(deps);
   expect(result).toEqual({ kind: 'error', message: 'Brak dostępu do folderu kopii. Wybierz go ponownie.' });
   expect(loadAutoBackupStatus(store).error).toBe('Brak dostępu do folderu kopii. Wybierz go ponownie.');
+  const logged = appLog.entries().at(-1);
+  expect(logged).toMatchObject({ level: 'error', tag: 'kopia' });
+  // W dzienniku jest pierwotna treść błędu, nie wersja uproszczona.
+  expect(logged?.text).not.toContain('Wybierz go ponownie');
 });
 
 test('jedna kopia naraz', async () => {

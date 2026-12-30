@@ -4,6 +4,7 @@ import { AppState, Platform } from 'react-native';
 import { refreshBackupReminder } from '@/backupReminder/notifications';
 import { reminderStore } from '@/backupReminder/reminderStore';
 import { useDb } from '@/db/DbProvider';
+import { appLog, errorText } from '@/log/log';
 
 import { runDeviceAutoBackup } from './autoBackupNative';
 
@@ -23,8 +24,9 @@ export function useAutoBackup(): void {
       try {
         const result = await runDeviceAutoBackup(db, store);
         if (result.kind === 'done') await refreshBackupReminder(db, store);
-      } catch {
-        // kopia automatyczna nie może wywrócić aplikacji; błąd zapisu widać w karcie
+      } catch (e) {
+        // kopia automatyczna nie może wywrócić aplikacji; błąd zapisu widać na półce i w karcie
+        appLog.error('kopia', `Automatyczna kopia: ${errorText(e)}`);
       }
     };
     const timer = setTimeout(() => void run(), START_DELAY_MS);

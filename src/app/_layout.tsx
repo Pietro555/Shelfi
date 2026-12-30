@@ -8,6 +8,8 @@ import { useBackupReminder } from '@/backupReminder/useBackupReminder';
 import { useResumeSearches } from '@/batch/useResumeSearches';
 import { DbProvider } from '@/db/DbProvider';
 import { useExtrasQueue } from '@/enrich/useExtrasQueue';
+import { AppErrorBoundary } from '@/errors/AppErrorBoundary';
+import { FatalErrorOverlay } from '@/errors/FatalErrorOverlay';
 import { startLog } from '@/log/startLog';
 import { useOrphanCleanup } from '@/storage/useOrphanCleanup';
 import { UndoDeleteBar } from '@/shelf/components/UndoDeleteBar';
@@ -20,9 +22,12 @@ startLog();
 export default function RootLayout() {
   return (
     <ThemeProvider>
-      <DbProvider>
-        <ThemedStack />
-      </DbProvider>
+      <AppErrorBoundary fullScreen>
+        <DbProvider>
+          <ThemedStack />
+        </DbProvider>
+      </AppErrorBoundary>
+      <FatalErrorOverlay />
     </ThemeProvider>
   );
 }
@@ -62,6 +67,7 @@ function ThemedStack() {
   return (
     <NavigationThemeProvider value={navigationTheme}>
       <Stack
+        screenLayout={({ children }) => <AppErrorBoundary>{children}</AppErrorBoundary>}
         screenOptions={{
           headerStyle: { backgroundColor: colors.surface },
           headerTintColor: colors.text,

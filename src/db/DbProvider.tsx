@@ -7,6 +7,7 @@ import * as Sharing from 'expo-sharing';
 import { openShelfDb, preMigrationSnapshotUri } from './client';
 import { DbErrorView } from './DbErrorView';
 import type { ShelfDb } from './types';
+import { appLog, errorText } from '@/log/log';
 import type { Theme } from '@/theme/themes';
 import { useThemedStyles } from '@/theme/useThemedStyles';
 import { Text } from '@/ui/Text';
@@ -24,12 +25,14 @@ export function DbProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     openShelfDb().then(
       (db) => !cancelled && setState({ status: 'ready', db }),
-      (error: unknown) =>
-        !cancelled &&
+      (error: unknown) => {
+        appLog.error('baza', errorText(error));
+        if (cancelled) return;
         setState({
           status: 'error',
           error: error instanceof Error ? error : new Error(String(error)),
-        }),
+        });
+      },
     );
     return () => {
       cancelled = true;
