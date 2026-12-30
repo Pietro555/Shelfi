@@ -10,6 +10,8 @@ import { musicBrainz } from '@/add/services';
 import { normalizeBarcode } from '@/barcode/normalize';
 import { batchStore, useBatchItems } from '@/batch/batchStore';
 import { NetworkError, sortCandidates } from '@/musicbrainz/client';
+import { assertInternet, NoInternetError } from '@/offline/internet';
+import { NoInternetBanner } from '@/offline/NoInternetBanner';
 import { OfflineBanner } from '@/offline/OfflineBanner';
 import { OfflineError } from '@/offline/offlineMode';
 import { useDb } from '@/db/DbProvider';
@@ -120,6 +122,10 @@ export default function AddScreen() {
     setSearchedCode(cleanCode);
     setState({ status: 'loading' });
     try {
+      await assertInternet();
+      if (id !== requestId.current) {
+        return;
+      }
       let { results: found, total } = await musicBrainz.searchReleasesPage(
         code ? { barcode: code } : { text: query, ...formats },
       );
@@ -162,7 +168,7 @@ export default function AddScreen() {
       if (id !== requestId.current) {
         return;
       }
-      const offline = e instanceof NetworkError || e instanceof OfflineError;
+      const offline = e instanceof NetworkError || e instanceof OfflineError || e instanceof NoInternetError;
       const detail = e instanceof Error ? e.message : String(e);
       setState({
         status: 'error',
@@ -170,11 +176,13 @@ export default function AddScreen() {
         message:
           e instanceof OfflineError
             ? `${detail} Możesz dodać płytę ręcznie.`
-            : e instanceof NetworkError
-              ? e.busy
-                ? `MusicBrainz jest teraz przeciążony. Spróbuj ponownie za chwilę albo dodaj płytę ręcznie.\n(${detail})`
-                : `Nie udało się połączyć z MusicBrainz. Możesz dodać płytę ręcznie.\n(${detail})`
-              : `Wyszukiwanie nie powiodło się: ${detail}`,
+            : e instanceof NoInternetError
+              ? 'Nie wyszukano, bo telefon nie ma internetu. Połącz się z siecią i naciśnij „Szukaj” albo dodaj płytę ręcznie.'
+              : e instanceof NetworkError
+                ? e.busy
+                  ? `MusicBrainz jest teraz przeciążony. Spróbuj ponownie za chwilę albo dodaj płytę ręcznie.\n(${detail})`
+                  : `Nie udało się połączyć z MusicBrainz. Możesz dodać płytę ręcznie.\n(${detail})`
+                : `Wyszukiwanie nie powiodło się: ${detail}`,
       });
     }
   };
@@ -203,6 +211,7 @@ export default function AddScreen() {
       <Stack.Screen options={{ title: batchItem ? 'Szukaj po tytule' : 'Dodaj płytę' }} />
       <View style={styles.form}>
         <OfflineBanner text="Tryb offline: wyszukiwanie w MusicBrainz nie działa. Dodaj płytę ręcznie albo wyłącz tryb offline." />
+        <NoInternetBanner text="Brak internetu: wyszukiwanie w MusicBrainz nie zadziała. Możesz dodać płytę ręcznie." />
         {batchItem ? null : (
           <>
             <Button label="Skanuj kod kreskowy" icon="barcode-outline" onPress={() => router.push('/add/scan')} />

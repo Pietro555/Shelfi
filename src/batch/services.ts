@@ -3,6 +3,7 @@ import { loadCover } from '@/add/releaseExtras';
 import { deleteCoverFile } from '@/covers/coverFiles';
 import type { ShelfDb } from '@/db/types';
 import { extrasQueue } from '@/enrich/extrasQueue';
+import { assertInternet } from '@/offline/internet';
 import { addAlbum, findAlbumByBarcode } from '@/shelf/repository';
 
 import type { AddFoundDeps } from './addFound';
@@ -15,7 +16,10 @@ export function resolveDeps(db: ShelfDb): ResolveDeps {
       const hit = findAlbumByBarcode(db, barcode);
       return hit ? { id: hit.id, title: hit.title, artistCredit: hit.artistCredit } : null;
     },
-    search: (query) => musicBrainz.searchReleases(query),
+    search: async (query) => {
+      await assertInternet();
+      return musicBrainz.searchReleases(query);
+    },
   };
 }
 
